@@ -41,3 +41,4 @@ dist-ssr
 backups/
 scratch/
 *.nc
+.vercel
