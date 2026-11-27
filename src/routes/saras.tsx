@@ -493,7 +493,8 @@ function CopilotoClimaticoPage() {
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>("AG-R01");
 
   // CONTROL DEL PASO "CLIC A EVALUAR" -> SECCIÓN 3 (ALERTAS + RECOMENDACIONES UNIFICADAS)
-  const [evaluacionEjecutada, setEvaluacionEjecutada] = useState<boolean>(true);
+  // Inicia oculto (false) y se oculta cada vez que cambian los inputs hasta que el usuario dé clic en Evaluar
+  const [evaluacionEjecutada, setEvaluacionEjecutada] = useState<boolean>(false);
   const [inputsModificadosPendientes, setInputsModificadosPendientes] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
 
@@ -525,6 +526,7 @@ function CopilotoClimaticoPage() {
   const [copiedSummary, setCopiedSummary] = useState<boolean>(false);
 
   const marcarCambioInput = () => {
+    setEvaluacionEjecutada(false);
     setInputsModificadosPendientes(true);
   };
 
@@ -570,8 +572,8 @@ function CopilotoClimaticoPage() {
     setUsaEquipoExtraccionAgua(p.usaEquipoExtraccionAgua);
     setChecklistRespuestas(p.checklistRespuestas);
     setActiveTooltipId(p.ruta === "AGROPECUARIO" ? "AG-R01" : "PY-R01");
-    setEvaluacionEjecutada(true);
-    setInputsModificadosPendientes(false);
+    setEvaluacionEjecutada(false);
+    setInputsModificadosPendientes(true);
   };
 
   // ACCIÓN DEL BOTÓN PRINCIPAL: "EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES"
