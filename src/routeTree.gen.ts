@@ -21,6 +21,7 @@ import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MatrizRouteImport } from './routes/matriz'
 import { Route as PronosticoRouteImport } from './routes/pronostico'
 import { Route as RiesgosRouteImport } from './routes/riesgos'
+import { Route as SarasRouteImport } from './routes/saras'
 import { Route as SequiasRouteImport } from './routes/sequias'
 import { Route as AdministracionIndexRouteImport } from './routes/administracion/index'
 import { Route as AdministracionAuditoriaRouteImport } from './routes/administracion/auditoria'
@@ -91,6 +92,11 @@ const RiesgosRoute = RiesgosRouteImport.update({
   path: '/riesgos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SarasRoute = SarasRouteImport.update({
+  id: '/saras',
+  path: '/saras',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SequiasRoute = SequiasRouteImport.update({
   id: '/sequias',
   path: '/sequias',
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/matriz': typeof MatrizRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
+  '/saras': typeof SarasRoute
   '/sequias': typeof SequiasRoute
   '/administracion/auditoria': typeof AdministracionAuditoriaRoute
   '/administracion/fuentes': typeof AdministracionFuentesRoute
@@ -173,6 +180,7 @@ export interface FileRoutesByTo {
   '/matriz': typeof MatrizRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
+  '/saras': typeof SarasRoute
   '/sequias': typeof SequiasRoute
   '/administracion/auditoria': typeof AdministracionAuditoriaRoute
   '/administracion/fuentes': typeof AdministracionFuentesRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/matriz': typeof MatrizRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
+  '/saras': typeof SarasRoute
   '/sequias': typeof SequiasRoute
   '/administracion/auditoria': typeof AdministracionAuditoriaRoute
   '/administracion/fuentes': typeof AdministracionFuentesRoute
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/matriz'
     | '/pronostico'
     | '/riesgos'
+    | '/saras'
     | '/sequias'
     | '/administracion/auditoria'
     | '/administracion/fuentes'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/matriz'
     | '/pronostico'
     | '/riesgos'
+    | '/saras'
     | '/sequias'
     | '/administracion/auditoria'
     | '/administracion/fuentes'
@@ -268,6 +279,7 @@ export interface FileRouteTypes {
     | '/matriz'
     | '/pronostico'
     | '/riesgos'
+    | '/saras'
     | '/sequias'
     | '/administracion/auditoria'
     | '/administracion/fuentes'
@@ -292,6 +304,7 @@ export interface RootRouteChildren {
   MatrizRoute: typeof MatrizRoute
   PronosticoRoute: typeof PronosticoRoute
   RiesgosRoute: typeof RiesgosRoute
+  SarasRoute: typeof SarasRoute
   SequiasRoute: typeof SequiasRoute
   AdministracionAuditoriaRoute: typeof AdministracionAuditoriaRoute
   AdministracionFuentesRoute: typeof AdministracionFuentesRoute
@@ -389,6 +402,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RiesgosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/saras': {
+      id: '/saras'
+      path: '/saras'
+      fullPath: '/saras'
+      preLoaderRoute: typeof SarasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sequias': {
       id: '/sequias'
       path: '/sequias'
@@ -468,6 +488,7 @@ const rootRouteChildren: RootRouteChildren = {
   MatrizRoute: MatrizRoute,
   PronosticoRoute: PronosticoRoute,
   RiesgosRoute: RiesgosRoute,
+  SarasRoute: SarasRoute,
   SequiasRoute: SequiasRoute,
   AdministracionAuditoriaRoute: AdministracionAuditoriaRoute,
   AdministracionFuentesRoute: AdministracionFuentesRoute,
