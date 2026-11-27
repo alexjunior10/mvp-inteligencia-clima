@@ -654,6 +654,7 @@ type Ctx = {
   aprobar: (id: string) => Promise<void>;
   enviar: (id: string, destinatarios: number) => Promise<void>;
   regenerar: (id: string) => Promise<Boletin>;
+  eliminarBoletin: (id: string) => Promise<void>;
   obtenerHistorial: (id: string) => Promise<{
     versiones: HistorialVersionBoletin[];
     auditoria: HistorialAuditoriaBoletin[];
@@ -847,6 +848,20 @@ export function BoletinesProvider({ children }: { children: ReactNode }) {
         const actualizado: Boletin = payload.data;
         setBoletines((prev) => prev.map((b) => (b.id === id ? actualizado : b)));
         return actualizado;
+      },
+      eliminarBoletin: async (id) => {
+        const res = await fetch(`/api/v1/bulletins/${id}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usuario: USUARIO.nombre }),
+        });
+        const payload = await res.json().catch(() => null);
+        if (!res.ok) {
+          throw new Error(
+            payload?.error?.message || `No se pudo eliminar el boletín (HTTP ${res.status}).`,
+          );
+        }
+        setBoletines((prev) => prev.filter((b) => b.id !== id));
       },
       obtenerHistorial: async (id) => {
         const res = await fetch(`/api/v1/bulletins/${id}/history`);

@@ -50,6 +50,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -96,7 +97,7 @@ function getBadgeEstadoClase(estado: Boletin["estado"]): string {
 }
 
 function BoletinesCentroEditorial() {
-  const { boletines, agregarBoletin } = useBoletines();
+  const { boletines, agregarBoletin, eliminarBoletin } = useBoletines();
   const navigate = useNavigate();
 
   // 4 pestañas formales del Centro Editorial
@@ -130,6 +131,9 @@ function BoletinesCentroEditorial() {
 
   // Modal de historial en Publicados
   const [boletinHistorial, setBoletinHistorial] = useState<Boletin | null>(null);
+  // Modal de confirmación de eliminación
+  const [boletinAEliminar, setBoletinAEliminar] = useState<Boletin | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
   const hoyISO = useMemo(() => new Date().toISOString().split("T")[0] ?? "", []);
   const advertenciaHorizonteFuturo =
@@ -495,16 +499,28 @@ function BoletinesCentroEditorial() {
                           {boletin.ultimaModificacion || boletin.aprobadoEn || boletin.generado}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Link to="/boletines/$id" params={{ id: boletin.id }}>
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            <Link to="/boletines/$id" params={{ id: boletin.id }}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="border-[#EAEAEA] text-[#003462] hover:bg-[#F7F6F3] gap-1.5 text-xs font-medium"
+                              >
+                                Abrir editor
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Button>
+                            </Link>
                             <Button
-                              variant="outline"
-                              size="sm"
-                              className="border-[#EAEAEA] text-[#003462] hover:bg-[#F7F6F3] gap-1.5 text-xs font-medium"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Eliminar ${boletin.numero}`}
+                              title="Eliminar boletín"
+                              onClick={() => setBoletinAEliminar(boletin)}
+                              className="h-8 w-8 text-[#787774] hover:text-red-700 hover:bg-red-50"
                             >
-                              Abrir editor
-                              <ArrowRight className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
-                          </Link>
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -903,6 +919,57 @@ function BoletinesCentroEditorial() {
                 Abrir documento
               </Button>
             )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Modal: Confirmar eliminación de boletín */}
+      <Dialog
+        open={Boolean(boletinAEliminar)}
+        onOpenChange={(open) => {
+          if (!open && !eliminando) setBoletinAEliminar(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-[440px] border-[#EAEAEA]">
+          <DialogHeader>
+            <DialogTitle className="text-base font-semibold text-[#111111]">
+              Eliminar boletín
+            </DialogTitle>
+            <DialogDescription className="text-xs text-[#5C5C58]">
+              ¿Seguro que deseas eliminar{" "}
+              <strong className="text-[#111111]">{boletinAEliminar?.numero}</strong> (
+              {boletinAEliminar?.version})? Esta acción quitará el registro del Centro Editorial.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={eliminando}
+              onClick={() => setBoletinAEliminar(null)}
+              className="border-[#EAEAEA]"
+            >
+              Cancelar
+            </Button>
+            <Button
+              disabled={eliminando}
+              onClick={async () => {
+                if (!boletinAEliminar) return;
+                setEliminando(true);
+                try {
+                  await eliminarBoletin(boletinAEliminar.id);
+                  toast.success("Boletín eliminado del Centro Editorial");
+                  setBoletinAEliminar(null);
+                } catch (err: unknown) {
+                  toast.error(
+                    err instanceof Error ? err.message : "No se pudo eliminar el boletín.",
+                  );
+                } finally {
+                  setEliminando(false);
+                }
+              }}
+              className="bg-red-700 hover:bg-red-800 text-white"
+            >
+              {eliminando ? "Eliminando..." : "Eliminar"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

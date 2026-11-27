@@ -288,7 +288,9 @@ export class BulletinService {
         .order('created_at', { ascending: false });
 
       if (!error && data) {
-        return data.map((row) => this.mapRowToBoletin(row));
+        return data
+          .filter((row: any) => !(row.metadata_ia as Record<string, unknown> | null)?.['eliminado'])
+          .map((row) => this.mapRowToBoletin(row));
       }
     } catch {
       // Ignora y usa memoria
@@ -728,6 +730,83 @@ export class BulletinService {
       versiones: this.memoryVersions.get(id) ?? [],
       auditoria: this.memoryAudit.get(id) ?? [],
     };
+  }
+
+  /**
+   * Elimina (o archiva de forma segura si tiene versiones inmutables) un boletín no publicado.
+   */
+  static async deleteBulletin(
+    id: string,
+    usuario = 'Alex Ojeda (Inteligencia de Negocios)'
+  ): Promise<{ success: boolean; mode: 'deleted' | 'archived' }> {
+    const supabase = getSupabaseAdminClient();
+    let existingRow: any = null;
+    const memIdx = this.memoryStore.findIndex((b) => b.id === id);
+
+    try {
+      const { data } = await supabase.from('boletines').select('*').eq('id', id).single();
+      if (data) existingRow = data;
+    } catch {
+      // Continuar con memoria
+    }
+
+    if (!existingRow && memIdx === -1) {
+      throw new Error(`Boletín '${id}' no encontrado.`);
+    }
+
+    const estadoActual = normalizarEstadoBoletin(
+      existingRow?.estado || this.memoryStore[memIdx]?.estado
+    );
+    if (estadoActual === 'PUBLICADO') {
+      throw new Error('No se puede eliminar un boletín que ya fue PUBLICADO.');
+    }
+
+    let mode: 'deleted' | 'archived' = 'deleted';
+
+    if (existingRow) {
+      // 1. Intentar eliminación física directa (funciona si no tiene versiones enlazadas)
+      const { error: delErr } = await supabase.from('boletines').delete().eq('id', id);
+      if (delErr) {
+        // 2. Si tiene versiones inmutables (ON DELETE RESTRICT), marcar eliminado en metadata_ia
+        const ahoraIso = new Date().toISOString();
+        const metaPrev = (existingRow.metadata_ia as Record<string, unknown> | null) ?? {};
+        const updatePayload: any = {
+          estado: 'Borrador',
+          metadata_ia: {
+            ...metaPrev,
+            eliminado: true,
+            eliminadoAt: ahoraIso,
+            eliminadoPor: usuario,
+          },
+          updated_at: ahoraIso,
+        };
+        const { error: updErr } = await supabase
+          .from('boletines')
+          .update(updatePayload)
+          .eq('id', id);
+        if (updErr) {
+          throw new Error(`No se pudo eliminar el boletín: ${updErr.message}`);
+        }
+        await supabase.from('boletines_auditoria').insert({
+          entidad: 'boletin',
+          entidad_id: id,
+          accion: 'eliminar_borrador',
+          actor_id: usuario,
+          actor_rol: 'Administrador',
+          es_servicio: false,
+          estado_anterior: estadoActual,
+          estado_nuevo: 'ELIMINADO',
+          motivo: 'Eliminación solicitada desde Centro Editorial',
+        });
+        mode = 'archived';
+      }
+    }
+
+    if (memIdx !== -1) {
+      this.memoryStore.splice(memIdx, 1);
+    }
+
+    return { success: true, mode };
   }
 
   /**

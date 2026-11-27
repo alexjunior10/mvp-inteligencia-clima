@@ -12,6 +12,7 @@ import { handleGetPhenology } from './phenology';
 import { handleGetAgroImpact } from './agro-impact';
 import { handleGetDrought } from './drought';
 import {
+  handleDeleteBulletin,
   handleGetBulletins,
   handleGetBulletinHistory,
   handleGenerateBulletin,
@@ -37,7 +38,7 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
       status: 204,
       headers: {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       },
     });
@@ -175,6 +176,24 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
         }
       );
     }
+  } else if (request.method === 'DELETE') {
+    const deleteMatch = pathname.match(/^\/api\/v1\/bulletins\/([^/]+)$/);
+    if (deleteMatch) {
+      response = await handleDeleteBulletin(deleteMatch[1]!, request);
+    } else {
+      response = new Response(
+        JSON.stringify({
+          error: {
+            code: 'ENDPOINT_NOT_FOUND',
+            message: `El endpoint '${pathname}' no existe en la API /api/v1 para DELETE.`,
+          },
+        }),
+        {
+          status: 404,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        }
+      );
+    }
   } else {
     response = new Response(
       JSON.stringify({
@@ -193,7 +212,7 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
   // Inyectar headers CORS en todas las respuestas
   const headers = new Headers(response.headers);
   headers.set('Access-Control-Allow-Origin', '*');
-  headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, OPTIONS');
+  headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 
   return new Response(response.body, {

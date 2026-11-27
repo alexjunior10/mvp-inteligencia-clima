@@ -168,9 +168,9 @@ export async function handleUpdateBulletinStatus(id: string, request: Request): 
     }
 
     const result = await BulletinService.updateStatus(id, estado as EstadoBoletin, usuario, {
-      observaciones: typeof observaciones === 'string' ? observaciones : undefined,
-      destinatarios: typeof destinatarios === 'number' ? destinatarios : undefined,
-      jwtToken,
+      ...(typeof observaciones === 'string' ? { observaciones } : {}),
+      ...(typeof destinatarios === 'number' ? { destinatarios } : {}),
+      ...(jwtToken ? { jwtToken } : {}),
     });
     return new Response(
       JSON.stringify({ data: { success: result.success, estado, boletin: result.boletin } }),
@@ -214,6 +214,34 @@ export async function handleGetBulletinHistory(id: string): Promise<Response> {
         },
       }),
       { status: 500, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+    );
+  }
+}
+
+export async function handleDeleteBulletin(id: string, request: Request): Promise<Response> {
+  try {
+    const body = await request.json().catch(() => ({}));
+    const usuario = typeof body?.usuario === 'string' ? body.usuario : undefined;
+    const result = await BulletinService.deleteBulletin(id, usuario);
+    return new Response(JSON.stringify({ data: result }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  } catch (err: any) {
+    const message = err?.message || 'Error al eliminar el boletín.';
+    const isNotFound = /no encontrado/i.test(message);
+    const isConflict = /PUBLICADO/i.test(message);
+    return new Response(
+      JSON.stringify({
+        error: {
+          code: isNotFound ? 'NOT_FOUND' : isConflict ? 'IMMUTABLE_BULLETIN' : 'DELETE_ERROR',
+          message,
+        },
+      }),
+      {
+        status: isNotFound ? 404 : isConflict ? 409 : 500,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+      }
     );
   }
 }
