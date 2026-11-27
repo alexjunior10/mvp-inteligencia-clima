@@ -230,7 +230,7 @@ export async function handleDeleteBulletin(id: string, request: Request): Promis
   } catch (err: any) {
     const message = err?.message || 'Error al eliminar el boletín.';
     const isNotFound = /no encontrado/i.test(message);
-    const isConflict = /PUBLICADO/i.test(message);
+    const isConflict = /APROBADO|PUBLICADO/i.test(message);
     return new Response(
       JSON.stringify({
         error: {

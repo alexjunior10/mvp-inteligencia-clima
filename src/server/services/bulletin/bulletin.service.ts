@@ -757,8 +757,8 @@ export class BulletinService {
     const estadoActual = normalizarEstadoBoletin(
       existingRow?.estado || this.memoryStore[memIdx]?.estado
     );
-    if (estadoActual === 'PUBLICADO') {
-      throw new Error('No se puede eliminar un boletín que ya fue PUBLICADO.');
+    if (estadoActual === 'APROBADO' || estadoActual === 'PUBLICADO') {
+      throw new Error(`No se puede eliminar un boletín en estado ${estadoActual}.`);
     }
 
     let mode: 'deleted' | 'archived' = 'deleted';

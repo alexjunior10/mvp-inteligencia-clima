@@ -510,16 +510,19 @@ function BoletinesCentroEditorial() {
                                 <ArrowRight className="h-3.5 w-3.5" />
                               </Button>
                             </Link>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Eliminar ${boletin.numero}`}
-                              title="Eliminar boletín"
-                              onClick={() => setBoletinAEliminar(boletin)}
-                              className="h-8 w-8 text-[#787774] hover:text-red-700 hover:bg-red-50"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {normalizarEstadoBoletin(boletin.estado) !== "APROBADO" &&
+                              normalizarEstadoBoletin(boletin.estado) !== "PUBLICADO" && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Eliminar ${boletin.numero}`}
+                                  title="Eliminar boletín"
+                                  onClick={() => setBoletinAEliminar(boletin)}
+                                  className="h-8 w-8 text-[#787774] hover:text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              )}
                           </div>
                         </TableCell>
                       </TableRow>
