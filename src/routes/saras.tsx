@@ -264,9 +264,14 @@ const CHECKLIST_PYME: ChecklistQuestionDef[] = [
 // PERFILES ANONIMIZADOS PRECARGADOS PARA PROBAR EL FLUJO EN 1 CLIC
 // ============================================================================
 
+type DependenciaIngresos =
+  | "100% de esta actividad (Única fuente)"
+  | "Ingresos diversificados (Tiene 2da fuente)";
+
 interface AnonymizedProfile {
   id: string;
   codigoAnonimo: string;
+  dependenciaIngresos: DependenciaIngresos;
   etiqueta: string;
   localidad: string;
   lat: number;
@@ -310,7 +315,8 @@ interface AnonymizedProfile {
 const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
   {
     id: "perfil-agro-puno",
-    codigoAnonimo: "CLI-AGRO-2108",
+    codigoAnonimo: "Caso 1: Papa Ayaviri",
+    dependenciaIngresos: "100% de esta actividad (Única fuente)",
     etiqueta: "Perfil Anónimo 1: Agropecuario Agrícola (Ayaviri, Puno)",
     localidad: "Ayaviri — Sector Cono Sur, Melgar, Puno",
     lat: -14.8864,
@@ -358,7 +364,8 @@ const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
   },
   {
     id: "perfil-pyme-cusco",
-    codigoAnonimo: "CLI-PYME-0801",
+    codigoAnonimo: "Caso 2: Bodega Cusco",
+    dependenciaIngresos: "Ingresos diversificados (Tiene 2da fuente)",
     etiqueta: "Perfil Anónimo 2: PYME Comercio Minorista (Santiago, Cusco)",
     localidad: "Santiago — Margen Quebrada Huancaro, Cusco",
     lat: -13.5382,
@@ -406,7 +413,8 @@ const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
   },
   {
     id: "perfil-pecuario-carabaya",
-    codigoAnonimo: "CLI-PEC-2103",
+    codigoAnonimo: "Caso 3: Alpacas Macusani",
+    dependenciaIngresos: "100% de esta actividad (Única fuente)",
     etiqueta: "Perfil Anónimo 3: Agropecuario Pecuario (Macusani, Carabaya)",
     localidad: "Macusani — Comunidad Tantamaco, Carabaya, Puno",
     lat: -14.0681,
@@ -463,6 +471,9 @@ function CopilotoClimaticoPage() {
 
   // SECCIÓN 1: Datos del Cliente Anonimizado + Coordenada + Monto + Segmento + Actividad
   const [codigoAnonimo, setCodigoAnonimo] = useState<string>(ANONYMIZED_PROFILES[0].codigoAnonimo);
+  const [dependenciaIngresos, setDependenciaIngresos] = useState<DependenciaIngresos>(
+    ANONYMIZED_PROFILES[0].dependenciaIngresos
+  );
   const [latInput, setLatInput] = useState<string>(String(ANONYMIZED_PROFILES[0].lat));
   const [lngInput, setLngInput] = useState<string>(String(ANONYMIZED_PROFILES[0].lng));
   const [rutaSeleccionada, setRutaSeleccionada] = useState<RutaEvaluacion>(ANONYMIZED_PROFILES[0].ruta);
@@ -541,6 +552,7 @@ function CopilotoClimaticoPage() {
   const handleSelectProfile = (p: AnonymizedProfile) => {
     setSelectedProfileId(p.id);
     setCodigoAnonimo(p.codigoAnonimo);
+    setDependenciaIngresos(p.dependenciaIngresos);
     setLatInput(String(p.lat));
     setLngInput(String(p.lng));
     setRutaSeleccionada(p.ruta);
@@ -1003,6 +1015,18 @@ function CopilotoClimaticoPage() {
     }
 
     const montoProteccionSugerido = Math.round(montoSoles * 0.12);
+    const depende100 = dependenciaIngresos === "100% de esta actividad (Única fuente)";
+
+    if (depende100 && riesgoFinal === "Alto") {
+      preguntasIndagacion.push({
+        id: "IA-DEP",
+        foco: "Riesgo de Concentración de Ingresos (100% dependiente de la actividad)",
+        pregunta:
+          "Dado que el hogar depende al 100% de esta actividad expuesta a alerta climática, ¿cuenta con ahorros de emergencia, aval familiar o seguro agrario/comercial para cubrir las cuotas si ocurre un siniestro climático?",
+        queValidar:
+          "Al no tener ingresos secundarios y presentar Riesgo Climático ALTO, exigir respaldo patrimonial/aval o programar gracia parcial en meses pico.",
+      });
+    }
 
     const recomendacionesOtorgamiento: {
       titulo: string;
@@ -1014,37 +1038,43 @@ function CopilotoClimaticoPage() {
         detalle:
           riesgoFinal === "Alto"
             ? esAgro
-              ? `Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts). Con ${tiempoReal.tminPronostico14d} °C pronosticados a 14 días y ${antiguedadActividadAnios} años de experiencia del productor, estructurar el plazo de ${plazoMeses} meses con gracia parcial o cuotas ajustadas a la ventana post-cosecha.`
-              : `Riesgo ALTO por exposición a lluvias/huaycos (${tiempoReal.pptAcumulada14dMm} mm en 14 días) en local ${tenenciaLocalParcela.toLowerCase()}. Condicionar desembolso de S/ ${montoSoles.toLocaleString("es-PE")} a resguardo elevado de mercadería y pago digital.`
-            : `Riesgo controlado para S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
+              ? `Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts). Con ${tiempoReal.tminPronostico14d} °C pronosticados a 14 días, ${antiguedadActividadAnios} años de experiencia y dependencia "${dependenciaIngresos}", estructurar los ${plazoMeses} meses con gracia parcial o cuotas ajustadas a la ventana post-cosecha.`
+              : `Riesgo ALTO por exposición a lluvias/huaycos (${tiempoReal.pptAcumulada14dMm} mm en 14 días) en local ${tenenciaLocalParcela.toLowerCase()} (${dependenciaIngresos}). Condicionar desembolso de S/ ${montoSoles.toLocaleString("es-PE")} a resguardo elevado de mercadería y pago digital.`
+            : `Riesgo controlado para S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: "2. Blindaje Climático dentro del Destino del Crédito",
+        titulo: `2. Blindaje Climático según Tenencia (${tenenciaLocalParcela}) y Destino`,
         detalle: esAgro
           ? `Sugerir que ~12% del crédito (aprox. S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) asegure insumos de protección climática (${
               giroActual.subtipoAgro === "PECUARIO"
                 ? "reserva de forraje, vitaminas veterinarias y mejora de cobertizo"
                 : "abonos foliares anti-helada, coberturas térmicas o almacenamiento de agua"
             }).`
-          : "Asegurar orden de cables eléctricos, ruta de evacuación despejada y resguardo de insumos inflamables lejos de fuentes de calor.",
+          : tenenciaLocalParcela === "Alquilado"
+          ? "Al ser local ALQUILADO, exigir medidas móviles inmediatas (parihuelas de >40 cm, estanterías elevadas, extintor y canaleta limpia) sin depender de obras civiles del propietario."
+          : "Al ser local PROPIO/FAMILIAR, asegurar mejora de drenaje/techo, orden de cables eléctricos y resguardo elevado de insumos.",
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: "3. Compromiso Socioambiental y Seguimiento",
-        detalle: evaluacionChecklist.requiereVisitaPostDesembolso
-          ? "OBLIGATORIO: Realizar visita post-desembolso de verificación a los 30 días para constatar el levantamiento de la Mejora Prioritaria."
-          : `Incorporar las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} pauta(s) del checklist como compromiso del expediente.`,
+        titulo: "3. Compromiso Socioambiental y Etiquetado Sostenible (Género / SBS)",
+        detalle: `${
+          evaluacionChecklist.requiereVisitaPostDesembolso
+            ? "OBLIGATORIO: Realizar visita post-desembolso de verificación a los 30 días por Mejora Prioritaria. "
+            : `Incorporar las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} pauta(s) del checklist al expediente. `
+        }Pre-etiquetado automático: ${
+          sexoTitular === "F" ? "SOC-01 Mujer Emprendedora (ODS 5) + " : ""
+        }${tipoCarteraSbs === "Microempresa (EMIC)" ? "SOC-04 Inclusión EMIC" : "Cartera EPEQ"}.`,
         prioridad: evaluacionChecklist.requiereVisitaPostDesembolso ? "ALTA" : "PREVENTIVA",
       },
     ];
 
     return {
-      resumenEjecutivoIa: `Evaluación del expediente anónimo ${codigoAnonimo} (${tipoCarteraSbs}, titular ${
+      resumenEjecutivoIa: `Perfil evaluado (${tipoCarteraSbs}, titular ${
         sexoTitular === "F" ? "Mujer" : "Hombre"
-      }, ${antiguedadActividadAnios} años en el giro, local/parcela ${tenenciaLocalParcela.toLowerCase()}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
+      }, ${antiguedadActividadAnios} años en el giro, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${dependenciaIngresos}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
         giroActual.actividadCorta
-      }" por S/ ${montoSoles.toLocaleString("es-PE")} (${destino}), se detecta ${tiempoReal.avisoMeteorologico}. Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
+      }" por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino}), se detecta ${tiempoReal.avisoMeteorologico}. Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
       preguntasIndagacion,
       recomendacionesOtorgamiento,
     };
@@ -1073,6 +1103,7 @@ function CopilotoClimaticoPage() {
     antiguedadActividadAnios,
     planesClimaticos.length,
     codigoAnonimo,
+    dependenciaIngresos,
     tipoCarteraSbs,
     sexoTitular,
     latInput,
@@ -1372,14 +1403,23 @@ function CopilotoClimaticoPage() {
             {/* Fila 2: Datos del Cliente Anonimizado y Condiciones Crediticias */}
             <div className="md:col-span-2">
               <label className="block text-[11px] font-bold text-slate-700">
-                ID Cliente Anónimo
+                Dependencia de Ingresos
               </label>
-              <input
-                type="text"
-                value={codigoAnonimo}
-                onChange={(e) => setCodigoAnonimo(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-xs font-bold text-slate-700"
-              />
+              <select
+                value={dependenciaIngresos}
+                onChange={(e) => {
+                  setDependenciaIngresos(e.target.value as DependenciaIngresos);
+                  marcarCambioInput();
+                }}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
+              >
+                <option value="100% de esta actividad (Única fuente)">
+                  100% de esta actividad
+                </option>
+                <option value="Ingresos diversificados (Tiene 2da fuente)">
+                  Ingresos diversificados
+                </option>
+              </select>
             </div>
 
             <div className="md:col-span-2">
