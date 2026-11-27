@@ -40,7 +40,7 @@ const FENOMENOS_NAV = [
 
 const BOTTOM_NAV = [
   { to: "/boletines", label: "Boletines", icon: Newspaper },
-  { to: "/saras", label: "Evaluación SARAS", icon: ShieldCheck },
+  { to: "/saras", label: "Copiloto Climático", icon: ShieldCheck },
 ] as const;
 
 const ADMIN_SUBNAV = [
