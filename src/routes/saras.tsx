@@ -1100,6 +1100,74 @@ function CopilotoClimaticoPage() {
 
   const esAgro = rutaSeleccionada === "AGROPECUARIO";
 
+  // ============================================================================
+  // CANDADOS DEL MONTO SOLICITADO (S/) — UMBRAL CHECKLIST, TOPES SBS Y FORMATO
+  // ============================================================================
+  const UMBRAL_CHECKLIST_SOLES = 5000;
+  const MONTO_MINIMO_SOLES = 500;
+  const TOPE_EMIC_SOLES = 20000;
+  const TOPE_MAXIMO_EPEQ_SOLES = 300000;
+
+  const validacionMonto = useMemo(() => {
+    const requiereChecklist = montoSoles > UMBRAL_CHECKLIST_SOLES;
+    const montoFormateado = `S/ ${montoSoles.toLocaleString("es-PE")}`;
+
+    if (montoSoles < MONTO_MINIMO_SOLES) {
+      return {
+        esValido: false,
+        requiereChecklist: false,
+        montoFormateado,
+        estadoBadge: "MONTO INVÁLIDO (< S/ 500)",
+        mensajeError: `El monto solicitado (${montoFormateado}) es menor al mínimo permitido de S/ ${MONTO_MINIMO_SOLES.toLocaleString("es-PE")}. Verifique si faltó digitar un cero.`,
+        avisoSbs: null as string | null,
+      };
+    }
+
+    if (montoSoles > TOPE_MAXIMO_EPEQ_SOLES) {
+      return {
+        esValido: false,
+        requiereChecklist: true,
+        montoFormateado,
+        estadoBadge: "EXCEDE TOPE MÁXIMO (> S/ 300,000)",
+        mensajeError: `El monto solicitado (${montoFormateado}) supera el tope máximo parametrizado de S/ ${TOPE_MAXIMO_EPEQ_SOLES.toLocaleString("es-PE")}. Verifique si digitó un cero de más.`,
+        avisoSbs: null as string | null,
+      };
+    }
+
+    const avisoSbs =
+      montoSoles > TOPE_EMIC_SOLES && tipoCarteraSbs === "Microempresa (EMIC)"
+        ? `Por norma SBS (> S/ 20,000), corresponde a Pequeña Empresa (EPEQ)`
+        : montoSoles <= TOPE_EMIC_SOLES && tipoCarteraSbs === "Pequeña Empresa (EPEQ)"
+        ? `Monto ≤ S/ 20,000 compatible con Microempresa (EMIC)`
+        : null;
+
+    return {
+      esValido: true,
+      requiereChecklist,
+      montoFormateado,
+      estadoBadge: requiereChecklist
+        ? `> S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Checklist Obligatorio`
+        : `≤ S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Exonerado de Checklist`,
+      mensajeError: null as string | null,
+      avisoSbs,
+    };
+  }, [montoSoles, tipoCarteraSbs]);
+
+  const handleMontoChange = (rawVal: string) => {
+    // Permitir escribir con o sin comas separadoras de miles y limpiar caracteres no numéricos
+    const soloDigitos = rawVal.replace(/[^\d]/g, "");
+    const num = soloDigitos ? parseInt(soloDigitos, 10) : 0;
+    setMontoSoles(num);
+
+    // Candado SBS automático: si supera S/ 20,000 y estaba en EMIC, ajusta automáticamente a EPEQ
+    if (num > TOPE_EMIC_SOLES && num <= TOPE_MAXIMO_EPEQ_SOLES && tipoCarteraSbs === "Microempresa (EMIC)") {
+      setTipoCarteraSbs("Pequeña Empresa (EPEQ)");
+    } else if (num >= MONTO_MINIMO_SOLES && num <= TOPE_EMIC_SOLES && tipoCarteraSbs === "Pequeña Empresa (EPEQ)") {
+      setTipoCarteraSbs("Microempresa (EMIC)");
+    }
+    marcarCambioInput();
+  };
+
   const giroActual = useMemo(
     () =>
       GIROS_CATALOG.find((g) => g.code === giroCode) ??
@@ -1146,6 +1214,18 @@ function CopilotoClimaticoPage() {
     const totalMejoras = mejorasOrdinarias + mejorasPrioritarias;
     const puntajeChecklist = filas.reduce((acc, f) => acc + f.puntos, 0);
 
+    if (!validacionMonto.requiereChecklist) {
+      return {
+        filas,
+        mejorasOrdinarias: 0,
+        mejorasPrioritarias: 0,
+        totalMejoras: 0,
+        puntajeChecklist: 0,
+        nivelChecklist: "Bajo" as NivelRiesgoFinal,
+        requiereVisitaPostDesembolso: false,
+      };
+    }
+
     let nivelChecklist: NivelRiesgoFinal = "Bajo";
     if (mejorasPrioritarias >= 1 || totalMejoras >= 3) {
       nivelChecklist = "Alto";
@@ -1162,7 +1242,7 @@ function CopilotoClimaticoPage() {
       nivelChecklist,
       requiereVisitaPostDesembolso: mejorasPrioritarias >= 1,
     };
-  }, [esAgro, destino, checklistRespuestas]);
+  }, [esAgro, destino, checklistRespuestas, validacionMonto.requiereChecklist]);
 
   // Evaluación Climática Territorial (Sección 3)
   const evaluacionClima = useMemo(() => {
@@ -1969,18 +2049,48 @@ function CopilotoClimaticoPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Monto Solicitado (S/)
-              </label>
-              <input
-                type="number"
-                value={montoSoles}
-                onChange={(e) => {
-                  setMontoSoles(Number(e.target.value) || 0);
-                  marcarCambioInput();
-                }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-[#003A5D]"
-              />
+              <div className="flex items-center justify-between">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Monto Solicitado (S/)
+                </label>
+                <span
+                  className={`rounded px-1.5 py-0.2 text-[9px] font-extrabold ${
+                    !validacionMonto.esValido
+                      ? "bg-red-100 text-red-700"
+                      : validacionMonto.requiereChecklist
+                      ? "bg-amber-100 text-amber-900"
+                      : "bg-emerald-100 text-emerald-800"
+                  }`}
+                >
+                  {!validacionMonto.esValido
+                    ? "Fuera de rango"
+                    : validacionMonto.requiereChecklist
+                    ? "> S/ 5,000 (Con Checklist)"
+                    : "≤ S/ 5,000 (Solo Clima)"}
+                </span>
+              </div>
+              <div className="relative mt-1">
+                <span className="pointer-events-none absolute top-1.5 left-2.5 text-xs font-extrabold text-slate-500">
+                  S/
+                </span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={montoSoles > 0 ? montoSoles.toLocaleString("es-PE") : ""}
+                  onChange={(e) => handleMontoChange(e.target.value)}
+                  placeholder="18,500"
+                  className={`w-full rounded-lg border py-1.5 pr-2.5 pl-7 font-mono text-xs font-extrabold ${
+                    !validacionMonto.esValido
+                      ? "border-red-500 bg-red-50 text-red-900"
+                      : "border-slate-300 bg-white text-[#003A5D]"
+                  }`}
+                />
+              </div>
+              {!validacionMonto.esValido && validacionMonto.mensajeError && (
+                <p className="mt-1 text-[10px] font-bold text-red-600">
+                  {validacionMonto.mensajeError}
+                </p>
+              )}
             </div>
 
             <div className="md:col-span-2">
@@ -2113,12 +2223,34 @@ function CopilotoClimaticoPage() {
               </div>
             </div>
             <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-              Brechas marcadas: {evaluacionChecklist.mejorasOrdinarias} mejora(s) •{" "}
-              {evaluacionChecklist.mejorasPrioritarias} prioritaria(s)
+              {validacionMonto.requiereChecklist ? (
+                <>
+                  Brechas marcadas: {evaluacionChecklist.mejorasOrdinarias} mejora(s) •{" "}
+                  {evaluacionChecklist.mejorasPrioritarias} prioritaria(s)
+                </>
+              ) : (
+                <span className="text-emerald-700">
+                  Exonerado por Monto ≤ S/ {UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")}
+                </span>
+              )}
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          {!validacionMonto.requiereChecklist && validacionMonto.esValido ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
+              <div className="flex items-center gap-2 font-bold">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                <span>
+                  Candado de Umbral Activo ({validacionMonto.montoFormateado} ≤ S/{" "}
+                  {UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")}): Operación exonerada del Checklist Socioambiental
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-emerald-800">
+                De acuerdo con el Maestro V5.24, las solicitudes de hasta S/ 5,000 solo pasan por Evaluación Climática por coordenada. Haz clic directamente en el botón <strong>&ldquo;EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES&rdquo;</strong> abajo.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-300 bg-[#EBF1F6] text-[11px] font-bold text-slate-700">
@@ -2231,13 +2363,16 @@ function CopilotoClimaticoPage() {
               </tbody>
             </table>
           </div>
+          )}
 
           {/* BOTÓN DE DISPARO: CLIC PARA EVALUAR Y MOSTRAR LA SECCIÓN 3 */}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div className="flex items-center gap-2 text-xs text-slate-600">
               <ClipboardCheck className="h-4 w-4 text-[#003A5D]" />
               <span>
-                {inputsModificadosPendientes
+                {!validacionMonto.esValido
+                  ? `Candado de monto activo: ${validacionMonto.mensajeError}`
+                  : inputsModificadosPendientes
                   ? "Has modificado datos de entrada o del checklist. Haz clic en Evaluar para actualizar el diagnóstico."
                   : "Datos de coordenada y checklist listos."}
               </span>
@@ -2246,8 +2381,8 @@ function CopilotoClimaticoPage() {
             <button
               type="button"
               onClick={handleEjecutarEvaluacion}
-              disabled={isEvaluating}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#003A5D] px-6 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-md transition hover:bg-[#002842] disabled:opacity-50"
+              disabled={isEvaluating || !validacionMonto.esValido}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#003A5D] px-6 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-md transition hover:bg-[#002842] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isEvaluating ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
