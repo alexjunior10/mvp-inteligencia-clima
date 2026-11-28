@@ -1101,45 +1101,26 @@ function CopilotoClimaticoPage() {
   const esAgro = rutaSeleccionada === "AGROPECUARIO";
 
   // ============================================================================
-  // CANDADOS DEL MONTO SOLICITADO (S/) — UMBRAL CHECKLIST, TOPES SBS Y FORMATO
+  // REGLA OFICIAL DEL MONTO SOLICITADO (S/) — MAESTRO V5.24 & DEA RF-003
+  // Umbral operativo parametrizable X = S/ 5,000 (Maestro V5.24)
+  // Monto <= X: Solo Evaluación Climática automática (no llena checklist)
+  // Monto > X: Evaluación Completa (Clima + Checklist)
   // ============================================================================
   const UMBRAL_CHECKLIST_SOLES = 5000;
-  const MONTO_MINIMO_SOLES = 500;
-  const TOPE_EMIC_SOLES = 20000;
-  const TOPE_MAXIMO_EPEQ_SOLES = 300000;
 
   const validacionMonto = useMemo(() => {
     const requiereChecklist = montoSoles > UMBRAL_CHECKLIST_SOLES;
     const montoFormateado = `S/ ${montoSoles.toLocaleString("es-PE")}`;
 
-    if (montoSoles < MONTO_MINIMO_SOLES) {
+    if (montoSoles <= 0) {
       return {
         esValido: false,
         requiereChecklist: false,
         montoFormateado,
-        estadoBadge: "MONTO INVÁLIDO (< S/ 500)",
-        mensajeError: `El monto solicitado (${montoFormateado}) es menor al mínimo permitido de S/ ${MONTO_MINIMO_SOLES.toLocaleString("es-PE")}. Verifique si faltó digitar un cero.`,
-        avisoSbs: null as string | null,
+        estadoBadge: "Ingrese monto (> S/ 0)",
+        mensajeError: "Ingrese un monto solicitado mayor a S/ 0.",
       };
     }
-
-    if (montoSoles > TOPE_MAXIMO_EPEQ_SOLES) {
-      return {
-        esValido: false,
-        requiereChecklist: true,
-        montoFormateado,
-        estadoBadge: "EXCEDE TOPE MÁXIMO (> S/ 300,000)",
-        mensajeError: `El monto solicitado (${montoFormateado}) supera el tope máximo parametrizado de S/ ${TOPE_MAXIMO_EPEQ_SOLES.toLocaleString("es-PE")}. Verifique si digitó un cero de más.`,
-        avisoSbs: null as string | null,
-      };
-    }
-
-    const avisoSbs =
-      montoSoles > TOPE_EMIC_SOLES && tipoCarteraSbs === "Microempresa (EMIC)"
-        ? `Por norma SBS (> S/ 20,000), corresponde a Pequeña Empresa (EPEQ)`
-        : montoSoles <= TOPE_EMIC_SOLES && tipoCarteraSbs === "Pequeña Empresa (EPEQ)"
-        ? `Monto ≤ S/ 20,000 compatible con Microempresa (EMIC)`
-        : null;
 
     return {
       esValido: true,
@@ -1149,22 +1130,13 @@ function CopilotoClimaticoPage() {
         ? `> S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Checklist Obligatorio`
         : `≤ S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Exonerado de Checklist`,
       mensajeError: null as string | null,
-      avisoSbs,
     };
-  }, [montoSoles, tipoCarteraSbs]);
+  }, [montoSoles]);
 
   const handleMontoChange = (rawVal: string) => {
-    // Permitir escribir con o sin comas separadoras de miles y limpiar caracteres no numéricos
     const soloDigitos = rawVal.replace(/[^\d]/g, "");
     const num = soloDigitos ? parseInt(soloDigitos, 10) : 0;
     setMontoSoles(num);
-
-    // Candado SBS automático: si supera S/ 20,000 y estaba en EMIC, ajusta automáticamente a EPEQ
-    if (num > TOPE_EMIC_SOLES && num <= TOPE_MAXIMO_EPEQ_SOLES && tipoCarteraSbs === "Microempresa (EMIC)") {
-      setTipoCarteraSbs("Pequeña Empresa (EPEQ)");
-    } else if (num >= MONTO_MINIMO_SOLES && num <= TOPE_EMIC_SOLES && tipoCarteraSbs === "Pequeña Empresa (EPEQ)") {
-      setTipoCarteraSbs("Microempresa (EMIC)");
-    }
     marcarCambioInput();
   };
 
