@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Sparkles,
   MapPin,
@@ -20,11 +20,116 @@ import {
   ClipboardCheck,
   Play,
   RotateCcw,
+  Search,
+  Map as MapIcon,
+  LocateFixed,
+  ClipboardPaste,
+  X,
 } from "lucide-react";
 
 export const Route = createFileRoute("/saras")({
   component: CopilotoClimaticoPage,
 });
+
+// ============================================================================
+// CATÁLOGO RÁPIDO DE LOCALIDADES Y DISTRITOS DE LOS 6 DEPARTAMENTOS (ANDES CLIMA)
+// ============================================================================
+
+interface LocalidadConocida {
+  id: string;
+  nombre: string;
+  distrito: string;
+  provincia: string;
+  departamento: "Puno" | "Ayacucho" | "Huancavelica" | "Junín" | "Huánuco" | "Cajamarca";
+  lat: number;
+  lng: number;
+  altitudMsnm: number;
+}
+
+const LOCALIDADES_CATALOGO_RAPIDO: LocalidadConocida[] = [
+  { id: "ayaviri", nombre: "Ayaviri (Melgar, Puno)", distrito: "Ayaviri", provincia: "Melgar", departamento: "Puno", lat: -14.8864, lng: -70.5889, altitudMsnm: 3915 },
+  { id: "azangaro", nombre: "Azángaro (Azángaro, Puno)", distrito: "Azángaro", provincia: "Azángaro", departamento: "Puno", lat: -14.9097, lng: -70.1972, altitudMsnm: 3859 },
+  { id: "asillo", nombre: "Asillo (Azángaro, Puno)", distrito: "Asillo", provincia: "Azángaro", departamento: "Puno", lat: -14.7928, lng: -70.3561, altitudMsnm: 3909 },
+  { id: "macusani", nombre: "Macusani (Carabaya, Puno)", distrito: "Macusani", provincia: "Carabaya", departamento: "Puno", lat: -14.0681, lng: -70.4312, altitudMsnm: 4380 },
+  { id: "juliaca", nombre: "Juliaca (San Román, Puno)", distrito: "Juliaca", provincia: "San Román", departamento: "Puno", lat: -15.4997, lng: -70.1333, altitudMsnm: 3824 },
+  { id: "puno_ciudad", nombre: "Puno Centro (Puno, Puno)", distrito: "Puno", provincia: "Puno", departamento: "Puno", lat: -15.8402, lng: -70.0219, altitudMsnm: 3827 },
+  { id: "ilave", nombre: "Ilave (El Collao, Puno)", distrito: "Ilave", provincia: "El Collao", departamento: "Puno", lat: -16.0867, lng: -69.6383, altitudMsnm: 3847 },
+  { id: "los_morochucos", nombre: "Los Morochucos / Pampa Cangallo (Cangallo, Ayacucho)", distrito: "Los Morochucos", provincia: "Cangallo", departamento: "Ayacucho", lat: -13.5568, lng: -74.1955, altitudMsnm: 3320 },
+  { id: "huamanga", nombre: "Ayacucho / Huamanga (Huamanga, Ayacucho)", distrito: "Ayacucho", provincia: "Huamanga", departamento: "Ayacucho", lat: -13.1631, lng: -74.2236, altitudMsnm: 2761 },
+  { id: "huanta", nombre: "Huanta (Huanta, Ayacucho)", distrito: "Huanta", provincia: "Huanta", departamento: "Ayacucho", lat: -12.9386, lng: -74.2481, altitudMsnm: 2628 },
+  { id: "puquio", nombre: "Puquio (Lucanas, Ayacucho)", distrito: "Puquio", provincia: "Lucanas", departamento: "Ayacucho", lat: -14.6939, lng: -74.1242, altitudMsnm: 3214 },
+  { id: "pampas", nombre: "Pampas (Tayacaja, Huancavelica)", distrito: "Pampas", provincia: "Tayacaja", departamento: "Huancavelica", lat: -12.3989, lng: -74.8667, altitudMsnm: 3276 },
+  { id: "huancavelica", nombre: "Huancavelica Centro (Huancavelica)", distrito: "Huancavelica", provincia: "Huancavelica", departamento: "Huancavelica", lat: -12.7861, lng: -74.9722, altitudMsnm: 3676 },
+  { id: "lircay", nombre: "Lircay (Angaraes, Huancavelica)", distrito: "Lircay", provincia: "Angaraes", departamento: "Huancavelica", lat: -12.9894, lng: -74.7208, altitudMsnm: 3278 },
+  { id: "jauja", nombre: "Jauja (Jauja, Junín)", distrito: "Jauja", provincia: "Jauja", departamento: "Junín", lat: -11.7758, lng: -75.4966, altitudMsnm: 3389 },
+  { id: "tarma", nombre: "Tarma (Tarma, Junín)", distrito: "Tarma", provincia: "Tarma", departamento: "Junín", lat: -11.4189, lng: -75.6892, altitudMsnm: 3053 },
+  { id: "huancayo", nombre: "Huancayo (Huancayo, Junín)", distrito: "Huancayo", provincia: "Huancayo", departamento: "Junín", lat: -12.0651, lng: -75.2049, altitudMsnm: 3259 },
+  { id: "la_merced", nombre: "La Merced / Chanchamayo (Junín)", distrito: "Chanchamayo", provincia: "Chanchamayo", departamento: "Junín", lat: -11.0536, lng: -75.3283, altitudMsnm: 751 },
+  { id: "panao", nombre: "Panao (Pachitea, Huánuco)", distrito: "Panao", provincia: "Pachitea", departamento: "Huánuco", lat: -9.8975, lng: -75.9942, altitudMsnm: 2560 },
+  { id: "aucayacu", nombre: "Aucayacu / José Crespo y Castillo (Leoncio Prado, Huánuco)", distrito: "José Crespo y Castillo", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -8.9324, lng: -76.1051, altitudMsnm: 580 },
+  { id: "tingo_maria", nombre: "Tingo María / Rupa-Rupa (Leoncio Prado, Huánuco)", distrito: "Rupa-Rupa", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -9.2953, lng: -75.9975, altitudMsnm: 647 },
+  { id: "huanuco_ciudad", nombre: "Huánuco Centro (Huánuco)", distrito: "Huánuco", provincia: "Huánuco", departamento: "Huánuco", lat: -9.9306, lng: -76.2422, altitudMsnm: 1898 },
+  { id: "jaen", nombre: "Jaén (Jaén, Cajamarca)", distrito: "Jaén", provincia: "Jaén", departamento: "Cajamarca", lat: -5.7089, lng: -78.8078, altitudMsnm: 729 },
+  { id: "san_miguel", nombre: "San Miguel de Pallaques (San Miguel, Cajamarca)", distrito: "San Miguel", provincia: "San Miguel", departamento: "Cajamarca", lat: -6.9931, lng: -78.8356, altitudMsnm: 2620 },
+  { id: "cajamarca_ciudad", nombre: "Cajamarca Centro (Cajamarca)", distrito: "Cajamarca", provincia: "Cajamarca", departamento: "Cajamarca", lat: -7.1617, lng: -78.5128, altitudMsnm: 2750 },
+  { id: "chota", nombre: "Chota (Chota, Cajamarca)", distrito: "Chota", provincia: "Chota", departamento: "Cajamarca", lat: -6.5575, lng: -78.6503, altitudMsnm: 2388 },
+];
+
+/**
+ * Parsea texto libre de Google Maps, WhatsApp o coordenadas pegadas ("-14.8864, -70.5889", URLs con @lat,lng, etc.)
+ * y auto-corrige errores frecuentes en Perú (signos positivos o Lat/Lng invertidos).
+ */
+function parseAndAutoFixPeruCoordinates(rawText: string): {
+  lat: number;
+  lng: number;
+  autoCorrectionNote?: string;
+} | null {
+  const clean = (rawText || "").trim();
+  if (!clean) return null;
+
+  // Buscar todos los números decimales en el texto pegado (soporta URLs de Google Maps @-14.88,-70.58 o pares con coma)
+  const matches = clean.replace(/,/g, " ").match(/[-+]?\d{1,3}\.\d+/g);
+  if (!matches || matches.length < 2) return null;
+
+  let n1 = parseFloat(matches[0]!);
+  let n2 = parseFloat(matches[1]!);
+  if (isNaN(n1) || isNaN(n2)) return null;
+
+  const notes: string[] = [];
+
+  // En Perú, tanto Latitud (Sur) como Longitud (Oeste) son negativas.
+  // Si digitaron positivo en rango peruano (ej. 14.88 y 70.58), agregar signo negativo automáticamente.
+  if (n1 > 0 && n1 <= 19) {
+    n1 = -n1;
+    notes.push("Signo negativo (-) corregido en Latitud");
+  }
+  if (n2 > 0 && n2 <= 19) {
+    n2 = -n2;
+    notes.push("Signo negativo (-) corregido");
+  }
+  if (n1 >= 68 && n1 <= 82) {
+    n1 = -n1;
+    notes.push("Signo negativo (-) corregido en Longitud");
+  }
+  if (n2 >= 68 && n2 <= 82) {
+    n2 = -n2;
+    notes.push("Signo negativo (-) corregido en Longitud");
+  }
+
+  // Si invirtieron Latitud con Longitud (ej. pusieron -70.58 en Latitud y -14.88 en Longitud)
+  if (n1 <= -68 && n1 >= -82 && n2 <= -0.01 && n2 >= -19) {
+    const tmp = n1;
+    n1 = n2;
+    n2 = tmp;
+    notes.push("Latitud y Longitud invertidas fueron ordenadas automáticamente");
+  }
+
+  return {
+    lat: Number(n1.toFixed(5)),
+    lng: Number(n2.toFixed(5)),
+    ...(notes.length > 0 ? { autoCorrectionNote: notes.join(" • ") } : {}),
+  };
+}
 
 // ============================================================================
 // TIPOS Y CATÁLOGOS — COPILOTO CLIMÁTICO (FLUJO 3 SECCIONES: INPUT -> CLIC -> OUTPUT)
@@ -573,6 +678,160 @@ function CopilotoClimaticoPage() {
       prioridad: "ALTA" | "PREVENTIVA";
     }>;
   } | null>(null);
+
+  // Estados para evitar errores al digitar coordenada: Buscador de localidad, Auto-corrección y Modal de Mapa bajo demanda
+  const [busquedaLocalidad, setBusquedaLocalidad] = useState<string>("");
+  const [showDropdownLocalidad, setShowDropdownLocalidad] = useState<boolean>(false);
+  const [autoFixBanner, setAutoFixBanner] = useState<string | null>(null);
+  const [livePreviewPlace, setLivePreviewPlace] = useState<{
+    status: "idle" | "checking" | "ok" | "out_of_bounds";
+    label: string;
+    departamento?: string;
+  }>({
+    status: "ok",
+    label: "Ayaviri, Prov. Melgar — Dpto. Puno (Dentro de cobertura)",
+    departamento: "Puno",
+  });
+  const [showMapPickerModal, setShowMapPickerModal] = useState<boolean>(false);
+
+  // Filtrar catálogo rápido de localidades de los 6 departamentos
+  const sugerenciasLocalidades = useMemo(() => {
+    const q = busquedaLocalidad.trim().toLowerCase();
+    if (!q) return LOCALIDADES_CATALOGO_RAPIDO.slice(0, 8);
+    return LOCALIDADES_CATALOGO_RAPIDO.filter(
+      (l) =>
+        l.nombre.toLowerCase().includes(q) ||
+        l.departamento.toLowerCase().includes(q) ||
+        l.provincia.toLowerCase().includes(q)
+    ).slice(0, 8);
+  }, [busquedaLocalidad]);
+
+  // Pre-verificación en vivo del lugar cada vez que cambia Latitud / Longitud (para que el usuario sepa al instante dónde cayó el punto)
+  useEffect(() => {
+    const lat = parseFloat(latInput);
+    const lng = parseFloat(lngInput);
+    if (isNaN(lat) || isNaN(lng)) {
+      setLivePreviewPlace({
+        status: "out_of_bounds",
+        label: "Coordenada incompleta o con formato no numérico",
+      });
+      return;
+    }
+
+    // Si olvidó el signo negativo o invirtió Lat/Lng, detectar y sugerir
+    if ((lat > 0 && lat <= 19) || (lng > 0 && lng <= 82) || (lat <= -68 && lng >= -19)) {
+      const fixed = parseAndAutoFixPeruCoordinates(`${lat} ${lng}`);
+      if (fixed) {
+        setLatInput(String(fixed.lat));
+        setLngInput(String(fixed.lng));
+        if (fixed.autoCorrectionNote) setAutoFixBanner(fixed.autoCorrectionNote);
+        return;
+      }
+    }
+
+    setLivePreviewPlace((prev) => ({ ...prev, status: "checking" }));
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=es`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const isPeru =
+            String(data.countryCode || "").toUpperCase() === "PE" ||
+            /peru|perú/i.test(String(data.countryName || ""));
+          const dep = String(data.principalSubdivision || "")
+            .replace(/^Departamento de\s+/i, "")
+            .replace(/^Región\s+/i, "")
+            .trim();
+          const city = String(data.locality || data.city || "").trim();
+
+          if (!isPeru) {
+            setLivePreviewPlace({
+              status: "out_of_bounds",
+              label: `Fuera del Perú (${data.countryName || "Océano / Exterior"}) — Verifique los dígitos`,
+            });
+            return;
+          }
+
+          const dptosValidos = ["puno", "ayacucho", "huancavelica", "junin", "junín", "huanuco", "huánuco", "cajamarca"];
+          const depOk = dptosValidos.some((d) => dep.toLowerCase().includes(d));
+
+          if (depOk) {
+            setLivePreviewPlace({
+              status: "ok",
+              label: `${city ? `${city}, ` : ""}Dpto. ${dep} (Ubicación verificada en cobertura)`,
+              departamento: dep,
+            });
+            setLocalidadDetectada(`${city ? `${city}, ` : ""}Dpto. ${dep}`);
+          } else {
+            setLivePreviewPlace({
+              status: "out_of_bounds",
+              label: `Ubicado en ${city ? `${city}, ` : ""}Dpto. ${dep || "No habilitado"} (Fuera de los 6 departamentos de la plataforma)`,
+              departamento: dep,
+            });
+          }
+        }
+      } catch {
+        // Mantiene estado previo si no hay respuesta
+      }
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [latInput, lngInput]);
+
+  // Seleccionar una localidad del buscador autocompletable (#3)
+  const handleSelectLocalidadCatalogo = (loc: LocalidadConocida) => {
+    setLatInput(String(loc.lat));
+    setLngInput(String(loc.lng));
+    setLocalidadDetectada(`${loc.distrito}, Prov. ${loc.provincia}, Dpto. ${loc.departamento}`);
+    setAltitudDetectada(loc.altitudMsnm);
+    setBusquedaLocalidad(loc.nombre);
+    setShowDropdownLocalidad(false);
+    setAutoFixBanner(`Coordenada cargada automáticamente para ${loc.nombre}`);
+    marcarCambioInput();
+  };
+
+  // Pegar coordenada o link de Google Maps en 1 clic
+  const handleSmartPasteCoordinate = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      const parsed = parseAndAutoFixPeruCoordinates(text);
+      if (parsed) {
+        setLatInput(String(parsed.lat));
+        setLngInput(String(parsed.lng));
+        setAutoFixBanner(
+          parsed.autoCorrectionNote ||
+            `Coordenada extraída del portapapeles: (${parsed.lat}, ${parsed.lng})`
+        );
+        marcarCambioInput();
+      } else {
+        setAutoFixBanner(
+          "No se detectó un par de coordenadas válido en el portapapeles (ej. -14.8864, -70.5889)."
+        );
+      }
+    } catch {
+      setAutoFixBanner("Pega directamente con Ctrl+V dentro del campo Latitud.");
+    }
+  };
+
+  // Capturar GPS actual del dispositivo
+  const handleUseDeviceGps = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(5));
+        const lng = Number(pos.coords.longitude.toFixed(5));
+        setLatInput(String(lat));
+        setLngInput(String(lng));
+        setAutoFixBanner(`Ubicación GPS de tu dispositivo capturada: (${lat}, ${lng})`);
+        marcarCambioInput();
+      },
+      () => {
+        setAutoFixBanner("No se pudo acceder al GPS del navegador.");
+      }
+    );
+  };
 
   const marcarCambioInput = () => {
     setEvaluacionEjecutada(false);
@@ -1397,16 +1656,162 @@ function CopilotoClimaticoPage() {
             </div>
           </div>
 
+          {/* BARRA INTELIGENTE ANTI-ERROR DE DIGITACIÓN (#3 Buscador de Localidad + Pegado Google Maps + #4 Botón Mapa bajo demanda) */}
+          <div className="mb-3.5 rounded-xl border border-slate-200 bg-slate-50/90 p-3">
+            <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-12">
+              {/* Buscador Autocompletable por Distrito / Localidad (#3) */}
+              <div className="relative lg:col-span-5">
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#003A5D]">
+                  Buscar Distrito / Localidad (Autocompleta la coordenada sin digitar)
+                </label>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={busquedaLocalidad}
+                    onFocus={() => setShowDropdownLocalidad(true)}
+                    onChange={(e) => {
+                      setBusquedaLocalidad(e.target.value);
+                      setShowDropdownLocalidad(true);
+                    }}
+                    placeholder="Escribe ej. Ayaviri, Tarma, Pampas, Jaén, Macusani..."
+                    className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-7 pl-8 text-xs font-semibold text-slate-800 focus:border-[#003A5D] focus:outline-none"
+                  />
+                  {busquedaLocalidad && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBusquedaLocalidad("");
+                        setShowDropdownLocalidad(false);
+                      }}
+                      className="absolute top-1.5 right-2 text-slate-400 hover:text-slate-600"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {showDropdownLocalidad && (
+                  <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                    {sugerenciasLocalidades.map((loc) => (
+                      <button
+                        key={loc.id}
+                        type="button"
+                        onClick={() => handleSelectLocalidadCatalogo(loc)}
+                        className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-sky-50"
+                      >
+                        <div>
+                          <span className="font-bold text-slate-800">{loc.nombre}</span>
+                          <span className="ml-1.5 text-[10px] text-slate-500">
+                            ({loc.altitudMsnm} m s. n. m.)
+                          </span>
+                        </div>
+                        <span className="font-mono text-[10px] font-semibold text-[#003A5D]">
+                          {loc.lat}, {loc.lng}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Confirmación visual inmediata de dónde cae la coordenada actual */}
+              <div className="lg:col-span-4">
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  Verificación en vivo del punto GPS
+                </label>
+                <div
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                    livePreviewPlace.status === "ok"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : livePreviewPlace.status === "out_of_bounds"
+                      ? "border-red-300 bg-red-50 text-red-900"
+                      : "border-slate-200 bg-white text-slate-700"
+                  }`}
+                >
+                  <MapPin
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      livePreviewPlace.status === "ok"
+                        ? "text-emerald-600"
+                        : livePreviewPlace.status === "out_of_bounds"
+                        ? "text-red-600"
+                        : "text-slate-400"
+                    }`}
+                  />
+                  <span className="truncate">{livePreviewPlace.label}</span>
+                </div>
+              </div>
+
+              {/* Botones discretos de ayuda: Pegar de Google Maps, Ver en Mapa bajo demanda (#4) y Mi GPS */}
+              <div className="flex flex-wrap items-end justify-end gap-1.5 lg:col-span-3">
+                <button
+                  type="button"
+                  onClick={handleSmartPasteCoordinate}
+                  title="Pega cualquier par de coordenadas o link copiado de Google Maps / WhatsApp"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5 text-[#003A5D]" />
+                  <span>Pegar Maps</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMapPickerModal(true)}
+                  title="Ver el punto en el mapa o elegir otra localidad sin ensuciar la pantalla"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#003A5D]/30 bg-[#003A5D]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#003A5D] hover:bg-[#003A5D]/20"
+                >
+                  <MapIcon className="h-3.5 w-3.5" />
+                  <span>Ver en Mapa</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUseDeviceGps}
+                  title="Capturar ubicación GPS actual del dispositivo"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+                >
+                  <LocateFixed className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>GPS</span>
+                </button>
+              </div>
+            </div>
+
+            {autoFixBanner && (
+              <div className="mt-2 flex items-center justify-between rounded bg-sky-100/80 px-2.5 py-1 text-[11px] font-semibold text-sky-900">
+                <span>✨ Asistente de coordenadas: {autoFixBanner}</span>
+                <button
+                  type="button"
+                  onClick={() => setAutoFixBanner(null)}
+                  className="text-sky-700 hover:text-sky-950"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+          </div>
+
           {/* Formulario de Datos Anonimizados en 2 filas limpias */}
           <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-            {/* Fila 1: Coordenada, Segmento, Actividad, Destino */}
+            {/* Fila 1: Coordenada (con soporte de pegado directo de par Lat,Lng), Segmento, Actividad, Destino */}
             <div className="md:col-span-2">
               <label className="block text-[11px] font-bold text-slate-700">Latitud (GPS)</label>
               <input
                 type="text"
                 value={latInput}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData.getData("text");
+                  const parsed = parseAndAutoFixPeruCoordinates(pasted);
+                  if (parsed) {
+                    e.preventDefault();
+                    setLatInput(String(parsed.lat));
+                    setLngInput(String(parsed.lng));
+                    setAutoFixBanner(
+                      parsed.autoCorrectionNote ||
+                        `Coordenadas separadas automáticamente: Lat ${parsed.lat}, Lng ${parsed.lng}`
+                    );
+                    marcarCambioInput();
+                  }
+                }}
                 onChange={(e) => {
-                  setLatInput(e.target.value);
+                  setLatInput(e.target.value.replace(",", "."));
                   marcarCambioInput();
                 }}
                 placeholder="-14.8864"
@@ -1420,7 +1825,7 @@ function CopilotoClimaticoPage() {
                 type="text"
                 value={lngInput}
                 onChange={(e) => {
-                  setLngInput(e.target.value);
+                  setLngInput(e.target.value.replace(",", "."));
                   marcarCambioInput();
                 }}
                 placeholder="-70.5889"
@@ -2191,6 +2596,155 @@ function CopilotoClimaticoPage() {
           </section>
         )}
       </div>
+
+      {/* MODAL DE MAPA INTERACTIVO BAJO DEMANDA (#4: No ensucia la pantalla principal, se abre solo cuando el usuario lo pide) */}
+      {showMapPickerModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-[#003A5D]">
+                  Verificación Visual de Coordenada en Mapa ({latInput}, {lngInput})
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Verifica que el pin coincida con el lugar esperado ({livePreviewPlace.label}) o ajusta con las flechas / selector de distrito.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMapPickerModal(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Visor de Mapa OpenStreetMap centrado exactamente en la coordenada + Controles de micro-ajuste */}
+            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-12">
+              <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-100 md:col-span-8">
+                {(() => {
+                  const lat = parseFloat(latInput) || -14.8864;
+                  const lng = parseFloat(lngInput) || -70.5889;
+                  const delta = 0.025;
+                  const bbox = `${(lng - delta).toFixed(5)},${(lat - delta).toFixed(5)},${(
+                    lng + delta
+                  ).toFixed(5)},${(lat + delta).toFixed(5)}`;
+                  const osmUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(
+                    bbox
+                  )}&layer=mapnik&marker=${lat},${lng}`;
+                  return (
+                    <iframe
+                      title="Mapa de verificación de coordenada"
+                      src={osmUrl}
+                      className="h-80 w-full border-0"
+                    />
+                  );
+                })()}
+              </div>
+
+              <div className="flex flex-col justify-between space-y-3 md:col-span-4">
+                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+                  <div className="font-bold text-[#003A5D]">Ubicación actual del Pin:</div>
+                  <div className="font-mono text-xs font-bold text-slate-900">
+                    Lat: {latInput} | Lng: {lngInput}
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-600">
+                    {livePreviewPlace.label}
+                  </div>
+
+                  {/* Micro-ajuste de posición (~500m por clic) por si el pin cayó en el cerro o río vecino */}
+                  <div className="pt-2">
+                    <span className="block text-[10px] font-bold uppercase text-slate-500">
+                      Desplazar Pin (~500 m por clic):
+                    </span>
+                    <div className="mt-1.5 grid grid-cols-3 gap-1 text-center">
+                      <div />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLatInput(String(Number((parseFloat(latInput) + 0.0045).toFixed(5))));
+                          marcarCambioInput();
+                        }}
+                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                      >
+                        ▲ Norte
+                      </button>
+                      <div />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLngInput(String(Number((parseFloat(lngInput) - 0.0045).toFixed(5))));
+                          marcarCambioInput();
+                        }}
+                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                      >
+                        ◀ Oeste
+                      </button>
+                      <span className="flex items-center justify-center text-[10px] font-bold text-slate-400">
+                        PIN
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLngInput(String(Number((parseFloat(lngInput) + 0.0045).toFixed(5))));
+                          marcarCambioInput();
+                        }}
+                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                      >
+                        Este ▶
+                      </button>
+                      <div />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLatInput(String(Number((parseFloat(latInput) - 0.0045).toFixed(5))));
+                          marcarCambioInput();
+                        }}
+                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                      >
+                        ▼ Sur
+                      </button>
+                      <div />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Acceso rápido por departamento dentro del modal */}
+                <div className="space-y-1.5">
+                  <span className="block text-[10px] font-bold uppercase text-slate-500">
+                    Saltar a localidad de la plataforma:
+                  </span>
+                  <select
+                    onChange={(e) => {
+                      const found = LOCALIDADES_CATALOGO_RAPIDO.find((l) => l.id === e.target.value);
+                      if (found) handleSelectLocalidadCatalogo(found);
+                    }}
+                    defaultValue=""
+                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                  >
+                    <option value="" disabled>
+                      Elegir distrito de los 6 departamentos...
+                    </option>
+                    {LOCALIDADES_CATALOGO_RAPIDO.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMapPickerModal(false)}
+                  className="w-full rounded-xl bg-[#003A5D] py-2 text-xs font-bold text-white shadow-sm hover:bg-[#002842]"
+                >
+                  Confirmar este punto GPS
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL DE LISTA DE EXCLUSIÓN */}
       {showModalExclusion && (
