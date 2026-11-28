@@ -27,6 +27,7 @@ import {
   handleSyncSources,
 } from './sources';
 import { handleEditorialSession } from './auth';
+import { handleEvaluateCopiloto } from './copiloto';
 
 export async function handleApiV1Request(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -123,6 +124,8 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
       response = await handleRegenerateBulletin(regenerateMatch[1]!, request);
     } else if (pathname === '/api/v1/sources/sync') {
       response = await handleSyncSources(request);
+    } else if (pathname === '/api/v1/copiloto/evaluate') {
+      response = await handleEvaluateCopiloto(request);
     } else {
       response = new Response(
         JSON.stringify({

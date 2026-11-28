@@ -364,13 +364,13 @@ const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
   },
   {
     id: "perfil-pyme-cusco",
-    codigoAnonimo: "Caso 2: Bodega Cusco",
+    codigoAnonimo: "Caso 2: Bodega Tarma (Junín)",
     dependenciaIngresos: "Ingresos diversificados (Tiene 2da fuente)",
-    etiqueta: "Perfil Anónimo 2: PYME Comercio Minorista (Santiago, Cusco)",
-    localidad: "Santiago — Margen Quebrada Huancaro, Cusco",
-    lat: -13.5382,
-    lng: -71.9814,
-    altitudMsnm: 3340,
+    etiqueta: "Perfil Anónimo 2: PYME Comercio Minorista (Tarma, Junín)",
+    localidad: "Tarma — Margen Río Tarma, Prov. Tarma, Junín",
+    lat: -11.4189,
+    lng: -75.6892,
+    altitudMsnm: 3053,
     ruta: "PYME",
     giroCode: "4711",
     destino: "Capital de trabajo",
@@ -396,7 +396,7 @@ const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
       tminPronostico14d: 6.8,
       pptAcumulada14dMm: 112.4,
       anomaliaEra5_30dPct: +64,
-      avisoMeteorologico: "Alerta ENFEN / SENAMHI: Lluvias intensas (112.4 mm en 14d) y activación de quebradas",
+      avisoMeteorologico: "Alerta ENFEN / SENAMHI: Lluvias intensas (112.4 mm en 14d) y activación de quebradas en Tarma (Junín)",
       contextoVentana: "Mercadería y abarrotes en primer piso con anomalía de lluvia de +64% en los últimos 30 días",
     },
     obsIn01: "Sí",
@@ -536,9 +536,48 @@ function CopilotoClimaticoPage() {
   const [obsSe01, setObsSe01] = useState<RespuestaCampo>(ANONYMIZED_PROFILES[0].obsSe01);
   const [copiedSummary, setCopiedSummary] = useState<boolean>(false);
 
+  // Estado de validación geográfica (Perú + 6 Departamentos de la plataforma) y respuesta IA en vivo
+  const [geoValidationError, setGeoValidationError] = useState<{
+    codigoError: string;
+    mensaje: string;
+    departamentoDetectado?: string;
+    paisDetectado?: string;
+    departamentosHabilitados?: string[];
+  } | null>(null);
+
+  const [geoValidatedInfo, setGeoValidatedInfo] = useState<{
+    departamentoDetectado: string;
+    provinciaDetectada: string;
+    distritoDetectado: string;
+    localidadMasCercana?: {
+      nombre: string;
+      departamento: string;
+      oficina: string;
+      distanciaKm: number;
+    };
+  } | null>(null);
+
+  const [geminiLiveOverride, setGeminiLiveOverride] = useState<{
+    modeloUtilizado: string;
+    generadoConIaReal: boolean;
+    resumenEjecutivoIa: string;
+    preguntasIndagacion: Array<{
+      id: string;
+      foco: string;
+      pregunta: string;
+      queValidar: string;
+    }>;
+    recomendacionesOtorgamiento: Array<{
+      titulo: string;
+      detalle: string;
+      prioridad: "ALTA" | "PREVENTIVA";
+    }>;
+  } | null>(null);
+
   const marcarCambioInput = () => {
     setEvaluacionEjecutada(false);
     setInputsModificadosPendientes(true);
+    setGeoValidationError(null);
   };
 
   const handleCambiarRuta = (nuevaRuta: RutaEvaluacion) => {
@@ -589,57 +628,104 @@ function CopilotoClimaticoPage() {
   };
 
   // ACCIÓN DEL BOTÓN PRINCIPAL: "EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES"
+  // Conecta al endpoint real POST /api/v1/copiloto/evaluate (Filtro Perú + 6 Dptos + Open-Meteo + OSM + Gemini IA)
   const handleEjecutarEvaluacion = async () => {
     const lat = parseFloat(latInput);
     const lng = parseFloat(lngInput);
     setIsEvaluating(true);
+    setGeoValidationError(null);
 
     try {
-      if (!isNaN(lat) && !isNaN(lng)) {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_min,precipitation_sum&timezone=America%2FLima&forecast_days=14`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          const elev = Math.round(data.elevation ?? 3500);
-          const tmins: number[] = data.daily?.temperature_2m_min ?? [];
-          const ppts: number[] = data.daily?.precipitation_sum ?? [];
-          const minTemp14d = tmins.length > 0 ? Math.min(...tmins) : 2.0;
-          const sumPpt14d = ppts.reduce((acc, v) => acc + (v || 0), 0);
+      const brechasTexto = evaluacionChecklist.filas
+        .filter((f) => f.pautaActiva)
+        .map((f) => `${f.id} (${f.respuestaEfectiva}): ${f.pregunta}`);
 
-          setAltitudDetectada(elev);
-          setLocalidadDetectada(
-            `Coordenada GPS (${lat.toFixed(4)}, ${lng.toFixed(4)}) — Altitud: ${elev} m s. n. m.`
-          );
+      const res = await fetch("/api/v1/copiloto/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat,
+          lng,
+          ruta: rutaSeleccionada,
+          giroLabel: giroActual.label,
+          subtipoAgro: giroActual.subtipoAgro,
+          destino,
+          montoSoles,
+          plazoMeses,
+          tenenciaLocalParcela,
+          antiguedadActividadAnios,
+          dependenciaIngresos,
+          sexoTitular,
+          tipoCarteraSbs,
+          checklistSummary: {
+            nivelChecklist: evaluacionChecklist.nivelChecklist,
+            totalMejoras: evaluacionChecklist.totalMejoras,
+            mejorasPrioritarias: evaluacionChecklist.mejorasPrioritarias,
+            brechasTexto,
+          },
+        }),
+      });
 
-          const nuevaHelada: NivelAlertaNormal =
-            elev >= 3850 || minTemp14d <= -2
-              ? "Crítica"
-              : elev >= 3250 || minTemp14d <= 2.5
-              ? "Alta"
-              : "Sin alerta";
-          const nuevaInundacion: NivelAlertaNormal =
-            sumPpt14d >= 85 ? "Crítica" : sumPpt14d >= 40 ? "Alta" : inundacion;
-          const nuevoHuayco: NivelAlertaNormal =
-            elev >= 2000 && elev <= 3750 && sumPpt14d >= 45 ? "Alta" : huayco;
+      const payload = await res.json();
 
-          setHeladas(nuevaHelada);
-          setInundacion(nuevaInundacion);
-          setHuayco(nuevoHuayco);
-          setTiempoReal((prev) => ({
-            ...prev,
-            tminPronostico14d: Number(minTemp14d.toFixed(1)),
-            pptAcumulada14dMm: Number(sumPpt14d.toFixed(1)),
-            avisoMeteorologico:
-              minTemp14d <= 0
-                ? `Open-Meteo 14d (${elev} m s. n. m.): Helada prevista de ${minTemp14d.toFixed(1)} °C y lluvia de ${sumPpt14d.toFixed(1)} mm`
-                : `Open-Meteo 14d (${elev} m s. n. m.): Precipitación prevista de ${sumPpt14d.toFixed(1)} mm y Tmin de ${minTemp14d.toFixed(1)} °C`,
-          }));
-        }
+      // 1. Verificar el primer filtro geográfico (¿Está en Perú y dentro de los 6 departamentos?)
+      if (payload?.validacionGeografica && !payload.validacionGeografica.permitido) {
+        setGeoValidationError({
+          codigoError: payload.validacionGeografica.codigoError,
+          mensaje: payload.validacionGeografica.mensaje,
+          departamentoDetectado: payload.validacionGeografica.departamentoDetectado,
+          paisDetectado: payload.validacionGeografica.paisDetectado,
+          departamentosHabilitados: payload.validacionGeografica.departamentosHabilitados,
+        });
+        setEvaluacionEjecutada(false);
+        return;
       }
-    } catch {
-      // Mantiene datos territoriales locales si no hay red externa
-    } finally {
-      setIsEvaluating(false);
+
+      // 2. Coordenada validada dentro de Perú y de los 6 departamentos de la plataforma
+      if (payload?.validacionGeografica?.permitido) {
+        setGeoValidatedInfo({
+          departamentoDetectado: payload.validacionGeografica.departamentoDetectado,
+          provinciaDetectada: payload.validacionGeografica.provinciaDetectada,
+          distritoDetectado: payload.validacionGeografica.distritoDetectado,
+          localidadMasCercana: payload.validacionGeografica.localidadMasCercana,
+        });
+        setLocalidadDetectada(payload.validacionGeografica.ubicacionFormateada);
+      }
+
+      if (payload?.territorioYClima) {
+        const tc = payload.territorioYClima;
+        setAltitudDetectada(tc.altitudMsnm);
+        setInundacion(tc.inundacion);
+        setHuayco(tc.huayco);
+        setHeladas(tc.heladas);
+        setSequiaV3Categoria(tc.sequiaV3Categoria);
+        setDeficitEstructuralAgua(tc.deficitEstructuralAgua);
+        setFenInundacion(tc.fenInundacion);
+        setFenHuayco(tc.fenHuayco);
+        setFenSequia(tc.fenSequia);
+        setAccesoRutas(tc.accesoRutas);
+        setDistanciaRedVialMetros(tc.distanciaRedVialMetros);
+        if (tc.obsIn01Sugerido) setObsIn01(tc.obsIn01Sugerido);
+        if (tc.obsMm01Sugerido) setObsMm01(tc.obsMm01Sugerido);
+        if (tc.obsSe01Sugerido) setObsSe01(tc.obsSe01Sugerido);
+      }
+
+      if (payload?.telemetriaTiempoReal) {
+        setTiempoReal({
+          tminPronostico14d: payload.telemetriaTiempoReal.tminPronostico14d,
+          pptAcumulada14dMm: payload.telemetriaTiempoReal.pptAcumulada14dMm,
+          anomaliaEra5_30dPct: payload.telemetriaTiempoReal.anomaliaEra5_30dPct,
+          avisoMeteorologico: payload.telemetriaTiempoReal.avisoMeteorologico,
+          contextoVentana: payload.telemetriaTiempoReal.contextoVentana,
+        });
+      }
+
+      if (payload?.copilotoIa) {
+        setGeminiLiveOverride(payload.copilotoIa);
+      } else {
+        setGeminiLiveOverride(null);
+      }
+
       setEvaluacionEjecutada(true);
       setInputsModificadosPendientes(false);
       setTimeout(() => {
@@ -648,6 +734,12 @@ function CopilotoClimaticoPage() {
           block: "start",
         });
       }, 80);
+    } catch {
+      // Fallback en caso de error de red local
+      setEvaluacionEjecutada(true);
+      setInputsModificadosPendientes(false);
+    } finally {
+      setIsEvaluating(false);
     }
   };
 
@@ -1069,7 +1161,13 @@ function CopilotoClimaticoPage() {
       },
     ];
 
+    if (geminiLiveOverride) {
+      return geminiLiveOverride;
+    }
+
     return {
+      modeloUtilizado: "Motor Híbrido Copiloto + Reglas V5.24",
+      generadoConIaReal: false,
       resumenEjecutivoIa: `Perfil evaluado (${tipoCarteraSbs}, titular ${
         sexoTitular === "F" ? "Mujer" : "Hombre"
       }, ${antiguedadActividadAnios} años en el giro, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${dependenciaIngresos}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
@@ -1079,6 +1177,7 @@ function CopilotoClimaticoPage() {
       recomendacionesOtorgamiento,
     };
   }, [
+    geminiLiveOverride,
     esAgro,
     heladas,
     giroActual,
@@ -1513,10 +1612,15 @@ function CopilotoClimaticoPage() {
           </div>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 text-slate-600">
-              <Compass className="h-3.5 w-3.5 text-[#003A5D]" />
-              Referencia territorial actual: <strong className="text-slate-900">{localidadDetectada}</strong> ({altitudDetectada} m s. n. m.)
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 text-slate-600">
+                <Compass className="h-3.5 w-3.5 text-[#003A5D]" />
+                Referencia territorial: <strong className="text-slate-900">{localidadDetectada}</strong> ({altitudDetectada} m s. n. m.)
+              </span>
+              <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                Cobertura habilitada: Puno, Ayacucho, Huancavelica, Junín, Huánuco, Cajamarca
+              </span>
+            </div>
 
             <div className="flex items-center gap-2">
               <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-700">
@@ -1705,11 +1809,34 @@ function CopilotoClimaticoPage() {
               )}
               <span>
                 {isEvaluating
-                  ? "Evaluando coordenada y checklist..."
+                  ? "Validando territorio, clima 14d y Gemini IA..."
                   : "EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES"}
               </span>
             </button>
           </div>
+
+          {/* ALERTA DE BLOQUEO DEL FILTRO GEOGRÁFICO (SI ESTÁ FUERA DE PERÚ O FUERA DE LOS 6 DEPARTAMENTOS) */}
+          {geoValidationError && (
+            <div className="mt-4 rounded-xl border-2 border-red-600 bg-red-50 p-4 text-red-950 shadow-sm">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">
+                      Filtro Geográfico: {geoValidationError.codigoError}
+                    </span>
+                    <strong className="text-sm text-red-900">
+                      Coordenada bloqueada para evaluación
+                    </strong>
+                  </div>
+                  <p className="font-medium text-red-800">{geoValidationError.mensaje}</p>
+                  <p className="text-[11px] text-red-700">
+                    <strong>Departamentos habilitados en la plataforma:</strong> Puno, Ayacucho, Huancavelica, Junín, Huánuco y Cajamarca.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* =================================================================== */}
