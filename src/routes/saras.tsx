@@ -679,34 +679,94 @@ function CopilotoClimaticoPage() {
     }>;
   } | null>(null);
 
-  // Estados para evitar errores al digitar coordenada: Buscador de localidad, Auto-corrección y Modal de Mapa bajo demanda
+  // Estados para evitar errores al digitar coordenada: Selector Macro de Departamento, Auto-corrección y Modal de Mapa bajo demanda
+  type DepartamentoPlataforma =
+    | "Puno"
+    | "Ayacucho"
+    | "Huancavelica"
+    | "Junín"
+    | "Huánuco"
+    | "Cajamarca";
+
+  const DEPARTAMENTOS_MACRO: Array<{
+    departamento: DepartamentoPlataforma;
+    label: string;
+    defaultLat: number;
+    defaultLng: number;
+    defaultAltitud: number;
+    referenciaCapitalORegion: string;
+  }> = [
+    {
+      departamento: "Puno",
+      label: "Departamento de Puno (Altiplano / Sur)",
+      defaultLat: -14.8864,
+      defaultLng: -70.5889,
+      defaultAltitud: 3915,
+      referenciaCapitalORegion: "Puno (Ref. inicial Ayaviri / Melgar)",
+    },
+    {
+      departamento: "Ayacucho",
+      label: "Departamento de Ayacucho (Sierra Centro-Sur)",
+      defaultLat: -13.5568,
+      defaultLng: -74.1955,
+      defaultAltitud: 3320,
+      referenciaCapitalORegion: "Ayacucho (Ref. inicial Los Morochucos / Cangallo)",
+    },
+    {
+      departamento: "Huancavelica",
+      label: "Departamento de Huancavelica (Sierra Central)",
+      defaultLat: -12.3989,
+      defaultLng: -74.8667,
+      defaultAltitud: 3276,
+      referenciaCapitalORegion: "Huancavelica (Ref. inicial Pampas / Tayacaja)",
+    },
+    {
+      departamento: "Junín",
+      label: "Departamento de Junín (Valle del Mantaro / Selva Central)",
+      defaultLat: -11.4189,
+      defaultLng: -75.6892,
+      defaultAltitud: 3053,
+      referenciaCapitalORegion: "Junín (Ref. inicial Tarma / Jauja)",
+    },
+    {
+      departamento: "Huánuco",
+      label: "Departamento de Huánuco (Sierra y Alto Huallaga)",
+      defaultLat: -9.8975,
+      defaultLng: -75.9942,
+      defaultAltitud: 2560,
+      referenciaCapitalORegion: "Huánuco (Ref. inicial Panao / Aucayacu)",
+    },
+    {
+      departamento: "Cajamarca",
+      label: "Departamento de Cajamarca (Sierra y Selva Norte)",
+      defaultLat: -5.7089,
+      defaultLng: -78.8078,
+      defaultAltitud: 729,
+      referenciaCapitalORegion: "Cajamarca (Ref. inicial Jaén / San Miguel)",
+    },
+  ];
+
+  const [departamentoMacro, setDepartamentoMacro] = useState<DepartamentoPlataforma>("Puno");
   const [busquedaLocalidad, setBusquedaLocalidad] = useState<string>("");
   const [showDropdownLocalidad, setShowDropdownLocalidad] = useState<boolean>(false);
   const [autoFixBanner, setAutoFixBanner] = useState<string | null>(null);
   const [livePreviewPlace, setLivePreviewPlace] = useState<{
-    status: "idle" | "checking" | "ok" | "out_of_bounds";
+    status: "idle" | "checking" | "ok" | "mismatch_dep" | "out_of_bounds";
     label: string;
     departamento?: string;
   }>({
     status: "ok",
-    label: "Ayaviri, Prov. Melgar — Dpto. Puno (Dentro de cobertura)",
+    label: "Ayaviri, Prov. Melgar — Coincide con Dpto. Puno",
     departamento: "Puno",
   });
   const [showMapPickerModal, setShowMapPickerModal] = useState<boolean>(false);
 
-  // Filtrar catálogo rápido de localidades de los 6 departamentos
+  // Filtrar catálogo rápido de localidades según el Departamento Macro seleccionado
   const sugerenciasLocalidades = useMemo(() => {
-    const q = busquedaLocalidad.trim().toLowerCase();
-    if (!q) return LOCALIDADES_CATALOGO_RAPIDO.slice(0, 8);
-    return LOCALIDADES_CATALOGO_RAPIDO.filter(
-      (l) =>
-        l.nombre.toLowerCase().includes(q) ||
-        l.departamento.toLowerCase().includes(q) ||
-        l.provincia.toLowerCase().includes(q)
-    ).slice(0, 8);
-  }, [busquedaLocalidad]);
+    return LOCALIDADES_CATALOGO_RAPIDO.filter((l) => l.departamento === departamentoMacro);
+  }, [departamentoMacro]);
 
-  // Pre-verificación en vivo del lugar cada vez que cambia Latitud / Longitud (para que el usuario sepa al instante dónde cayó el punto)
+  // Pre-verificación en vivo del lugar cada vez que cambia Latitud / Longitud o el Departamento Macro
   useEffect(() => {
     const lat = parseFloat(latInput);
     const lng = parseFloat(lngInput);
@@ -718,7 +778,7 @@ function CopilotoClimaticoPage() {
       return;
     }
 
-    // Si olvidó el signo negativo o invirtió Lat/Lng, detectar y sugerir
+    // Si olvidó el signo negativo o invirtió Lat/Lng, detectar y auto-corregir
     if ((lat > 0 && lat <= 19) || (lng > 0 && lng <= 82) || (lat <= -68 && lng >= -19)) {
       const fixed = parseAndAutoFixPeruCoordinates(`${lat} ${lng}`);
       if (fixed) {
@@ -754,20 +814,34 @@ function CopilotoClimaticoPage() {
             return;
           }
 
-          const dptosValidos = ["puno", "ayacucho", "huancavelica", "junin", "junín", "huanuco", "huánuco", "cajamarca"];
-          const depOk = dptosValidos.some((d) => dep.toLowerCase().includes(d));
+          const norm = (s: string) =>
+            s
+              .normalize("NFD")
+              .replace(/[\u0300-\u036f]/g, "")
+              .toLowerCase();
 
-          if (depOk) {
+          const dptosValidos = ["puno", "ayacucho", "huancavelica", "junin", "huanuco", "cajamarca"];
+          const depOk = dptosValidos.some((d) => norm(dep).includes(d));
+          const coincideConMacro = norm(dep).includes(norm(departamentoMacro));
+
+          if (depOk && coincideConMacro) {
             setLivePreviewPlace({
               status: "ok",
-              label: `${city ? `${city}, ` : ""}Dpto. ${dep} (Ubicación verificada en cobertura)`,
+              label: `${city ? `${city} — ` : ""}Coincide con Dpto. ${departamentoMacro}`,
+              departamento: dep,
+            });
+            setLocalidadDetectada(`${city ? `${city}, ` : ""}Dpto. ${departamentoMacro}`);
+          } else if (depOk && !coincideConMacro) {
+            setLivePreviewPlace({
+              status: "mismatch_dep",
+              label: `Atención: La coordenada cae en Dpto. ${dep} (${city}), distinto al Dpto. ${departamentoMacro} seleccionado`,
               departamento: dep,
             });
             setLocalidadDetectada(`${city ? `${city}, ` : ""}Dpto. ${dep}`);
           } else {
             setLivePreviewPlace({
               status: "out_of_bounds",
-              label: `Ubicado en ${city ? `${city}, ` : ""}Dpto. ${dep || "No habilitado"} (Fuera de los 6 departamentos de la plataforma)`,
+              label: `Ubicado en ${city ? `${city}, ` : ""}Dpto. ${dep || "No habilitado"} (Fuera de los 6 departamentos)`,
               departamento: dep,
             });
           }
@@ -778,17 +852,34 @@ function CopilotoClimaticoPage() {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [latInput, lngInput]);
+  }, [latInput, lngInput, departamentoMacro]);
 
-  // Seleccionar una localidad del buscador autocompletable (#3)
+  // Cambiar el Departamento Macro arriba -> Carga la coordenada base de ese departamento
+  const handleSelectDepartamentoMacro = (nuevoDep: DepartamentoPlataforma) => {
+    setDepartamentoMacro(nuevoDep);
+    const info = DEPARTAMENTOS_MACRO.find((d) => d.departamento === nuevoDep);
+    if (info) {
+      setLatInput(String(info.defaultLat));
+      setLngInput(String(info.defaultLng));
+      setAltitudDetectada(info.defaultAltitud);
+      setLocalidadDetectada(info.referenciaCapitalORegion);
+      setAutoFixBanner(
+        `Departamento macro cambiado a ${nuevoDep}. Ahora puedes ajustar abajo la Latitud y Longitud específica del cliente.`
+      );
+      marcarCambioInput();
+    }
+  };
+
+  // Seleccionar una localidad de referencia dentro del departamento
   const handleSelectLocalidadCatalogo = (loc: LocalidadConocida) => {
+    setDepartamentoMacro(loc.departamento);
     setLatInput(String(loc.lat));
     setLngInput(String(loc.lng));
     setLocalidadDetectada(`${loc.distrito}, Prov. ${loc.provincia}, Dpto. ${loc.departamento}`);
     setAltitudDetectada(loc.altitudMsnm);
     setBusquedaLocalidad(loc.nombre);
     setShowDropdownLocalidad(false);
-    setAutoFixBanner(`Coordenada cargada automáticamente para ${loc.nombre}`);
+    setAutoFixBanner(`Coordenada cargada para ${loc.nombre}`);
     marcarCambioInput();
   };
 
@@ -851,6 +942,7 @@ function CopilotoClimaticoPage() {
     setSelectedProfileId(p.id);
     setCodigoAnonimo(p.codigoAnonimo);
     setDependenciaIngresos(p.dependenciaIngresos);
+    setDepartamentoMacro(p.id === "perfil-pyme-cusco" ? "Junín" : "Puno");
     setLatInput(String(p.lat));
     setLngInput(String(p.lng));
     setRutaSeleccionada(p.ruta);
@@ -1656,74 +1748,40 @@ function CopilotoClimaticoPage() {
             </div>
           </div>
 
-          {/* BARRA INTELIGENTE ANTI-ERROR DE DIGITACIÓN (#3 Buscador de Localidad + Pegado Google Maps + #4 Botón Mapa bajo demanda) */}
+          {/* BARRA INTELIGENTE ANTI-ERROR DE DIGITACIÓN (Selector Macro de Departamento + Verificador de Coherencia + Mapa bajo demanda) */}
           <div className="mb-3.5 rounded-xl border border-slate-200 bg-slate-50/90 p-3">
             <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-12">
-              {/* Buscador Autocompletable por Distrito / Localidad (#3) */}
-              <div className="relative lg:col-span-5">
+              {/* Selector Macro de Departamento (6 Departamentos de ANDES CLIMA) */}
+              <div className="lg:col-span-4">
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#003A5D]">
-                  Buscar Distrito / Localidad (Autocompleta la coordenada sin digitar)
+                  1. Departamento Macro (Ubicación General)
                 </label>
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-slate-400" />
-                  <input
-                    type="text"
-                    value={busquedaLocalidad}
-                    onFocus={() => setShowDropdownLocalidad(true)}
-                    onChange={(e) => {
-                      setBusquedaLocalidad(e.target.value);
-                      setShowDropdownLocalidad(true);
-                    }}
-                    placeholder="Escribe ej. Ayaviri, Tarma, Pampas, Jaén, Macusani..."
-                    className="w-full rounded-lg border border-slate-300 bg-white py-1.5 pr-7 pl-8 text-xs font-semibold text-slate-800 focus:border-[#003A5D] focus:outline-none"
-                  />
-                  {busquedaLocalidad && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBusquedaLocalidad("");
-                        setShowDropdownLocalidad(false);
-                      }}
-                      className="absolute top-1.5 right-2 text-slate-400 hover:text-slate-600"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {showDropdownLocalidad && (
-                  <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
-                    {sugerenciasLocalidades.map((loc) => (
-                      <button
-                        key={loc.id}
-                        type="button"
-                        onClick={() => handleSelectLocalidadCatalogo(loc)}
-                        className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs hover:bg-sky-50"
-                      >
-                        <div>
-                          <span className="font-bold text-slate-800">{loc.nombre}</span>
-                          <span className="ml-1.5 text-[10px] text-slate-500">
-                            ({loc.altitudMsnm} m s. n. m.)
-                          </span>
-                        </div>
-                        <span className="font-mono text-[10px] font-semibold text-[#003A5D]">
-                          {loc.lat}, {loc.lng}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <select
+                  value={departamentoMacro}
+                  onChange={(e) =>
+                    handleSelectDepartamentoMacro(e.target.value as DepartamentoPlataforma)
+                  }
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#003A5D] focus:outline-none"
+                >
+                  {DEPARTAMENTOS_MACRO.map((d) => (
+                    <option key={d.departamento} value={d.departamento}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              {/* Confirmación visual inmediata de dónde cae la coordenada actual */}
-              <div className="lg:col-span-4">
+              {/* Confirmación visual inmediata de que la Lat/Lng específica de abajo cae dentro de ese Departamento Macro */}
+              <div className="lg:col-span-5">
                 <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Verificación en vivo del punto GPS
+                  Verificación en vivo de la Coordenada Específica (Lat / Lng)
                 </label>
                 <div
                   className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                     livePreviewPlace.status === "ok"
                       ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                      : livePreviewPlace.status === "mismatch_dep"
+                      ? "border-amber-400 bg-amber-50 text-amber-950"
                       : livePreviewPlace.status === "out_of_bounds"
                       ? "border-red-300 bg-red-50 text-red-900"
                       : "border-slate-200 bg-white text-slate-700"
@@ -1733,6 +1791,8 @@ function CopilotoClimaticoPage() {
                     className={`h-3.5 w-3.5 shrink-0 ${
                       livePreviewPlace.status === "ok"
                         ? "text-emerald-600"
+                        : livePreviewPlace.status === "mismatch_dep"
+                        ? "text-amber-600"
                         : livePreviewPlace.status === "out_of_bounds"
                         ? "text-red-600"
                         : "text-slate-400"
@@ -1756,7 +1816,7 @@ function CopilotoClimaticoPage() {
                 <button
                   type="button"
                   onClick={() => setShowMapPickerModal(true)}
-                  title="Ver el punto en el mapa o elegir otra localidad sin ensuciar la pantalla"
+                  title="Ver el punto en el mapa o elegir un distrito del departamento sin ensuciar la pantalla"
                   className="inline-flex items-center gap-1 rounded-lg border border-[#003A5D]/30 bg-[#003A5D]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#003A5D] hover:bg-[#003A5D]/20"
                 >
                   <MapIcon className="h-3.5 w-3.5" />
