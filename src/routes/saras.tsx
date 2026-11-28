@@ -1724,27 +1724,9 @@ function CopilotoClimaticoPage() {
                   Sección 1 — Datos del Cliente Anonimizado, Coordenada y Operación
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  Sin exponer nombres ni DNI: selecciona un perfil anónimo de prueba o ingresa la coordenada GPS, monto, segmento y giro.
+                  Selecciona el departamento macro, ingresa la coordenada GPS específica del cliente y completa los datos de la operación.
                 </p>
               </div>
-            </div>
-
-            {/* Perfiles rápidos de prueba */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {ANONYMIZED_PROFILES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleSelectProfile(p)}
-                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-                    selectedProfileId === p.id
-                      ? "border-[#003A5D] bg-[#003A5D] text-white"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                  }`}
-                >
-                  {p.codigoAnonimo} ({p.ruta === "AGROPECUARIO" ? "Agro" : "PYME"})
-                </button>
-              ))}
             </div>
           </div>
 
@@ -2324,7 +2306,7 @@ function CopilotoClimaticoPage() {
                     Sección 3 — Resultado de Evaluación: Alertas Climáticas y Recomendaciones del Copiloto
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Expediente anónimo <strong>{codigoAnonimo}</strong> • Coordenada{" "}
+                    Coordenada evaluada{" "}
                     <strong className="font-mono">
                       ({latInput}, {lngInput})
                     </strong>{" "}
