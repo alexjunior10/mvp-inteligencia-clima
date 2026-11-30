@@ -326,6 +326,14 @@ async function generateCopilotoAiWithGemini(params: {
   req: CopilotoEvaluateRequest;
   ubicacionTexto: string;
   altitudMsnm: number;
+  osm: {
+    distanciaRedVialMetros: number;
+    rutasDentro500m: number;
+    cercaRioQuebrada: boolean;
+    distanciaRioMetros: number | null;
+    nombreViaMasCercana?: string;
+    nombreRioMasCercano?: string;
+  };
   clima: {
     inundacion: NivelAlertaNormal;
     huayco: NivelAlertaNormal;
@@ -367,14 +375,28 @@ async function generateCopilotoAiWithGemini(params: {
   const model = (process.env['GEMINI_MODEL'] || 'gemini-2.5-flash').trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
+  const rioDetalle =
+    params.osm.distanciaRioMetros !== null
+      ? `SÍ se detectó cauce/quebrada/río en mapa OSM a ${params.osm.distanciaRioMetros} metros (${
+          params.osm.nombreRioMasCercano || 'cauce registrado'
+        }) — Cercanía crítica ≤ 380m: ${params.osm.cercaRioQuebrada ? 'SÍ' : 'NO'}`
+      : 'No se detectó cauce principal a menos de 1,200 m en OSM';
+
+  const viaDetalle = `Vía más cercana a ${params.osm.distanciaRedVialMetros} metros (${
+    params.osm.nombreViaMasCercana || 'red vial local'
+  }), con ${params.osm.rutasDentro500m} vía(s) en un radio de 500 m`;
+
   const prompt = `Eres el Copiloto Climático y de Riesgo Crediticio de Caja Los Andes (Perú).
 Analiza la siguiente solicitud de crédito georreferenciada y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
+IMPORTANTE: El analista de riesgos o jefe de agencia que lee tu respuesta muchas veces NO conoce físicamente la zona. Por ello, debes mencionar explícitamente en tu síntesis y recomendaciones los hallazgos geográficos detectados automáticamente en la coordenada (distancia exacta a ríos/quebradas/acequias, nombre del río o vía si existe, altitud y pronóstico de lluvias/heladas). NO uses códigos técnicos internos como EMIC, EPEQ, CIIU, AG-R01 ni OBS-IN-01; usa lenguaje natural y claro ("Microempresa", "Pequeña empresa", etc.).
 
-DATOS TERRITORIALES Y METEOROLÓGICOS EN TIEMPO REAL:
+DATOS TERRITORIALES, HIDROGRÁFICOS Y METEOROLÓGICOS DETECTADOS AUTOMÁTICAMENTE:
 - Coordenada evaluada: (${params.req.lat}, ${params.req.lng}) — ${params.ubicacionTexto} (${params.altitudMsnm} m s. n. m.)
-- Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía ERA5 30d = ${params.telemetria.anomaliaEra5_30dPct}%
-- Alertas territoriales SARAS V5.24: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Acceso a rutas=${params.clima.accesoRutas} (${params.clima.distanciaRedVialMetros} m a vía más cercana), Alerta FEN=${params.clima.alertaFenActiva ? 'Activa' : 'Sin alerta'}.
-- Puntaje Climático: ${params.clima.puntajeClima}/${params.clima.puntajeMaximo} pts (Nivel ${params.clima.nivelClima}) | Riesgo Integral Final: ${params.clima.riesgoIntegral}.
+- Detección hidrográfica automática (OpenStreetMap Overpass): ${rioDetalle}
+- Detección vial automática (OpenStreetMap Overpass): ${viaDetalle}
+- Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d (ERA5) = ${params.telemetria.anomaliaEra5_30dPct}%
+- Alertas territoriales automáticas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Acceso a rutas=${params.clima.accesoRutas} (${params.clima.distanciaRedVialMetros} m a vía), Alerta El Niño=${params.clima.alertaFenActiva ? 'Activa' : 'Sin alerta'}.
+- Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.`;
 
 DATOS DEL CLIENTE ANONIMIZADO Y DEL CHECKLIST:
 - Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel} | Destino: ${params.req.destino}
@@ -630,6 +652,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       req: body,
       ubicacionTexto,
       altitudMsnm: telemetria.altitudMsnm,
+      osm,
       clima: {
         inundacion,
         huayco,
@@ -681,6 +704,8 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           rutasDentro500m: osm.rutasDentro500m,
           cercaRioQuebradaDetectadoOsm: osm.cercaRioQuebrada,
           distanciaRioMetros: osm.distanciaRioMetros,
+          nombreViaMasCercana: osm.nombreViaMasCercana || null,
+          nombreRioMasCercano: osm.nombreRioMasCercano || null,
           obsIn01Sugerido: obsRioDefault,
           obsMm01Sugerido: obsRioDefault,
           obsSe01Sugerido: obsAguaDefault,

@@ -439,6 +439,11 @@ function CopilotoClimaticoPage() {
   const [fenSequia, setFenSequia] = useState<NivelAlertaNormal>("Crítica");
   const [accesoRutas, setAccesoRutas] = useState<NivelAccesoRutas>("Alta");
   const [distanciaRedVialMetros, setDistanciaRedVialMetros] = useState<number>(1240);
+  const [rutasDentro500m, setRutasDentro500m] = useState<number>(1);
+  const [cercaRioQuebradaOsm, setCercaRioQuebradaOsm] = useState<boolean>(false);
+  const [distanciaRioMetros, setDistanciaRioMetros] = useState<number | null>(null);
+  const [nombreViaMasCercana, setNombreViaMasCercana] = useState<string | null>(null);
+  const [nombreRioMasCercano, setNombreRioMasCercano] = useState<string | null>(null);
   const [tiempoReal, setTiempoReal] = useState({
     tminPronostico14d: -4.2,
     pptAcumulada14dMm: 8.5,
@@ -861,6 +866,11 @@ function CopilotoClimaticoPage() {
         setFenSequia(tc.fenSequia);
         setAccesoRutas(tc.accesoRutas);
         setDistanciaRedVialMetros(tc.distanciaRedVialMetros);
+        setRutasDentro500m(typeof tc.rutasDentro500m === "number" ? tc.rutasDentro500m : 1);
+        setCercaRioQuebradaOsm(Boolean(tc.cercaRioQuebradaDetectadoOsm));
+        setDistanciaRioMetros(typeof tc.distanciaRioMetros === "number" ? tc.distanciaRioMetros : null);
+        setNombreViaMasCercana(tc.nombreViaMasCercana || null);
+        setNombreRioMasCercano(tc.nombreRioMasCercano || null);
         if (tc.obsIn01Sugerido) setObsIn01(tc.obsIn01Sugerido);
         if (tc.obsMm01Sugerido) setObsMm01(tc.obsMm01Sugerido);
         if (tc.obsSe01Sugerido) setObsSe01(tc.obsSe01Sugerido);
@@ -976,27 +986,35 @@ function CopilotoClimaticoPage() {
     accesoRutas,
   ]);
 
-  // Recomendaciones automáticas por variable climática (sin códigos técnicos)
+  // Recomendaciones 100% automáticas por variable climática con evidencia hidrográfica y vial detectada en la coordenada
   const planesClimaticos = useMemo(() => {
     const items: {
       id: string;
       variable: string;
-      preguntaCampo?: {
-        id: string;
-        texto: string;
-        valor: RespuestaCampo;
-        onChange: (val: RespuestaCampo) => void;
-      };
+      hallazgoAutomatico: string;
       planesActivos: string[];
     }[] = [];
+
+    const textoRioDetectado =
+      distanciaRioMetros !== null
+        ? cercaRioQuebradaOsm
+          ? `Se detectó cuerpo de agua / quebrada a ${distanciaRioMetros} m de la coordenada${
+              nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+            } — Cercanía directa (≤ 380 m).`
+          : `Cauce o quebrada más cercana registrada a ${distanciaRioMetros} m${
+              nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+            } (fuera de la franja crítica de 380 m).`
+        : "No se detectaron ríos o quebradas principales en un radio de 1,200 m en la cartografía oficial.";
 
     if (huayco !== "Sin alerta" || fenHuayco !== "Sin alerta") {
       const planes = [
         "1. Evitar permanecer o transitar cerca de quebradas, taludes o laderas durante lluvias intensas.",
       ];
-      if (obsMm01 === "Sí") {
+      if (cercaRioQuebradaOsm || obsMm01 === "Sí") {
         planes.push(
-          "2. Mantener libre una ruta segura de salida y, cuando sea posible, identificar una ruta alternativa."
+          `2. Por haberse detectado cauce o quebrada a ${
+            distanciaRioMetros ?? 250
+          } m de la ubicación, mantener libre una ruta segura de salida e identificar una ruta alternativa.`
         );
       }
       items.push({
@@ -1004,12 +1022,7 @@ function CopilotoClimaticoPage() {
         variable: `Deslizamientos y Huaycos — Alerta ${
           huayco !== "Sin alerta" ? huayco : fenHuayco
         }`,
-        preguntaCampo: {
-          id: "obs-huayco",
-          texto: "¿La ubicación está cerca de un río, quebrada o acequia?",
-          valor: obsMm01,
-          onChange: setObsMm01,
-        },
+        hallazgoAutomatico: `${textoRioDetectado} Altitud: ${altitudDetectada} m s. n. m. · Lluvia prevista 14d: ${tiempoReal.pptAcumulada14dMm} mm.`,
         planesActivos: planes,
       });
     }
@@ -1018,9 +1031,11 @@ function CopilotoClimaticoPage() {
       const planes = [
         "1. Mantener libre una ruta segura para salir o acceder a la vivienda, negocio, local o parcela.",
       ];
-      if (obsIn01 === "Sí") {
+      if (cercaRioQuebradaOsm || obsIn01 === "Sí") {
         planes.push(
-          "2. Colocar mercadería, herramientas, equipos, insumos y documentos en un lugar elevado y protegido."
+          `2. Por cercanía a cauce o quebrada detectada a ${
+            distanciaRioMetros ?? 250
+          } m, colocar mercadería, herramientas, equipos, insumos y documentos en un lugar elevado (> 40 cm) y protegido.`
         );
       }
       items.push({
@@ -1028,28 +1043,26 @@ function CopilotoClimaticoPage() {
         variable: `Inundaciones — Alerta ${
           inundacion !== "Sin alerta" ? inundacion : fenInundacion
         }`,
-        preguntaCampo: {
-          id: "obs-inundacion",
-          texto: "¿La ubicación está cerca de un río, quebrada o acequia?",
-          valor: obsIn01,
-          onChange: setObsIn01,
-        },
+        hallazgoAutomatico: `${textoRioDetectado} Lluvia acumulada pronosticada a 14 días: ${tiempoReal.pptAcumulada14dMm} mm.`,
         planesActivos: planes,
       });
     }
 
     if (accesoRutas !== "Sin alerta") {
       const planes = [
-        "1. Acordar cómo se comunicará y realizará sus pagos si no puede usar su camino habitual.",
+        "1. Acordar cómo se comunicará y realizará sus pagos (canal digital o agente cercano) si no puede usar su camino habitual.",
       ];
       if (accesoRutas === "Crítico") {
         planes.push(
-          "2. Acordar con el cliente qué otro camino podría utilizar si su acceso habitual se interrumpe."
+          "2. Acordar con el cliente qué otro camino alternativo podría utilizar para trasladar su producción o mercadería si su acceso habitual se interrumpe."
         );
       }
       items.push({
         id: "plan-acceso",
         variable: `Acceso a Rutas Viales — Nivel ${accesoRutas} (${distanciaRedVialMetros} m a vía más cercana)`,
+        hallazgoAutomatico: `Red vial OpenStreetMap: vía más cercana a ${distanciaRedVialMetros} m${
+          nombreViaMasCercana ? ` (${nombreViaMasCercana})` : ""
+        }, con ${rutasDentro500m} vía(s) en un radio de 500 m.`,
         planesActivos: planes,
       });
     }
@@ -1058,18 +1071,19 @@ function CopilotoClimaticoPage() {
       const planes = [
         "1. Organizar el uso del agua para asegurar primero las necesidades principales del cultivo o los animales.",
       ];
-      if (obsSe01 === "No") {
-        planes.push("2. Almacenar agua en un reservorio o recipiente seguro y protegido.");
+      if (!cercaRioQuebradaOsm) {
+        planes.push(
+          "2. Al no detectarse un río o canal permanente a menos de 380 m de la parcela, almacenar agua en un reservorio o recipiente seguro y protegido."
+        );
+      } else {
+        planes.push(
+          `2. Aunque existe un cauce o canal registrado a ${distanciaRioMetros} m, asegurar turnos de riego o almacenamiento preventivo ante déficit de lluvias (${tiempoReal.anomaliaEra5_30dPct}% vs promedio).`
+        );
       }
       items.push({
         id: "plan-sequia",
         variable: "Sequía y Disponibilidad de Agua — Alerta Crítica",
-        preguntaCampo: {
-          id: "obs-sequia",
-          texto: "¿Cuenta con acceso a fuentes de agua cercanas?",
-          valor: obsSe01,
-          onChange: setObsSe01,
-        },
+        hallazgoAutomatico: `${textoRioDetectado} Anomalía de precipitación últimos 30 días (ERA5): ${tiempoReal.anomaliaEra5_30dPct}% respecto al promedio histórico.`,
         planesActivos: planes,
       });
     }
@@ -1079,10 +1093,11 @@ function CopilotoClimaticoPage() {
       items.push({
         id: "plan-heladas",
         variable: `Heladas — Alerta ${heladas} (${esPecuario ? "Crianza de animales" : "Cultivos"})`,
+        hallazgoAutomatico: `Ubicación a ${altitudDetectada} m s. n. m. con temperatura mínima pronosticada de ${tiempoReal.tminPronostico14d} °C en los próximos 14 días (Open-Meteo).`,
         planesActivos: [
           esPecuario
-            ? "1. Guardar una reserva de alimento y agua para los animales durante la época de frío."
-            : "1. Proteger los cultivos utilizando coberturas, mantas térmicas, microtúneles o sistemas que reduzcan el impacto de las heladas.",
+            ? "1. Guardar una reserva de alimento (heno/forraje) y agua protegida para los animales y resguardarlos en cobertizos durante las noches de helada."
+            : "1. Proteger los cultivos utilizando coberturas, mantas térmicas, riego previo a la helada o abonos foliares que reduzcan el impacto del frío.",
         ],
       });
     }
@@ -1097,10 +1112,18 @@ function CopilotoClimaticoPage() {
     obsIn01,
     accesoRutas,
     distanciaRedVialMetros,
+    rutasDentro500m,
+    cercaRioQuebradaOsm,
+    distanciaRioMetros,
+    nombreViaMasCercana,
+    nombreRioMasCercano,
+    altitudDetectada,
+    tiempoReal.pptAcumulada14dMm,
+    tiempoReal.anomaliaEra5_30dPct,
+    tiempoReal.tminPronostico14d,
     esAgro,
     evaluacionClima.nivelSequiaVisible,
     fenSequia,
-    obsSe01,
     heladas,
     giroActual.subtipoAgro,
   ]);
@@ -1140,16 +1163,27 @@ function CopilotoClimaticoPage() {
       fenInundacion !== "Sin alerta" ||
       fenHuayco !== "Sin alerta"
     ) {
+      const detalleCauce =
+        distanciaRioMetros !== null && cercaRioQuebradaOsm
+          ? `Se detectó un río/quebrada a ${distanciaRioMetros} m de la coordenada${
+              nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+            }`
+          : `Local/Parcela: ${tenenciaLocalParcela}`;
       preguntasIndagacion.push({
         id: "IA-IN-HU",
-        foco: `Resguardo del Negocio o Parcela (Local/Parcela: ${tenenciaLocalParcela})`,
+        foco: `Resguardo ante Lluvias, Inundación o Huayco (${detalleCauce})`,
         pregunta: esAgro
-          ? "¿Qué parte de sus terrenos se ubica cerca de riberas o laderas y tiene canales de drenaje limpios antes de las lluvias fuertes?"
-          : `Con pronóstico de ${tiempoReal.pptAcumulada14dMm} mm de lluvia en 14 días en un local ${tenenciaLocalParcela.toLowerCase()}, ¿a qué altura sobre el piso almacena su mercadería o equipos?`,
-        queValidar:
-          obsIn01 === "Sí" || obsMm01 === "Sí"
-            ? "La ubicación está cerca de un río o quebrada: validar el uso de parihuelas o estanterías elevadas (> 40 cm) antes del desembolso."
-            : "Confirmar que el capital de trabajo financiado no se almacene directamente sobre el suelo.",
+          ? `Al haberse detectado ${
+              cercaRioQuebradaOsm
+                ? `un cauce o quebrada a ${distanciaRioMetros} m de la parcela`
+                : `lluvia prevista de ${tiempoReal.pptAcumulada14dMm} mm en 14 días`
+            }, ¿qué parte de sus terrenos tiene canales de drenaje limpios o defensas ribereñas operativas?`
+          : `Con pronóstico de ${tiempoReal.pptAcumulada14dMm} mm de lluvia en 14 días${
+              cercaRioQuebradaOsm ? ` y quebrada/río detectado a ${distanciaRioMetros} m` : ""
+            } en un local ${tenenciaLocalParcela.toLowerCase()}, ¿a qué altura sobre el piso almacena su mercadería o equipos?`,
+        queValidar: cercaRioQuebradaOsm
+          ? `OpenStreetMap detectó un cauce o quebrada a ${distanciaRioMetros} m: validar obligatoriamente el uso de parihuelas o estanterías elevadas (> 40 cm) o drenaje perimetral antes del desembolso.`
+          : "Confirmar que el capital de trabajo financiado no se almacene directamente sobre el suelo.",
       });
     }
 
@@ -1286,7 +1320,13 @@ function CopilotoClimaticoPage() {
     return {
       modeloUtilizado: "Copiloto Climático",
       generadoConIaReal: false,
-      resumenEjecutivoIa: `Evaluación para ${escalaNegocio.toLowerCase()} dedicada a "${giroActual.actividadCorta}" en ${localidadDetectada} (${altitudDetectada} m s. n. m.) por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino.toLowerCase()}, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${antiguedadActividadAnios} año(s) de experiencia): ${tiempoReal.avisoMeteorologico}. Nivel de Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
+      resumenEjecutivoIa: `Evaluación para ${escalaNegocio.toLowerCase()} dedicada a "${giroActual.actividadCorta}" en ${localidadDetectada} (${altitudDetectada} m s. n. m.) por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino.toLowerCase()}, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${antiguedadActividadAnios} año(s) de experiencia). ${
+        distanciaRioMetros !== null && cercaRioQuebradaOsm
+          ? `Se detectó automáticamente un cauce/quebrada a ${distanciaRioMetros} m de la ubicación${
+              nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+            } y la vía más cercana está a ${distanciaRedVialMetros} m. `
+          : `La vía más cercana está a ${distanciaRedVialMetros} m y no se detectaron quebradas a menos de 380 m. `
+      }${tiempoReal.avisoMeteorologico}. Nivel de Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
       preguntasIndagacion,
       recomendacionesOtorgamiento,
     };
@@ -1303,6 +1343,9 @@ function CopilotoClimaticoPage() {
     tenenciaLocalParcela,
     obsIn01,
     obsMm01,
+    cercaRioQuebradaOsm,
+    distanciaRioMetros,
+    nombreRioMasCercano,
     accesoRutas,
     distanciaRedVialMetros,
     evaluacionClima,
@@ -1399,10 +1442,8 @@ function CopilotoClimaticoPage() {
       : "Bajo / Sin alerta";
 
     return (
-      <button
-        type="button"
-        onClick={options?.onClickCycle}
-        className={`flex w-full flex-col justify-between rounded-xl border p-3.5 text-left shadow-2xs transition active:scale-[0.99] ${cardColors}`}
+      <div
+        className={`flex w-full flex-col justify-between rounded-xl border p-3.5 text-left shadow-2xs ${cardColors}`}
       >
         <div className="flex w-full items-center justify-between gap-1.5">
           <span className="text-xs font-extrabold text-slate-900">{label}</span>
@@ -1432,7 +1473,7 @@ function CopilotoClimaticoPage() {
             ? "Requiere medida preventiva"
             : "Exposición controlada"}
         </span>
-      </button>
+      </div>
     );
   };
 
@@ -2603,25 +2644,27 @@ function CopilotoClimaticoPage() {
 
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
                         {renderTrafficBox("1. Deslizamientos / Huaycos", huayco, {
-                          onClickCycle: () => cycleNivelNormal(huayco, setHuayco),
+                          subLabel:
+                            distanciaRioMetros !== null && cercaRioQuebradaOsm
+                              ? `Quebrada/río detectado a ${distanciaRioMetros} m`
+                              : undefined,
                         })}
                         {renderTrafficBox("2. Inundación", inundacion, {
-                          onClickCycle: () => cycleNivelNormal(inundacion, setInundacion),
+                          subLabel:
+                            distanciaRioMetros !== null && cercaRioQuebradaOsm
+                              ? `Cauce/río detectado a ${distanciaRioMetros} m`
+                              : undefined,
                         })}
                         {renderTrafficBox("3. Acceso a Rutas Viales", accesoRutas, {
-                          onClickCycle: () => cycleAccesoRutas(accesoRutas, setAccesoRutas),
-                          subLabel: `Vía más cercana a ${distanciaRedVialMetros} m`,
+                          subLabel: `Vía más cercana a ${distanciaRedVialMetros} m (${rutasDentro500m} en 500 m)`,
                         })}
                         {renderTrafficBox("4. Heladas / Frío Intenso", heladas, {
                           hiddenByRoute: !esAgro,
-                          onClickCycle: () => cycleNivelNormal(heladas, setHeladas),
+                          subLabel: `Mínima 14d: ${tiempoReal.tminPronostico14d} °C`,
                         })}
                         {renderTrafficBox("5. Sequía / Déficit de Agua", evaluacionClima.nivelSequiaVisible, {
                           hiddenByRoute: !esAgro,
-                          onClickCycle: () =>
-                            setSequiaV3Categoria((prev) =>
-                              prev === "Alto (4.0)" ? "Bajo (2.0)" : "Alto (4.0)"
-                            ),
+                          subLabel: `Anomalía 30d: ${tiempoReal.anomaliaEra5_30dPct}%`,
                         })}
                         {renderTrafficBox(
                           "6. Alerta General El Niño",
@@ -2643,17 +2686,50 @@ function CopilotoClimaticoPage() {
                       <div className="grid grid-cols-1 gap-2.5">
                         {renderTrafficBox("Huaycos (El Niño)", fenHuayco, {
                           isFen: true,
-                          onClickCycle: () => cycleNivelNormal(fenHuayco, setFenHuayco),
                         })}
                         {renderTrafficBox("Inundación (El Niño)", fenInundacion, {
                           isFen: true,
-                          onClickCycle: () => cycleNivelNormal(fenInundacion, setFenInundacion),
                         })}
                         {renderTrafficBox("Sequía (El Niño)", fenSequia, {
                           isFen: true,
                           hiddenByRoute: !esAgro,
-                          onClickCycle: () => cycleNivelNormal(fenSequia, setFenSequia),
                         })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Hallazgo Geográfico e Hidrográfico Automático (para que quien no conoce la zona lo sepa al instante) */}
+                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-sky-200 bg-[#F0F6FC] p-3.5 text-xs md:grid-cols-2">
+                    <div className="flex items-start gap-2.5">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#003A5D]" />
+                      <div>
+                        <strong className="font-bold text-[#003A5D]">
+                          Detección automática de ríos, quebradas o canales (OpenStreetMap):{" "}
+                        </strong>
+                        <span className="text-slate-700">
+                          {distanciaRioMetros !== null
+                            ? cercaRioQuebradaOsm
+                              ? `Sí se detectó un cauce o quebrada cercana a ${distanciaRioMetros} m de la coordenada${
+                                  nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+                                }.`
+                              : `Cauce más cercano registrado a ${distanciaRioMetros} m${
+                                  nombreRioMasCercano ? ` (${nombreRioMasCercano})` : ""
+                                } (fuera del radio crítico de 380 m).`
+                            : "No se detectaron ríos o quebradas principales a menos de 1,200 m."}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-2.5">
+                      <Compass className="mt-0.5 h-4 w-4 shrink-0 text-[#003A5D]" />
+                      <div>
+                        <strong className="font-bold text-[#003A5D]">
+                          Detección automática de accesibilidad vial (OpenStreetMap):{" "}
+                        </strong>
+                        <span className="text-slate-700">
+                          Vía más cercana a <strong>{distanciaRedVialMetros} m</strong>
+                          {nombreViaMasCercana ? ` (${nombreViaMasCercana})` : ""}, con{" "}
+                          <strong>{rutasDentro500m} vía(s)</strong> en un radio de 500 m.
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2704,17 +2780,17 @@ function CopilotoClimaticoPage() {
               )}
 
               {/* =============================================================== */}
-              {/* SUBPESTAÑA 2: EVALUACIÓN Y ACCIONES OPERATIVAS POR ALERTA + CHECKLIST */}
+              {/* SUBPESTAÑA 2: EVALUACIÓN Y ACCIONES OPERATIVAS POR ALERTA + CHECKLIST (100% AUTOMÁTICO) */}
               {/* =============================================================== */}
               {activeResultTab === "alertas" && (
                 <div className="space-y-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
                     <div>
                       <h3 className="text-sm font-bold text-[#003A5D]">
-                        Evaluación y Acciones Operativas por Alerta Climática y Visita
+                        Evaluación Automática y Acciones Operativas por Alerta Climática y Visita
                       </h3>
                       <p className="text-xs text-slate-600">
-                        Confirma las condiciones de cercanía a ríos o fuentes de agua cuando aplique y revisa las medidas para el cliente.
+                        El sistema cruza automáticamente la detección de ríos, quebradas, red vial y pronóstico meteorológico de la coordenada con las medidas recomendadas para el cliente.
                       </p>
                     </div>
                   </div>
@@ -2734,62 +2810,29 @@ function CopilotoClimaticoPage() {
                             {item.variable}
                           </div>
 
-                          <div className="grid grid-cols-1 items-center gap-4 p-4 lg:grid-cols-12">
-                            {item.preguntaCampo ? (
-                              <>
-                                <div className="flex flex-col gap-2.5 lg:col-span-5">
-                                  <span className="text-xs font-bold text-slate-800">
-                                    {item.preguntaCampo.texto}
-                                  </span>
-                                  <div className="flex flex-wrap items-center gap-2">
-                                    {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((opcion) => {
-                                      const active = item.preguntaCampo!.valor === opcion;
-                                      return (
-                                        <button
-                                          key={opcion}
-                                          type="button"
-                                          onClick={() => item.preguntaCampo!.onChange(opcion)}
-                                          className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
-                                            active
-                                              ? "border-[#003A5D] bg-[#003A5D] text-white shadow-2xs"
-                                              : "border-slate-300 bg-white text-slate-700 hover:bg-sky-50"
-                                          }`}
-                                        >
-                                          {opcion}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                                <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-800 shadow-2xs lg:col-span-7">
-                                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                                    Medida recomendada:
-                                  </span>
-                                  {item.planesActivos.map((p, idx) => (
-                                    <p
-                                      key={idx}
-                                      className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : "font-medium"}
-                                    >
-                                      {p}
-                                    </p>
-                                  ))}
-                                </div>
-                              </>
-                            ) : (
-                              <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-800 shadow-2xs lg:col-span-12">
-                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                                  Medida recomendada:
-                                </span>
-                                {item.planesActivos.map((p, idx) => (
-                                  <p
-                                    key={idx}
-                                    className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : "font-medium"}
-                                  >
-                                    {p}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
+                          <div className="grid grid-cols-1 items-start gap-4 p-4 lg:grid-cols-12">
+                            {/* Evidencia geográfica/climática detectada automáticamente */}
+                            <div className="rounded-lg border border-sky-200 bg-sky-50/80 p-3.5 text-xs text-sky-950 lg:col-span-5">
+                              <span className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-[#003A5D]">
+                                Evidencia detectada en la coordenada:
+                              </span>
+                              <p className="leading-relaxed font-medium">{item.hallazgoAutomatico}</p>
+                            </div>
+
+                            {/* Medidas operativas activadas automáticamente */}
+                            <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-800 shadow-2xs lg:col-span-7">
+                              <span className="mb-1 block text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">
+                                Medidas recomendadas para el cliente:
+                              </span>
+                              {item.planesActivos.map((p, idx) => (
+                                <p
+                                  key={idx}
+                                  className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : "font-medium"}
+                                >
+                                  {p}
+                                </p>
+                              ))}
+                            </div>
                           </div>
                         </div>
                       ))}
