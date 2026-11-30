@@ -343,22 +343,26 @@ function decodeHtmlEntities(str: string): string {
     .trim();
 }
 
+const MAX_NEWS_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+
 async function fetchGoogleNewsRss(
   query: string,
   alcance: 'Local' | 'Regional',
   limit = 4
-): Promise<NoticiaClimaticaItem[]> {
+): Promise<Array<NoticiaClimaticaItem & { pubTimestamp: number }>> {
   try {
+    const queryWithWindow = `${query} when:14d`;
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
-      query
+      queryWithWindow
     )}&hl=es-419&gl=PE&ceid=PE:es-419`;
     const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
     if (!res.ok) return [];
     const xml = await res.text();
-    const items: NoticiaClimaticaItem[] = [];
+    const items: Array<NoticiaClimaticaItem & { pubTimestamp: number }> = [];
     const itemMatches = xml.match(/<item>([\s\S]*?)<\/item>/g) || [];
+    const cutoffMs = Date.now() - MAX_NEWS_AGE_MS;
 
-    for (const block of itemMatches.slice(0, limit)) {
+    for (const block of itemMatches.slice(0, 20)) {
       const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
       const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/);
       const pubDateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
@@ -366,15 +370,19 @@ async function fetchGoogleNewsRss(
 
       const titulo = decodeHtmlEntities(titleMatch?.[1] || '');
       if (!titulo) continue;
+
+      const rawDate = (pubDateMatch?.[1] || '').trim();
+      const pubTimestamp = rawDate ? Date.parse(rawDate) : NaN;
+      if (!Number.isFinite(pubTimestamp) || pubTimestamp < cutoffMs) {
+        continue;
+      }
+
       const fuente = decodeHtmlEntities(sourceMatch?.[1] || 'Prensa Peruana');
-      const rawDate = pubDateMatch?.[1] || '';
-      const fecha = rawDate
-        ? new Date(rawDate).toLocaleDateString('es-PE', {
-            day: '2-digit',
-            month: 'short',
-            year: 'numeric',
-          })
-        : 'Reciente';
+      const fecha = new Date(pubTimestamp).toLocaleDateString('es-PE', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      });
 
       items.push({
         titulo: titulo.replace(new RegExp(`\\s*-\\s*${fuente}$`, 'i'), '').trim(),
@@ -382,9 +390,12 @@ async function fetchGoogleNewsRss(
         fecha,
         enlace: (linkMatch?.[1] || '').trim(),
         alcance,
+        pubTimestamp,
       });
     }
-    return items;
+
+    items.sort((a, b) => b.pubTimestamp - a.pubTimestamp);
+    return items.slice(0, limit);
   } catch {
     return [];
   }
@@ -392,15 +403,15 @@ async function fetchGoogleNewsRss(
 
 async function fetchLocalAndRegionalNews(oficina: OficinaBoletinItem): Promise<NoticiaClimaticaItem[]> {
   const localTerms = oficina.keywordsNoticias
-    .slice(0, 2)
+    .slice(0, 3)
     .map((k) => `"${k}"`)
     .join(' OR ');
-  const qLocal = `(${localTerms}) (helada OR lluvia OR sequia OR granizada OR huayco OR rio OR SENAMHI OR friaje OR agricultura) Peru`;
-  const qRegional = `"${oficina.departamento}" (helada OR lluvia OR sequia OR huayco OR SENAMHI OR emergencia OR agro) Peru`;
+  const qLocal = `(${localTerms}) (helada OR lluvia OR sequia OR granizada OR huayco OR inundacion OR SENAMHI OR friaje OR "alerta climatica") Peru`;
+  const qRegional = `"${oficina.departamento}" (helada OR lluvia OR sequia OR huayco OR inundacion OR SENAMHI OR COEN OR emergencia OR agro) Peru`;
 
   const [locales, regionales] = await Promise.all([
-    fetchGoogleNewsRss(qLocal, 'Local', 3),
-    fetchGoogleNewsRss(qRegional, 'Regional', 4),
+    fetchGoogleNewsRss(qLocal, 'Local', 4),
+    fetchGoogleNewsRss(qRegional, 'Regional', 5),
   ]);
 
   const seen = new Set<string>();
@@ -409,7 +420,13 @@ async function fetchLocalAndRegionalNews(oficina: OficinaBoletinItem): Promise<N
     const k = n.titulo.toLowerCase().slice(0, 55);
     if (seen.has(k)) continue;
     seen.add(k);
-    combined.push(n);
+    combined.push({
+      titulo: n.titulo,
+      fuente: n.fuente,
+      fecha: n.fecha,
+      enlace: n.enlace,
+      alcance: n.alcance,
+    });
     if (combined.length >= 5) break;
   }
 

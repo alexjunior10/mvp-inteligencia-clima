@@ -259,28 +259,41 @@ function PortalBoletinOficinasPage() {
             <strong>Error:</strong> {errorMsg}
           </div>
         ) : boletin && imgs ? (
-          <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md print:rounded-none print:border-0 print:shadow-none">
+          <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-md print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
+            <style>{`
+              @media print {
+                @page {
+                  size: A4 portrait;
+                  margin: 9mm 10mm;
+                }
+                html, body {
+                  -webkit-print-color-adjust: exact !important;
+                  print-color-adjust: exact !important;
+                  background: #ffffff !important;
+                }
+              }
+            `}</style>
             {/* 1. PORTADA VISUAL CON IMAGEN DE ZONA Y LOGO CAJA LOS ANDES */}
-            <div className="relative overflow-hidden border-b-4 border-b-[#E6B800] bg-[#003A5D] text-white">
+            <div className="relative overflow-hidden border-b-4 border-b-[#E6B800] bg-[#003A5D] text-white print:break-inside-avoid">
               <img
                 src={imgs.heroZona}
                 alt={`Paisaje de ${boletin.oficina.nombreCorto}`}
                 className="absolute inset-0 h-full w-full object-cover opacity-25"
               />
-              <div className="relative z-10 px-7 py-6">
+              <div className="relative z-10 px-7 py-6 print:px-5 print:py-4">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div>
                     <img
                       src="/images/boletin/logo-caja-los-andes-blanco.png"
                       alt="Caja Los Andes"
-                      className="mb-3 h-8 w-auto object-contain"
+                      className="mb-3 h-8 w-auto object-contain print:mb-2 print:h-6"
                     />
                     <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-300">
                       <span>Boletín Climático Semanal para Oficinas</span>
                       <span>·</span>
                       <span>{boletin.oficina.region}</span>
                     </div>
-                    <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white">
+                    <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-white print:text-xl">
                       {boletin.oficina.oficina}
                     </h2>
                     <p className="mt-1 text-xs text-sky-100">
@@ -315,45 +328,45 @@ function PortalBoletinOficinasPage() {
               </div>
             </div>
 
-            <div className="space-y-6 p-6 md:p-8">
+            <div className="space-y-6 p-6 md:p-8 print:space-y-3.5 print:p-4">
               {/* 2. RESUMEN COLOQUIAL + FOTO DE ESCENA CLIMÁTICA */}
-              <section className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-12">
-                <div className="flex flex-col justify-between rounded-xl border border-sky-200 bg-[#F0F6FC] p-5 md:col-span-8">
+              <section className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:break-inside-avoid">
+                <div className="flex flex-col justify-between rounded-xl border border-sky-200 bg-[#F0F6FC] p-5 md:col-span-8 print:col-span-8 print:p-3.5">
                   <div>
                     <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       <Sparkles className="h-4 w-4 text-amber-500" />
                       <span>{boletin.editorial.titular}</span>
                     </div>
-                    <p className="mt-2 text-sm leading-relaxed text-slate-800">
+                    <p className="mt-2 text-sm leading-relaxed text-slate-800 print:text-xs print:leading-snug">
                       {boletin.editorial.resumenEjecutivo}
                     </p>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-3 gap-2.5 border-t border-sky-200 pt-3">
-                    <div className="rounded-lg bg-white p-2.5 shadow-2xs">
+                  <div className="mt-4 grid grid-cols-3 gap-2.5 border-t border-sky-200 pt-3 print:mt-2.5 print:gap-2 print:pt-2">
+                    <div className="rounded-lg bg-white p-2.5 shadow-2xs print:p-2">
                       <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500">
                         <Snowflake className="h-3.5 w-3.5 text-sky-700" />
                         Frío / Heladas
                       </span>
-                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D]">
+                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D] print:text-xs">
                         {boletin.clima.tmin7d} °C mín.
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white p-2.5 shadow-2xs">
+                    <div className="rounded-lg bg-white p-2.5 shadow-2xs print:p-2">
                       <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500">
                         <CloudRain className="h-3.5 w-3.5 text-indigo-700" />
                         Lluvias 7 días
                       </span>
-                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D]">
+                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D] print:text-xs">
                         {boletin.clima.ppt7dMm} mm
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white p-2.5 shadow-2xs">
+                    <div className="rounded-lg bg-white p-2.5 shadow-2xs print:p-2">
                       <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-500">
                         <Droplets className="h-3.5 w-3.5 text-amber-700" />
                         Lluvia 30 días
                       </span>
-                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D]">
+                      <div className="mt-1 font-mono text-sm font-extrabold text-[#003A5D] print:text-xs">
                         {boletin.clima.anomalia30dPct >= 0 ? "+" : ""}
                         {boletin.clima.anomalia30dPct}% vs normal
                       </div>
@@ -361,17 +374,17 @@ function PortalBoletinOficinasPage() {
                   </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-xl border border-slate-200 md:col-span-4">
+                <div className="relative overflow-hidden rounded-xl border border-slate-200 md:col-span-4 print:col-span-4 print:h-[172px]">
                   <img
                     src={imgs.escenaClima}
                     alt="Escenario climático de la semana"
-                    className="h-full min-h-44 w-full object-cover"
+                    className="h-full min-h-44 w-full object-cover print:h-[172px] print:min-h-0"
                   />
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-3 text-white">
+                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent p-3 text-white print:p-2.5">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
                       Panorama esta semana
                     </span>
-                    <div className="text-xs font-bold">
+                    <div className="text-xs font-bold print:text-[11px]">
                       {boletin.clima.nivelHeladas === "Crítica"
                         ? "Noches de helada fuerte en la zona"
                         : boletin.clima.nivelLluvias !== "Sin alerta"
@@ -383,8 +396,8 @@ function PortalBoletinOficinasPage() {
               </section>
 
               {/* 3. DETALLE POR CADA ESTABLECIMIENTO (OFICINA + CADA EOB) */}
-              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <section className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 print:break-inside-avoid print:p-3">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:mb-2">
                   <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                     <Building2 className="h-4 w-4 text-[#003A5D]" />
                     <span>
@@ -397,11 +410,11 @@ function PortalBoletinOficinasPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-2 print:gap-2.5">
                   {boletin.establecimientosClima.map((est) => (
                     <div
                       key={est.nombre}
-                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs"
+                      className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs print:break-inside-avoid print:p-2.5"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-1.5">
@@ -439,9 +452,9 @@ function PortalBoletinOficinasPage() {
               </section>
 
               {/* 4. PRONÓSTICO DIARIO 7 DÍAS + VIGILANCIA TERRITORIAL (SIGRID / OSM) */}
-              <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="rounded-xl border border-slate-200 p-4 lg:col-span-6">
-                  <h3 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+              <section className="grid grid-cols-1 gap-5 lg:grid-cols-12 print:grid-cols-12 print:gap-3 print:break-inside-avoid">
+                <div className="rounded-xl border border-slate-200 p-4 lg:col-span-6 print:col-span-6 print:p-3">
+                  <h3 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D] print:mb-2">
                     <Calendar className="h-4 w-4 text-[#003A5D]" />
                     <span>Pronóstico Día por Día ({boletin.oficina.nombreCorto})</span>
                   </h3>
@@ -449,29 +462,29 @@ function PortalBoletinOficinasPage() {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-[#EBF1F6] text-[11px] font-bold text-slate-700">
                         <tr>
-                          <th className="px-3 py-2">Fecha</th>
-                          <th className="px-3 py-2 text-center">Mínima</th>
-                          <th className="px-3 py-2 text-center">Máxima</th>
-                          <th className="px-3 py-2 text-right">Lluvia</th>
+                          <th className="px-3 py-2 print:px-2 print:py-1">Fecha</th>
+                          <th className="px-3 py-2 text-center print:px-2 print:py-1">Mínima</th>
+                          <th className="px-3 py-2 text-center print:px-2 print:py-1">Máxima</th>
+                          <th className="px-3 py-2 text-right print:px-2 print:py-1">Lluvia</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-200">
                         {boletin.clima.pronosticoDias.map((d) => (
                           <tr key={d.fecha}>
-                            <td className="px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-700">
+                            <td className="px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-700 print:px-2 print:py-1">
                               {d.fecha}
                             </td>
                             <td
-                              className={`px-3 py-1.5 text-center font-mono font-bold ${
+                              className={`px-3 py-1.5 text-center font-mono font-bold print:px-2 print:py-1 ${
                                 d.tmin <= 0 ? "text-[#D9381E]" : "text-slate-900"
                               }`}
                             >
                               {d.tmin}°C
                             </td>
-                            <td className="px-3 py-1.5 text-center font-mono text-slate-700">
+                            <td className="px-3 py-1.5 text-center font-mono text-slate-700 print:px-2 print:py-1">
                               {d.tmax}°C
                             </td>
-                            <td className="px-3 py-1.5 text-right font-mono font-semibold text-indigo-800">
+                            <td className="px-3 py-1.5 text-right font-mono font-semibold text-indigo-800 print:px-2 print:py-1">
                               {d.lluviaMm} mm
                             </td>
                           </tr>
@@ -482,7 +495,7 @@ function PortalBoletinOficinasPage() {
                 </div>
 
                 {/* Vigilancia Territorial CENEPRED/SIGRID + OpenStreetMap */}
-                <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 lg:col-span-6">
+                <div className="space-y-3 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 lg:col-span-6 print:col-span-6 print:space-y-2 print:p-3">
                   <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                     <ShieldAlert className="h-4 w-4 text-[#D9381E]" />
                     <span>Ríos, Quebradas y Puntos Críticos de la Zona</span>
@@ -496,7 +509,7 @@ function PortalBoletinOficinasPage() {
                       {boletin.territorio.sigridPuntosCriticos.map((p, idx) => (
                         <div
                           key={idx}
-                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs"
+                          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs print:px-2.5 print:py-1.5"
                         >
                           <div className="font-bold text-red-950">
                             {p.fuenteHidrica} {p.nombre} {p.cuenca ? `(Cuenca ${p.cuenca})` : ""}
@@ -508,13 +521,13 @@ function PortalBoletinOficinasPage() {
                       ))}
                     </div>
                   ) : (
-                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-950">
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-950 print:p-2">
                       <strong className="font-bold">CENEPRED / SIGRID:</strong> Sin puntos críticos
                       oficiales registrados cerca de la sede; mantener cuidado con quebradas cuando llueva fuerte.
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 print:grid-cols-2">
                     <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs">
                       <div className="flex items-center gap-1.5 font-bold text-[#003A5D]">
                         <Waves className="h-3.5 w-3.5" />
@@ -549,7 +562,7 @@ function PortalBoletinOficinasPage() {
               </section>
 
               {/* 5. RECOMENDACIONES EN LENGUAJE COLOQUIAL POR VOCACIÓN (PECUARIO / AGRÍCOLA / PYME) + IMAGEN */}
-              <section className="space-y-4">
+              <section className="space-y-4 print:break-inside-avoid print:space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                     Recomendaciones Prácticas según la Actividad de tu Zona
@@ -559,16 +572,16 @@ function PortalBoletinOficinasPage() {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12 print:grid-cols-12 print:gap-3">
                   {/* Tarjetas por vocación */}
-                  <div className="space-y-3 md:col-span-8">
+                  <div className="space-y-3 md:col-span-8 print:col-span-8 print:space-y-2">
                     {boletin.editorial.recomendacionesPorVocacion.pecuario && (
-                      <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-950">
+                      <div className="rounded-xl border border-amber-300 bg-amber-50/70 p-4 text-xs text-amber-950 print:break-inside-avoid print:p-3">
                         <div className="flex items-center gap-2 font-extrabold text-amber-900">
                           <HeartHandshake className="h-4 w-4 text-amber-700" />
                           <span>Para Ganadería y Crianza de Animales (Pecuario)</span>
                         </div>
-                        <ul className="mt-2 space-y-1.5 leading-relaxed">
+                        <ul className="mt-2 space-y-1.5 leading-relaxed print:mt-1.5 print:space-y-1">
                           {boletin.editorial.recomendacionesPorVocacion.pecuario.map((r, i) => (
                             <li key={i} className="flex items-start gap-2">
                               <span className="font-extrabold text-amber-800">•</span>
@@ -580,12 +593,12 @@ function PortalBoletinOficinasPage() {
                     )}
 
                     {boletin.editorial.recomendacionesPorVocacion.agricola && (
-                      <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs text-emerald-950">
+                      <div className="rounded-xl border border-emerald-300 bg-emerald-50/70 p-4 text-xs text-emerald-950 print:break-inside-avoid print:p-3">
                         <div className="flex items-center gap-2 font-extrabold text-emerald-900">
                           <Sprout className="h-4 w-4 text-emerald-700" />
                           <span>Para Chacras y Cultivos (Agrícola)</span>
                         </div>
-                        <ul className="mt-2 space-y-1.5 leading-relaxed">
+                        <ul className="mt-2 space-y-1.5 leading-relaxed print:mt-1.5 print:space-y-1">
                           {boletin.editorial.recomendacionesPorVocacion.agricola.map((r, i) => (
                             <li key={i} className="flex items-start gap-2">
                               <span className="font-extrabold text-emerald-700">•</span>
@@ -597,12 +610,12 @@ function PortalBoletinOficinasPage() {
                     )}
 
                     {boletin.editorial.recomendacionesPorVocacion.pyme && (
-                      <div className="rounded-xl border border-sky-300 bg-sky-50/70 p-4 text-xs text-sky-950">
+                      <div className="rounded-xl border border-sky-300 bg-sky-50/70 p-4 text-xs text-sky-950 print:break-inside-avoid print:p-3">
                         <div className="flex items-center gap-2 font-extrabold text-[#003A5D]">
                           <Store className="h-4 w-4 text-[#003A5D]" />
                           <span>Para Bodegas, Comercios y Talleres (PYME)</span>
                         </div>
-                        <ul className="mt-2 space-y-1.5 leading-relaxed">
+                        <ul className="mt-2 space-y-1.5 leading-relaxed print:mt-1.5 print:space-y-1">
                           {boletin.editorial.recomendacionesPorVocacion.pyme.map((r, i) => (
                             <li key={i} className="flex items-start gap-2">
                               <span className="font-extrabold text-[#003A5D]">•</span>
@@ -615,18 +628,18 @@ function PortalBoletinOficinasPage() {
                   </div>
 
                   {/* Tarjeta visual de apoyo + acciones del asesor */}
-                  <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-[#0A2540] text-white md:col-span-4">
+                  <div className="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-[#0A2540] text-white md:col-span-4 print:col-span-4 print:break-inside-avoid">
                     <img
                       src={imgs.fotoRecomendacion}
                       alt="Prevención en campo"
-                      className="h-36 w-full object-cover"
+                      className="h-36 w-full object-cover print:h-24"
                     />
-                    <div className="flex-1 p-4">
+                    <div className="flex-1 p-4 print:p-3">
                       <h4 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Para el equipo de {boletin.oficina.nombreCorto}</span>
                       </h4>
-                      <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-sky-100">
+                      <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-sky-100 print:mt-2 print:space-y-1.5 print:text-[11px]">
                         {boletin.editorial.recomendacionesAsesores.map((rec, i) => (
                           <li key={i} className="flex items-start gap-1.5">
                             <span className="font-extrabold text-amber-300">{i + 1}.</span>
@@ -640,13 +653,13 @@ function PortalBoletinOficinasPage() {
               </section>
 
               {/* 6. NOTICIAS CLIMÁTICAS LOCALES Y REGIONALES (ENLACES CLICABLES TAMBIÉN EN EL PDF) */}
-              <section className="rounded-xl border border-slate-200 p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <section className="rounded-xl border border-slate-200 p-4 print:break-inside-avoid print:p-3.5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 print:mb-2">
                   <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                     <Newspaper className="h-4 w-4 text-[#003A5D]" />
                     <span>
                       Noticias Climáticas de {boletin.oficina.nombreCorto} y Región{" "}
-                      {boletin.oficina.departamento}
+                      {boletin.oficina.departamento} (Últimos 14 días)
                     </span>
                   </h3>
                   <span className="text-[11px] font-medium text-slate-500">
@@ -656,14 +669,14 @@ function PortalBoletinOficinasPage() {
 
                 {boletin.noticias.length === 0 ? (
                   <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-                    No hay alertas recientes de prensa en esta localidad. Se mantiene el monitoreo diario por satélite.
+                    No hay alertas recientes de prensa (últimos 14 días) en esta localidad ni en la región. Se mantiene el monitoreo diario por satélite.
                   </p>
                 ) : (
                   <div className="divide-y divide-slate-200">
                     {boletin.noticias.map((n, idx) => (
                       <div
                         key={idx}
-                        className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-xs print:flex-nowrap print:break-inside-avoid print:py-1.5"
                       >
                         <div className="max-w-3xl">
                           <div className="flex flex-wrap items-center gap-2">
