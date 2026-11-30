@@ -55,6 +55,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
 
+  // Portal independiente ligero para las 37 oficinas (sin menú lateral interno)
+  if (currentPath.startsWith("/boletin-oficinas")) {
+    return <>{children}</>;
+  }
+
   // Estado para conmutar el rol institucional en la demo (ADN / Jefe de Agencia vs Administrador)
   const [rolActual, setRolActual] = useState<RolInstitucional>(
     currentPath.startsWith("/administracion") ? "Administrador" : "Asesor de Negocios (ADN)"

@@ -28,6 +28,7 @@ import {
 } from './sources';
 import { handleEditorialSession } from './auth';
 import { handleEvaluateCopiloto } from './copiloto';
+import { handleGetBoletinOficina } from './boletin-oficina';
 
 export async function handleApiV1Request(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -84,6 +85,10 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
 
       case '/api/v1/bulletins':
         response = await handleGetBulletins();
+        break;
+
+      case '/api/v1/boletin-oficina':
+        response = await handleGetBoletinOficina(url);
         break;
 
       case '/api/v1/sources/publications':
