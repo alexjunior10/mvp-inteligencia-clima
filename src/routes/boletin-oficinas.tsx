@@ -136,10 +136,13 @@ function PortalBoletinOficinasPage() {
                 <Newspaper className="h-5 w-5 text-amber-300" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-base font-extrabold tracking-tight text-[#003A5D]">
-                    Portal de Boletines Climáticos por Oficina
+                    Boletín por Oficina
                   </h1>
+                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-[#003A5D]">
+                    PILOTO
+                  </span>
                   <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold uppercase text-emerald-800">
                     37 Oficinas · 67 Establecimientos
                   </span>

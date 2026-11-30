@@ -40,8 +40,8 @@ const FENOMENOS_NAV = [
 ] as const;
 
 const BOTTOM_NAV = [
-  { to: "/boletines", label: "Boletines", icon: Newspaper },
-  { to: "/boletin-oficinas?app=1", label: "Boletines por Oficina", icon: Building2 },
+  { to: "/boletines", label: "Boletín General", icon: Newspaper },
+  { to: "/boletin-oficinas?app=1", label: "Boletín por Oficina", icon: Building2, badge: "PILOTO" },
   { to: "/saras", label: "Copiloto Climático", icon: ShieldCheck },
 ] as const;
 
@@ -164,15 +164,22 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           {/* Módulos Inferiores: Boletines */}
-          {BOTTOM_NAV.map(({ to, label, icon: Icon }) => (
+          {BOTTOM_NAV.map(({ to, label, icon: Icon, badge }: any) => (
             <Link
               key={to}
               to={to}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground mt-1"
+              className="mt-1 flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-semibold" }}
             >
-              <Icon className="size-4 shrink-0" />
-              <span>{label}</span>
+              <span className="flex items-center gap-3">
+                <Icon className="size-4 shrink-0" />
+                <span>{label}</span>
+              </span>
+              {badge && (
+                <span className="rounded-full bg-brand-blue/20 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-sky-400">
+                  {badge}
+                </span>
+              )}
             </Link>
           ))}
 
