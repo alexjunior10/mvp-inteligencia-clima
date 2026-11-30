@@ -382,6 +382,10 @@ DATOS DEL CLIENTE ANONIMIZADO Y DEL CHECKLIST:
 - Dependencia de ingresos: ${params.req.dependenciaIngresos} | Género titular: ${params.req.sexoTitular === 'F' ? 'Mujer' : 'Hombre'} | Cartera SBS: ${params.req.tipoCarteraSbs}
 - Resultado Checklist Socioambiental: Nivel ${params.req.checklistSummary.nivelChecklist} (${params.req.checklistSummary.totalMejoras} mejoras, ${params.req.checklistSummary.mejorasPrioritarias} prioritarias). Brechas: ${params.req.checklistSummary.brechasTexto.join('; ') || 'Ninguna'}.
 
+REGLA OBLIGATORIA DE DIFERENCIACIÓN POR TIPO DE CARTERA SBS (EMIC vs EPEQ):
+- Si Cartera SBS es "Microempresa (EMIC)": las preguntas y recomendaciones deben exigir medidas prácticas, accesibles y de rápida implementación para un micro-productor o pequeño comerciante (ej. mantas térmicas, riego previo a helada, reserva familiar de heno/forraje, parihuelas/estanterías elevadas > 40 cm, limpieza de acequias, pago por Yape/Agente corresponsal y respaldo familiar).
+- Si Cartera SBS es "Pequeña Empresa (EPEQ)": las preguntas y recomendaciones deben elevar la exigencia técnica y financiera acorde a una operación de mayor escala (ej. exigir póliza de seguro comercial/agrícola o de mercadería, infraestructura formal de protección como invernadero/cobertizo techado/sistema de drenaje o grupo electrógeno, contrato con compradores/proveedores alternos, flujo de caja sensibilizado/estresado ante pérdida del 25-30% de campaña o cierre vial, y garantías formales).
+
 Devuelve EXACTAMENTE este esquema JSON en español:
 {
   "resumenEjecutivoIa": "Síntesis ejecutiva de 3 a 4 líneas integrando la localidad, altitud, pronóstico de 14 días, giro, monto, tenencia y dependencia de ingresos.",

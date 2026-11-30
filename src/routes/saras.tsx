@@ -1511,6 +1511,25 @@ function CopilotoClimaticoPage() {
 
     const montoProteccionSugerido = Math.round(montoSoles * 0.12);
     const depende100 = dependenciaIngresos === "100% de esta actividad (Única fuente)";
+    const esEpeq = tipoCarteraSbs === "Pequeña Empresa (EPEQ)";
+
+    // Pregunta diferenciada según escala SBS: Microempresa (EMIC) vs Pequeña Empresa (EPEQ)
+    preguntasIndagacion.push({
+      id: "IA-SBS",
+      foco: esEpeq
+        ? "Exigencia de Escala — Pequeña Empresa (EPEQ: Flujo Estresado y Póliza / Continuidad)"
+        : "Exigencia Práctica — Microempresa (EMIC: Resiliencia Operativa Familiar)",
+      pregunta: esEpeq
+        ? esAgro
+          ? "¿Cuenta con seguro agrario/pecuario comercial, contratos de venta asegurados e infraestructura formal (cobertizos techados, reservorio revestido o riego tecnificado) que soporte una caída del 25% de rendimiento por clima?"
+          : "¿El negocio cuenta con póliza de seguro multirriesgo para el inventario/activo fijo, proveedores logísticos alternos y holgura en su flujo de caja si las lluvias bloquean las rutas comerciales por 15 días?"
+        : esAgro
+        ? "¿Qué medidas prácticas de bajo costo (reserva familiar de forraje, coberturas/mantas, limpieza de acequias o mano de obra familiar) activará de inmediato esta semana ante las alertas climáticas?"
+        : "¿Tiene listas parihuelas/estanterías altas (> 40 cm), canaletas despejadas y un fondo de reserva familiar para proteger su mercadería y pagar puntual si llueve fuerte?",
+      queValidar: esEpeq
+        ? "CRITERIO EPEQ (Mayor Escala): Exigir flujo de caja sensibilizado (estrés climático del 25%), validar póliza o cobertura de activos y respaldo patrimonial formal."
+        : "CRITERIO EMIC (Microempresa): Validar medidas físicas inmediatas de bajo costo en campo/local y acuerdo de canal de pago digital (Yape/Agente).",
+    });
 
     if (depende100 && riesgoFinal === "Alto") {
       preguntasIndagacion.push({
@@ -1529,26 +1548,36 @@ function CopilotoClimaticoPage() {
       prioridad: "ALTA" | "PREVENTIVA";
     }[] = [
       {
-        titulo: `1. Estructura del Crédito (S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses)`,
+        titulo: `1. Estructura del Crédito para ${esEpeq ? "Pequeña Empresa (EPEQ)" : "Microempresa (EMIC)"} (S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses)`,
         detalle:
           riesgoFinal === "Alto"
-            ? esAgro
-              ? `Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts). Con ${tiempoReal.tminPronostico14d} °C pronosticados a 14 días, ${antiguedadActividadAnios} años de experiencia y dependencia "${dependenciaIngresos}", estructurar los ${plazoMeses} meses con gracia parcial o cuotas ajustadas a la ventana post-cosecha.`
-              : `Riesgo ALTO por exposición a lluvias/huaycos (${tiempoReal.pptAcumulada14dMm} mm en 14 días) en local ${tenenciaLocalParcela.toLowerCase()} (${dependenciaIngresos}). Condicionar desembolso de S/ ${montoSoles.toLocaleString("es-PE")} a resguardo elevado de mercadería y pago digital.`
-            : `Riesgo controlado para S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
+            ? esEpeq
+              ? `Exigencia EPEQ con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Requerir flujo de caja estresado al 25% por impacto climático (${tiempoReal.tminPronostico14d} °C / ${tiempoReal.pptAcumulada14dMm} mm a 14d), cronograma escalonado o gracia parcial en los ${plazoMeses} meses y cobertura de seguro sobre el activo/capital financiado.`
+              : `Exigencia EMIC con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Para proteger al micro-productor/comerciante (${antiguedadActividadAnios} años en el giro, ${dependenciaIngresos}), alinear las fechas de cuota a la salida de cosecha/venta y otorgar gracia parcial en meses críticos.`
+            : `Riesgo controlado para cartera ${esEpeq ? "EPEQ" : "EMIC"} por S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: `2. Blindaje Climático según Tenencia (${tenenciaLocalParcela}) y Destino`,
+        titulo: `2. Blindaje Climático según Escala (${esEpeq ? "EPEQ" : "EMIC"}) y Tenencia (${tenenciaLocalParcela})`,
         detalle: esAgro
-          ? `Sugerir que ~12% del crédito (aprox. S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) asegure insumos de protección climática (${
-              giroActual.subtipoAgro === "PECUARIO"
-                ? "reserva de forraje, vitaminas veterinarias y mejora de cobertizo"
-                : "abonos foliares anti-helada, coberturas térmicas o almacenamiento de agua"
-            }).`
+          ? esEpeq
+            ? `Escala EPEQ Agropecuaria: Destinar ~12% (S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) a infraestructura formal de mitigación (${
+                giroActual.subtipoAgro === "PECUARIO"
+                  ? "cobertizo techado permanente, pacas de heno certificadas y botiquín veterinario mayor"
+                  : "malla térmica/invernadero, geomembrana para reservorio o sistema de riego presurizado"
+              }).`
+            : `Escala EMIC Agropecuaria: Destinar ~12% (S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) a medidas prácticas de campo (${
+                giroActual.subtipoAgro === "PECUARIO"
+                  ? "reserva familiar de avena/forraje seco, vitaminas y abrigo de corral"
+                  : "abono foliar anti-helada, coberturas artesanales y limpieza de canales"
+              }).`
           : tenenciaLocalParcela === "Alquilado"
-          ? "Al ser local ALQUILADO, exigir medidas móviles inmediatas (parihuelas de >40 cm, estanterías elevadas, extintor y canaleta limpia) sin depender de obras civiles del propietario."
-          : "Al ser local PROPIO/FAMILIAR, asegurar mejora de drenaje/techo, orden de cables eléctricos y resguardo elevado de insumos.",
+          ? esEpeq
+            ? "Local ALQUILADO (Escala EPEQ): Exigir racks metálicos elevados, extintores vigentes, seguro de mercadería y plan de traslado rápido de inventario."
+            : "Local ALQUILADO (Escala EMIC): Exigir medidas móviles de bajo costo (parihuelas de madera >40 cm, estanterías altas y canaleta despejada) sin depender de obras del dueño."
+          : esEpeq
+          ? "Local PROPIO (Escala EPEQ): Asegurar impermeabilización de techo/drenaje pluvial, tablero eléctrico con llave diferencial y almacén elevado."
+          : "Local PROPIO/FAMILIAR (Escala EMIC): Asegurar mejora básica de techo/drenaje, orden de cables eléctricos y resguardo elevado de insumos.",
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
@@ -1559,7 +1588,7 @@ function CopilotoClimaticoPage() {
             : `Incorporar las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} pauta(s) del checklist al expediente. `
         }Pre-etiquetado automático: ${
           sexoTitular === "F" ? "SOC-01 Mujer Emprendedora (ODS 5) + " : ""
-        }${tipoCarteraSbs === "Microempresa (EMIC)" ? "SOC-04 Inclusión EMIC" : "Cartera EPEQ"}.`,
+        }${esEpeq ? "SOC-03 MIPYME Productiva (Escala Pequeña Empresa EPEQ)" : "SOC-03 / SOC-04 Inclusión Microempresa (EMIC)"}.`,
         prioridad: evaluacionChecklist.requiereVisitaPostDesembolso ? "ALTA" : "PREVENTIVA",
       },
     ];
@@ -2128,13 +2157,15 @@ function CopilotoClimaticoPage() {
                 </select>
                 <select
                   value={tipoCarteraSbs}
-                  onChange={(e) =>
-                    setTipoCarteraSbs(e.target.value as AnonymizedProfile["tipoCarteraSbs"])
-                  }
+                  onChange={(e) => {
+                    setTipoCarteraSbs(e.target.value as AnonymizedProfile["tipoCarteraSbs"]);
+                    marcarCambioInput();
+                  }}
+                  title="Microempresa (EMIC): medidas prácticas de campo/local | Pequeña Empresa (EPEQ): exige flujo estresado, póliza e infraestructura formal"
                   className="w-1/2 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-semibold"
                 >
-                  <option value="Microempresa (EMIC)">EMIC</option>
-                  <option value="Pequeña Empresa (EPEQ)">EPEQ</option>
+                  <option value="Microempresa (EMIC)">Micro (EMIC)</option>
+                  <option value="Pequeña Empresa (EPEQ)">Pequeña (EPEQ)</option>
                 </select>
               </div>
             </div>
