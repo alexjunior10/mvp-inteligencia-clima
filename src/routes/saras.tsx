@@ -464,6 +464,19 @@ function CopilotoClimaticoPage() {
   >([]);
   const [showRavineRiskMapModal, setShowRavineRiskMapModal] = useState<boolean>(false);
   const [highlightedAlertId, setHighlightedAlertId] = useState<string | null>(null);
+  const [sigridOficial, setSigridOficial] = useState<{
+    consultadoEnVivo: boolean;
+    encontroRegistroOficial: boolean;
+    puntosCriticos: Array<{
+      fuenteOficial: string;
+      cuenca: string;
+      fuenteHidrica: string;
+      nombre: string;
+      distrito: string;
+      peligro: string;
+      nivelPeligro: string;
+    }>;
+  } | null>(null);
   const [tiempoReal, setTiempoReal] = useState({
     tminPronostico14d: -4.2,
     pptAcumulada14dMm: 8.5,
@@ -892,6 +905,7 @@ function CopilotoClimaticoPage() {
         setNombreViaMasCercana(tc.nombreViaMasCercana || null);
         setNombreRioMasCercano(tc.nombreRioMasCercano || null);
         setTrazosQuebradasRios(Array.isArray(tc.trazosQuebradasRios) ? tc.trazosQuebradasRios : []);
+        setSigridOficial(tc.sigridOficial || null);
         if (tc.obsIn01Sugerido) setObsIn01(tc.obsIn01Sugerido);
         if (tc.obsMm01Sugerido) setObsMm01(tc.obsMm01Sugerido);
         if (tc.obsSe01Sugerido) setObsSe01(tc.obsSe01Sugerido);
@@ -2887,6 +2901,65 @@ function CopilotoClimaticoPage() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Verificación Oficial en Vivo CENEPRED / SIGRID (ANA Puntos Críticos) */}
+                  {sigridOficial && (
+                    <div
+                      className={`rounded-xl border p-3.5 text-xs ${
+                        sigridOficial.encontroRegistroOficial
+                          ? "border-red-300 bg-red-50/90 text-red-950"
+                          : "border-emerald-200 bg-emerald-50/70 text-emerald-950"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 font-extrabold">
+                          <ShieldAlert
+                            className={`h-4 w-4 shrink-0 ${
+                              sigridOficial.encontroRegistroOficial
+                                ? "text-[#D9381E]"
+                                : "text-emerald-700"
+                            }`}
+                          />
+                          <span>
+                            Consulta Oficial en Vivo · CENEPRED / SIGRID (ANA Puntos Críticos):
+                          </span>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                            sigridOficial.encontroRegistroOficial
+                              ? "bg-[#D9381E] text-white"
+                              : "bg-emerald-600 text-white"
+                          }`}
+                        >
+                          {sigridOficial.encontroRegistroOficial
+                            ? `${sigridOficial.puntosCriticos.length} punto(s) crítico(s) oficial(es)`
+                            : sigridOficial.consultadoEnVivo
+                            ? "Verificado en vivo · Sin punto crítico ANA en 5 km"
+                            : "Respaldado por Open-Meteo + OpenStreetMap"}
+                        </span>
+                      </div>
+
+                      {sigridOficial.encontroRegistroOficial && (
+                        <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {sigridOficial.puntosCriticos.map((p, idx) => (
+                            <div
+                              key={idx}
+                              className="rounded-lg border border-red-200 bg-white px-3 py-2 shadow-2xs"
+                            >
+                              <div className="font-bold text-slate-900">
+                                {p.fuenteHidrica} {p.nombre}{" "}
+                                {p.cuenca ? `(Cuenca ${p.cuenca})` : ""}
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-slate-700">
+                                Peligro oficial: <strong>{p.peligro}</strong> · Nivel{" "}
+                                <strong className="text-[#D9381E]">{p.nivelPeligro}</strong>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Pronóstico meteorológico de los próximos 14 días */}
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-xs text-indigo-950">

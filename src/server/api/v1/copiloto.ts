@@ -397,6 +397,92 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
   };
 }
 
+export interface SigridCriticalPoint {
+  fuenteOficial: 'CENEPRED / SIGRID · ANA';
+  cuenca: string;
+  fuenteHidrica: string;
+  nombre: string;
+  distrito: string;
+  peligro: string;
+  nivelPeligro: string;
+}
+
+/**
+ * 3B. Consulta en vivo al servicio público ArcGIS REST de CENEPRED / SIGRID (ANA Puntos y Tramos Críticos 2027)
+ */
+async function fetchCenepredSigridOfficial(
+  lat: number,
+  lng: number
+): Promise<{
+  consultadoEnVivo: boolean;
+  encontroRegistroOficial: boolean;
+  puntosCriticos: SigridCriticalPoint[];
+}> {
+  const base =
+    'https://sigrid.cenepred.gob.pe/arcgis/rest/services/sectores/COEN_FEN_2027/MapServer';
+  const queryParams = `geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=5000&units=esriSRUnit_Meter&outFields=cuenca,fuente,nombre,distrito,peligro,niv_peligr&returnGeometry=false&f=json`;
+
+  try {
+    const [resPuntos, resTramos] = await Promise.all([
+      fetch(`${base}/25/query?${queryParams}`, { signal: AbortSignal.timeout(3500) }).catch(
+        () => null
+      ),
+      fetch(`${base}/24/query?${queryParams}`, { signal: AbortSignal.timeout(3500) }).catch(
+        () => null
+      ),
+    ]);
+
+    const rawFeatures: any[] = [];
+    let anyOk = false;
+
+    if (resPuntos && resPuntos.ok) {
+      anyOk = true;
+      const d1: any = await resPuntos.json();
+      if (Array.isArray(d1?.features)) rawFeatures.push(...d1.features);
+    }
+    if (resTramos && resTramos.ok) {
+      anyOk = true;
+      const d2: any = await resTramos.json();
+      if (Array.isArray(d2?.features)) rawFeatures.push(...d2.features);
+    }
+
+    const seen = new Set<string>();
+    const puntosCriticos: SigridCriticalPoint[] = [];
+
+    for (const f of rawFeatures) {
+      const a = f?.attributes || {};
+      const nombre = String(a.nombre || a.cuenca || 'Punto crítico ANA').trim();
+      const peligro = String(a.peligro || 'Inundación / Flujo de detritos').trim();
+      const key = `${nombre}-${peligro}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      puntosCriticos.push({
+        fuenteOficial: 'CENEPRED / SIGRID · ANA',
+        cuenca: String(a.cuenca || '').trim(),
+        fuenteHidrica: String(a.fuente || 'Río / Quebrada').trim(),
+        nombre,
+        distrito: String(a.distrito || '').trim(),
+        peligro,
+        nivelPeligro: String(a.niv_peligr || 'Alto').trim(),
+      });
+      if (puntosCriticos.length >= 4) break;
+    }
+
+    return {
+      consultadoEnVivo: anyOk,
+      encontroRegistroOficial: puntosCriticos.length > 0,
+      puntosCriticos,
+    };
+  } catch {
+    return {
+      consultadoEnVivo: false,
+      encontroRegistroOficial: false,
+      puntosCriticos: [],
+    };
+  }
+}
+
 /**
  * 4. Invocación en vivo a Gemini 2.5 Flash con GEMINI_API_KEY del servidor
  */
@@ -411,6 +497,11 @@ async function generateCopilotoAiWithGemini(params: {
     distanciaRioMetros: number | null;
     nombreViaMasCercana?: string;
     nombreRioMasCercano?: string;
+  };
+  sigrid: {
+    consultadoEnVivo: boolean;
+    encontroRegistroOficial: boolean;
+    puntosCriticos: SigridCriticalPoint[];
   };
   clima: {
     inundacion: NivelAlertaNormal;
@@ -464,12 +555,21 @@ async function generateCopilotoAiWithGemini(params: {
     params.osm.nombreViaMasCercana || 'red vial local'
   }), con ${params.osm.rutasDentro500m} vía(s) en un radio de 500 m`;
 
+  const sigridDetalle = params.sigrid.encontroRegistroOficial
+    ? `SÍ — Se encontraron ${params.sigrid.puntosCriticos.length} punto(s)/tramo(s) crítico(s) oficiales en CENEPRED/SIGRID (ANA) en un radio de 5 km: ${params.sigrid.puntosCriticos
+        .map((p) => `${p.fuenteHidrica} ${p.nombre} (Cuenca ${p.cuenca || 'N/D'}): ${p.peligro} — Nivel ${p.nivelPeligro}`)
+        .join(' | ')}`
+    : params.sigrid.consultadoEnVivo
+    ? 'Consultado en vivo contra CENEPRED/SIGRID (ANA): sin ficha de punto crítico registrado a ≤ 5 km; se complementa con detección hidrográfica satelital/OSM y pronóstico Open-Meteo.'
+    : 'Servidor SIGRID no respondió dentro de la ventana de 3.5 s; evaluación respaldada por OpenStreetMap Overpass y Open-Meteo.';
+
   const prompt = `Eres el Copiloto Climático y de Riesgo Crediticio de Caja Los Andes (Perú).
 Analiza la siguiente solicitud de crédito georreferenciada y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
-IMPORTANTE: El analista de riesgos o jefe de agencia que lee tu respuesta muchas veces NO conoce físicamente la zona. Por ello, debes mencionar explícitamente en tu síntesis y recomendaciones los hallazgos geográficos detectados automáticamente en la coordenada (distancia exacta a ríos/quebradas/acequias, nombre del río o vía si existe, altitud y pronóstico de lluvias/heladas). NO uses códigos técnicos internos como EMIC, EPEQ, CIIU, AG-R01 ni OBS-IN-01; usa lenguaje natural y claro ("Microempresa", "Pequeña empresa", etc.).
+IMPORTANTE: El analista de riesgos o jefe de agencia que lee tu respuesta muchas veces NO conoce físicamente la zona. Por ello, debes mencionar explícitamente en tu síntesis y recomendaciones los hallazgos geográficos detectados automáticamente en la coordenada (distancia exacta a ríos/quebradas/acequias, nombre del río o vía si existe, hallazgos oficiales de CENEPRED/SIGRID ANA si existen, altitud y pronóstico de lluvias/heladas). NO uses códigos técnicos internos como EMIC, EPEQ, CIIU, AG-R01 ni OBS-IN-01; usa lenguaje natural y claro ("Microempresa", "Pequeña empresa", etc.).
 
 DATOS TERRITORIALES, HIDROGRÁFICOS Y METEOROLÓGICOS DETECTADOS AUTOMÁTICAMENTE:
 - Coordenada evaluada: (${params.req.lat}, ${params.req.lng}) — ${params.ubicacionTexto} (${params.altitudMsnm} m s. n. m.)
+- Consulta oficial en vivo CENEPRED / SIGRID (ANA Puntos Críticos): ${sigridDetalle}
 - Detección hidrográfica automática (OpenStreetMap Overpass): ${rioDetalle}
 - Detección vial automática (OpenStreetMap Overpass): ${viaDetalle}
 - Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d (ERA5) = ${params.telemetria.anomaliaEra5_30dPct}%
@@ -625,15 +725,28 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       );
     }
 
-    // 2. Coordenada válida y dentro de los 6 departamentos -> Consultar Open-Meteo + OSM en paralelo
-    const [telemetria, osm] = await Promise.all([
+    // 2. Coordenada válida -> Consultar Open-Meteo + OSM + CENEPRED/SIGRID (ANA) en paralelo
+    const [telemetria, osm, sigrid] = await Promise.all([
       fetchOpenMeteoTelemetry(lat, lng),
       fetchOsmRoadAndRiverProximity(lat, lng),
+      fetchCenepredSigridOfficial(lat, lng),
     ]);
 
     const esAgro = body.ruta === 'AGROPECUARIO';
 
-    // 3. Calcular niveles climáticos reales en base a altitud, pronóstico 14d, anomalía ERA5 y red vial OSM
+    // Evaluar si CENEPRED / SIGRID (ANA) reporta punto crítico oficial de Inundación o Huayco/Flujo de detritos
+    const sigridMuyAltoInundacion = sigrid.puntosCriticos.some(
+      (p) => /inundaci|erosi/i.test(p.peligro) && /muy\s*alto|crit/i.test(p.nivelPeligro)
+    );
+    const sigridAltoInundacion = sigrid.puntosCriticos.some((p) => /inundaci|erosi/i.test(p.peligro));
+    const sigridMuyAltoHuayco = sigrid.puntosCriticos.some(
+      (p) => /detrito|huayco|desliz|flujo/i.test(p.peligro) && /muy\s*alto|crit/i.test(p.nivelPeligro)
+    );
+    const sigridAltoHuayco = sigrid.puntosCriticos.some((p) =>
+      /detrito|huayco|desliz|flujo/i.test(p.peligro)
+    );
+
+    // 3. Calcular niveles climáticos reales en base a CENEPRED/SIGRID, altitud, pronóstico 14d, anomalía ERA5 y red vial OSM
     const heladas: NivelAlertaNormal =
       telemetria.altitudMsnm >= 3850 || telemetria.tmin14d <= -2
         ? 'Crítica'
@@ -642,20 +755,24 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
         : 'Sin alerta';
 
     const inundacion: NivelAlertaNormal =
-      telemetria.ppt14dMm >= 95 || (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 45)
+      sigridMuyAltoInundacion ||
+      telemetria.ppt14dMm >= 95 ||
+      (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 45)
         ? 'Crítica'
-        : telemetria.ppt14dMm >= 45 || osm.cercaRioQuebrada
+        : sigridAltoInundacion || telemetria.ppt14dMm >= 45 || osm.cercaRioQuebrada
         ? 'Alta'
         : 'Sin alerta';
 
     const huayco: NivelAlertaNormal =
-      telemetria.altitudMsnm >= 1800 &&
-      telemetria.altitudMsnm <= 3850 &&
-      (telemetria.ppt14dMm >= 80 || (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 35))
+      sigridMuyAltoHuayco ||
+      (telemetria.altitudMsnm >= 1800 &&
+        telemetria.altitudMsnm <= 3850 &&
+        (telemetria.ppt14dMm >= 80 || (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 35)))
         ? 'Crítica'
-        : telemetria.altitudMsnm >= 1500 &&
-          telemetria.altitudMsnm <= 4100 &&
-          (telemetria.ppt14dMm >= 35 || osm.cercaRioQuebrada)
+        : sigridAltoHuayco ||
+          (telemetria.altitudMsnm >= 1500 &&
+            telemetria.altitudMsnm <= 4100 &&
+            (telemetria.ppt14dMm >= 35 || osm.cercaRioQuebrada))
         ? 'Alta'
         : 'Sin alerta';
 
@@ -731,6 +848,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       ubicacionTexto,
       altitudMsnm: telemetria.altitudMsnm,
       osm,
+      sigrid,
       clima: {
         inundacion,
         huayco,
@@ -785,6 +903,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           nombreViaMasCercana: osm.nombreViaMasCercana || null,
           nombreRioMasCercano: osm.nombreRioMasCercano || null,
           trazosQuebradasRios: osm.trazosQuebradasRios || [],
+          sigridOficial: sigrid,
           obsIn01Sugerido: obsRioDefault,
           obsMm01Sugerido: obsRioDefault,
           obsSe01Sugerido: obsAguaDefault,
