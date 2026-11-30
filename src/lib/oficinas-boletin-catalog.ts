@@ -1,6 +1,6 @@
 /**
  * Catálogo Oficial de Red Territorial para Boletines por Oficina — Caja Los Andes
- * 7 Regiones · 37 Oficinas · 67 Establecimientos (Oficinas + EOBs)
+ * 7 Regiones · 37 Oficinas · 67 Establecimientos (Oficinas + EOBs con coordenadas y vocación)
  */
 
 export type RegionOficial =
@@ -13,19 +13,33 @@ export type RegionOficial =
   | "REGION PUNO SUR";
 
 export type NivelRiesgoOficina = "Muy Alto" | "Alto" | "Moderado";
+export type VocacionEconomica = "Pecuario" | "Agrícola" | "PYME";
+export type PerfilZona = "altiplano" | "sierra" | "selva" | "costa";
+
+export interface EstablecimientoDetalle {
+  nombre: string;
+  tipo: "Oficina" | "EOB";
+  lat: number;
+  lng: number;
+  vocacion: VocacionEconomica[];
+  actividadTipica: string;
+}
 
 export interface OficinaBoletinItem {
   id: string;
-  oficina: string; // Columna B del Excel (ej. "OFICINA - AYAVIRI")
-  nombreCorto: string; // ej. "Ayaviri"
+  oficina: string;
+  nombreCorto: string;
   region: RegionOficial;
   departamento: string;
   provincia: string;
   nivelRiesgo: NivelRiesgoOficina;
+  perfilZona: PerfilZona;
+  vocaciones: VocacionEconomica[];
   lat: number;
   lng: number;
-  establecimientos: string[]; // Todos los establecimientos (Oficina + EOBs) bajo esta oficina
-  keywordsNoticias: string[]; // Términos locales para búsqueda de noticias climáticas
+  establecimientos: string[];
+  establecimientosDetalle: EstablecimientoDetalle[];
+  keywordsNoticias: string[];
 }
 
 export const REGIONES_OFICIALES: Array<{
@@ -43,7 +57,7 @@ export const REGIONES_OFICIALES: Array<{
 
 export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
   // =========================================================================
-  // REGIÓN AREQUIPA (4 establecimientos -> 3 oficinas)
+  // REGIÓN AREQUIPA
   // =========================================================================
   {
     id: "aplao",
@@ -53,9 +67,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Arequipa",
     provincia: "Castilla",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -16.0744,
     lng: -72.4906,
     establecimientos: ["OFICINA - APLAO", "EOB CHUQUIBAMBA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - APLAO", tipo: "Oficina", lat: -16.0744, lng: -72.4906, vocacion: ["Agrícola", "PYME"], actividadTipica: "Arroz, frutales de valle y comercio" },
+      { nombre: "EOB CHUQUIBAMBA", tipo: "EOB", lat: -15.8392, lng: -72.6514, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería lechera, queso y papa" },
+    ],
     keywordsNoticias: ["Aplao", "Castilla", "Chuquibamba", "Arequipa"],
   },
   {
@@ -66,9 +86,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Arequipa",
     provincia: "Arequipa",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "sierra",
+    vocaciones: ["PYME", "Agrícola"],
     lat: -16.3739,
     lng: -71.5608,
     establecimientos: ["OFICINA - CERRO COLORADO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CERRO COLORADO", tipo: "Oficina", lat: -16.3739, lng: -71.5608, vocacion: ["PYME", "Agrícola"], actividadTipica: "Comercio urbano, talleres y servicios" },
+    ],
     keywordsNoticias: ["Cerro Colorado", "Arequipa"],
   },
   {
@@ -79,14 +104,19 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Arequipa",
     provincia: "Caylloma",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -15.6383,
     lng: -71.6011,
     establecimientos: ["OFICINA - CHIVAY"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CHIVAY", tipo: "Oficina", lat: -15.6383, lng: -71.6011, vocacion: ["Pecuario", "Agrícola", "PYME"], actividadTipica: "Camélidos, andenería y turismo/comercio" },
+    ],
     keywordsNoticias: ["Chivay", "Caylloma", "Colca", "Arequipa"],
   },
 
   // =========================================================================
-  // REGIÓN AYACUCHO (6 establecimientos -> 5 oficinas)
+  // REGIÓN AYACUCHO
   // =========================================================================
   {
     id: "abancay",
@@ -96,9 +126,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Apurímac",
     provincia: "Abancay",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "PYME"],
     lat: -13.6339,
     lng: -72.8814,
     establecimientos: ["OFICINA - ABANCAY"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ABANCAY", tipo: "Oficina", lat: -13.6339, lng: -72.8814, vocacion: ["Agrícola", "PYME"], actividadTipica: "Comercio regional, transporte y cultivos de valle" },
+    ],
     keywordsNoticias: ["Abancay", "Apurímac"],
   },
   {
@@ -109,9 +144,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Apurímac",
     provincia: "Andahuaylas",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -13.6556,
     lng: -73.3872,
     establecimientos: ["OFICINA - ANDAHUAYLAS", "EOB URIPA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ANDAHUAYLAS", tipo: "Oficina", lat: -13.6556, lng: -73.3872, vocacion: ["Agrícola", "PYME"], actividadTipica: "Papa, quinua, comercio y servicios" },
+      { nombre: "EOB URIPA", tipo: "EOB", lat: -13.5356, lng: -73.6847, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa nativa, maíz y ganado vacuno" },
+    ],
     keywordsNoticias: ["Andahuaylas", "Uripa", "Chincheros", "Apurímac"],
   },
   {
@@ -122,9 +163,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Ayacucho",
     provincia: "Parinacochas",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -15.0169,
     lng: -73.7819,
     establecimientos: ["OFICINA - CORACORA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CORACORA", tipo: "Oficina", lat: -15.0169, lng: -73.7819, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería vacuna/ovino, lácteos y papa" },
+    ],
     keywordsNoticias: ["Coracora", "Parinacochas", "Ayacucho"],
   },
   {
@@ -135,9 +181,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Ayacucho",
     provincia: "Cangallo",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -13.5568,
     lng: -74.1955,
     establecimientos: ["OFICINA - LOS MOROCHUCOS"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - LOS MOROCHUCOS", tipo: "Oficina", lat: -13.5568, lng: -74.1955, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería lechera, queso, papa y quinua" },
+    ],
     keywordsNoticias: ["Los Morochucos", "Pampa Cangallo", "Cangallo", "Ayacucho"],
   },
   {
@@ -148,14 +199,19 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Ayacucho",
     provincia: "Lucanas",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -14.6936,
     lng: -74.1242,
     establecimientos: ["OFICINA - PUQUIO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - PUQUIO", tipo: "Oficina", lat: -14.6936, lng: -74.1242, vocacion: ["Pecuario", "Agrícola", "PYME"], actividadTipica: "Ganado vacuno/alpacas y comercio vial" },
+    ],
     keywordsNoticias: ["Puquio", "Lucanas", "Ayacucho"],
   },
 
   // =========================================================================
-  // REGIÓN CENTRO ORIENTE (3 establecimientos -> 1 oficina)
+  // REGIÓN CENTRO ORIENTE
   // =========================================================================
   {
     id: "tocache",
@@ -165,14 +221,21 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "San Martín",
     provincia: "Tocache",
     nivelRiesgo: "Moderado",
+    perfilZona: "selva",
+    vocaciones: ["Agrícola", "PYME"],
     lat: -8.1889,
     lng: -76.5125,
     establecimientos: ["OFICINA - TOCACHE", "EOB PICOTA", "EOB JUANJUI"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - TOCACHE", tipo: "Oficina", lat: -8.1889, lng: -76.5125, vocacion: ["Agrícola", "PYME"], actividadTipica: "Cacao, palma aceitera, café y comercio" },
+      { nombre: "EOB PICOTA", tipo: "EOB", lat: -6.9197, lng: -76.3308, vocacion: ["Agrícola", "PYME"], actividadTipica: "Arroz, maíz amarillo y bodegas" },
+      { nombre: "EOB JUANJUI", tipo: "EOB", lat: -7.1769, lng: -76.7278, vocacion: ["Agrícola", "PYME"], actividadTipica: "Cacao, naranja, plátano y comercio" },
+    ],
     keywordsNoticias: ["Tocache", "Juanjui", "Picota", "San Martín"],
   },
 
   // =========================================================================
-  // REGIÓN CUSCO (9 establecimientos -> 6 oficinas)
+  // REGIÓN CUSCO
   // =========================================================================
   {
     id: "anta",
@@ -182,9 +245,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Anta",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -13.4694,
     lng: -72.1489,
     establecimientos: ["OFICINA - ANTA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ANTA", tipo: "Oficina", lat: -13.4694, lng: -72.1489, vocacion: ["Agrícola", "Pecuario", "PYME"], actividadTipica: "Papa, maíz, ganado lechero y comercio" },
+    ],
     keywordsNoticias: ["Anta", "Izcuchaca", "Cusco"],
   },
   {
@@ -195,9 +263,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Quispicanchi",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -13.6861,
     lng: -71.6228,
     establecimientos: ["OFICINA - ARICA URCOS", "EOB OCONGATE"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ARICA URCOS", tipo: "Oficina", lat: -13.6861, lng: -71.6228, vocacion: ["Agrícola", "PYME"], actividadTipica: "Maíz, hortalizas y comercio de tránsito" },
+      { nombre: "EOB OCONGATE", tipo: "EOB", lat: -13.6261, lng: -71.3831, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Alpacas, ovinos y papa de altura" },
+    ],
     keywordsNoticias: ["Urcos", "Ocongate", "Quispicanchi", "Cusco"],
   },
   {
@@ -208,9 +282,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Cusco",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["PYME", "Agrícola"],
     lat: -13.5319,
     lng: -71.9333,
     establecimientos: ["OFICINA - CACHIMAYO SAN SEBASTIAN", "EOB CALCA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CACHIMAYO SAN SEBASTIAN", tipo: "Oficina", lat: -13.5319, lng: -71.9333, vocacion: ["PYME"], actividadTipica: "Comercio, restaurantes, transporte y talleres" },
+      { nombre: "EOB CALCA", tipo: "EOB", lat: -13.3219, lng: -71.9569, vocacion: ["Agrícola", "PYME"], actividadTipica: "Maíz blanco del Valle Sagrado y comercio" },
+    ],
     keywordsNoticias: ["San Sebastián", "Calca", "Cusco"],
   },
   {
@@ -221,9 +301,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Espinar",
     nivelRiesgo: "Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "PYME"],
     lat: -14.7928,
     lng: -71.4103,
     establecimientos: ["OFICINA - ESPINAR"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ESPINAR", tipo: "Oficina", lat: -14.7928, lng: -71.4103, vocacion: ["Pecuario", "PYME"], actividadTipica: "Ganado vacuno lechero, camélidos y servicios" },
+    ],
     keywordsNoticias: ["Espinar", "Yauri", "Cusco"],
   },
   {
@@ -234,9 +319,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Chumbivilcas",
     nivelRiesgo: "Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -14.4508,
     lng: -72.0842,
     establecimientos: ["OFICINA - SANTO TOMAS"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - SANTO TOMAS", tipo: "Oficina", lat: -14.4508, lng: -72.0842, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado vacuno, ovinos, papa y cebada" },
+    ],
     keywordsNoticias: ["Santo Tomás", "Chumbivilcas", "Cusco"],
   },
   {
@@ -247,14 +337,20 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cusco",
     provincia: "Canchis",
     nivelRiesgo: "Alto",
+    perfilZona: "sierra",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -14.2694,
     lng: -71.2261,
     establecimientos: ["OFICINA - SICUANI", "EOB LIVITACA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - SICUANI", tipo: "Oficina", lat: -14.2694, lng: -71.2261, vocacion: ["PYME", "Agrícola"], actividadTipica: "Comercio regional, textiles, papa y maíz" },
+      { nombre: "EOB LIVITACA", tipo: "EOB", lat: -14.3161, lng: -71.6908, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería vacuna, alpacas y tubérculos" },
+    ],
     keywordsNoticias: ["Sicuani", "Canchis", "Livitaca", "Cusco"],
   },
 
   // =========================================================================
-  // REGIÓN NORTE (17 establecimientos -> 9 oficinas)
+  // REGIÓN NORTE
   // =========================================================================
   {
     id: "bambamarca",
@@ -264,9 +360,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Hualgayoc",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -6.6833,
     lng: -78.5231,
     establecimientos: ["OFICINA - BAMBAMARCA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - BAMBAMARCA", tipo: "Oficina", lat: -6.6833, lng: -78.5231, vocacion: ["Pecuario", "Agrícola", "PYME"], actividadTipica: "Ganado lechero, quesos, papa y comercio" },
+    ],
     keywordsNoticias: ["Bambamarca", "Hualgayoc", "Cajamarca"],
   },
   {
@@ -277,9 +378,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Cajabamba",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -7.6236,
     lng: -78.0467,
     establecimientos: ["OFICINA - CAJABAMBA", "EOB HUAMACHUCO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CAJABAMBA", tipo: "Oficina", lat: -7.6236, lng: -78.0467, vocacion: ["Agrícola", "PYME"], actividadTipica: "Palta, menestras, maíz y comercio" },
+      { nombre: "EOB HUAMACHUCO", tipo: "EOB", lat: -7.8122, lng: -78.0486, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa, cebada, ovinos y comercio" },
+    ],
     keywordsNoticias: ["Cajabamba", "Huamachuco", "Cajamarca", "La Libertad"],
   },
   {
@@ -290,6 +397,8 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Cajamarca",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -7.1617,
     lng: -78.5128,
     establecimientos: [
@@ -297,6 +406,12 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
       "EOB SAN MIGUEL",
       "EOB PEDRO GALVEZ",
       "EOB CELENDIN",
+    ],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CAJAMARCA", tipo: "Oficina", lat: -7.1617, lng: -78.5128, vocacion: ["PYME", "Pecuario"], actividadTipica: "Comercio urbano, lácteos y servicios" },
+      { nombre: "EOB SAN MIGUEL", tipo: "EOB", lat: -6.9931, lng: -78.8356, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería lechera y quesos" },
+      { nombre: "EOB PEDRO GALVEZ", tipo: "EOB", lat: -7.3358, lng: -78.1714, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Maíz, menestras, palta y ganado" },
+      { nombre: "EOB CELENDIN", tipo: "EOB", lat: -6.8664, lng: -78.1469, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería vacuna, sombreros y papa" },
     ],
     keywordsNoticias: ["Cajamarca", "Celendín", "San Miguel", "San Marcos"],
   },
@@ -308,9 +423,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Amazonas",
     provincia: "Chachapoyas",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -6.2294,
     lng: -77.8728,
     establecimientos: ["OFICINA - CHACHAPOYAS"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CHACHAPOYAS", tipo: "Oficina", lat: -6.2294, lng: -77.8728, vocacion: ["PYME", "Pecuario", "Agrícola"], actividadTipica: "Ganadería lechera, café, turismo y comercio" },
+    ],
     keywordsNoticias: ["Chachapoyas", "Amazonas"],
   },
   {
@@ -321,9 +441,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Lambayeque",
     provincia: "Chiclayo",
     nivelRiesgo: "Moderado",
+    perfilZona: "costa",
+    vocaciones: ["PYME", "Agrícola"],
     lat: -6.7714,
     lng: -79.8409,
     establecimientos: ["OFICINA - CHICLAYO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CHICLAYO", tipo: "Oficina", lat: -6.7714, lng: -79.8409, vocacion: ["PYME", "Agrícola"], actividadTipica: "Comercio mayorista, bodegas, transporte y arroz" },
+    ],
     keywordsNoticias: ["Chiclayo", "Lambayeque"],
   },
   {
@@ -334,9 +459,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Chota",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario", "PYME"],
     lat: -6.5578,
     lng: -78.6497,
     establecimientos: ["OFICINA - CHOTA", "EOB SANTA CRUZ", "EOB TACABAMBA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CHOTA", tipo: "Oficina", lat: -6.5578, lng: -78.6497, vocacion: ["Pecuario", "Agrícola", "PYME"], actividadTipica: "Ganado vacuno, papa y comercio" },
+      { nombre: "EOB SANTA CRUZ", tipo: "EOB", lat: -6.6258, lng: -78.9472, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Café, caña, maíz y ganadería" },
+      { nombre: "EOB TACABAMBA", tipo: "EOB", lat: -6.3917, lng: -78.6064, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa, maíz y ganado lechero" },
+    ],
     keywordsNoticias: ["Chota", "Santa Cruz", "Tacabamba", "Cajamarca"],
   },
   {
@@ -347,9 +479,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Cutervo",
     nivelRiesgo: "Moderado",
+    perfilZona: "sierra",
+    vocaciones: ["Agrícola", "Pecuario"],
     lat: -6.3772,
     lng: -78.8172,
     establecimientos: ["OFICINA - CUTERVO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - CUTERVO", tipo: "Oficina", lat: -6.3772, lng: -78.8172, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa, maíz, café de altura y ganadería" },
+    ],
     keywordsNoticias: ["Cutervo", "Cajamarca"],
   },
   {
@@ -360,9 +497,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Cajamarca",
     provincia: "Jaén",
     nivelRiesgo: "Moderado",
+    perfilZona: "selva",
+    vocaciones: ["Agrícola", "PYME"],
     lat: -5.7089,
     lng: -78.8078,
     establecimientos: ["OFICINA - JAEN", "EOB BAGUA", "EOB BAGUA GRANDE"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - JAEN", tipo: "Oficina", lat: -5.7089, lng: -78.8078, vocacion: ["Agrícola", "PYME"], actividadTipica: "Café, arroz, cacao y comercio" },
+      { nombre: "EOB BAGUA", tipo: "EOB", lat: -5.6372, lng: -78.5311, vocacion: ["Agrícola", "PYME"], actividadTipica: "Arroz, cacao y comercio de abarrotes" },
+      { nombre: "EOB BAGUA GRANDE", tipo: "EOB", lat: -5.7561, lng: -78.4408, vocacion: ["Agrícola", "PYME"], actividadTipica: "Arroz, café, plátano y transporte" },
+    ],
     keywordsNoticias: ["Jaén", "Bagua", "Bagua Grande", "Cajamarca", "Amazonas"],
   },
   {
@@ -373,14 +517,19 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Amazonas",
     provincia: "Rodríguez de Mendoza",
     nivelRiesgo: "Moderado",
+    perfilZona: "selva",
+    vocaciones: ["Agrícola", "Pecuario"],
     lat: -6.3958,
     lng: -77.4814,
     establecimientos: ["OFICINA - RODRIGUEZ DE MENDOZA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - RODRIGUEZ DE MENDOZA", tipo: "Oficina", lat: -6.3958, lng: -77.4814, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Café especial, caña, piña y ganado vacuno" },
+    ],
     keywordsNoticias: ["Rodríguez de Mendoza", "Mendoza", "Amazonas"],
   },
 
   // =========================================================================
-  // REGIÓN PUNO NORTE (16 establecimientos -> 6 oficinas)
+  // REGIÓN PUNO NORTE
   // =========================================================================
   {
     id: "asillo",
@@ -390,9 +539,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Azángaro",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -14.7928,
     lng: -70.3561,
     establecimientos: ["OFICINA - ASILLO", "EOB SAN ANTON"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ASILLO", tipo: "Oficina", lat: -14.7928, lng: -70.3561, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado vacuno lechero, ovinos y papa/avena" },
+      { nombre: "EOB SAN ANTON", tipo: "EOB", lat: -14.5889, lng: -70.3111, vocacion: ["Pecuario"], actividadTipica: "Alpacas, ovinos y ganado altoandino" },
+    ],
     keywordsNoticias: ["Asillo", "San Antón", "Azángaro", "Puno"],
   },
   {
@@ -403,13 +558,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Melgar",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -14.8864,
     lng: -70.5889,
-    establecimientos: [
-      "OFICINA - AYAVIRI",
-      "EOB NUÑOA",
-      "EOB ORURILLO",
-      "EOB MACARI",
+    establecimientos: ["OFICINA - AYAVIRI", "EOB NUÑOA", "EOB ORURILLO", "EOB MACARI"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - AYAVIRI", tipo: "Oficina", lat: -14.8864, lng: -70.5889, vocacion: ["Pecuario", "PYME"], actividadTipica: "Ganadería lechera, derivados lácteos y comercio" },
+      { nombre: "EOB NUÑOA", tipo: "EOB", lat: -14.4792, lng: -70.6358, vocacion: ["Pecuario"], actividadTipica: "Crianza de alpacas, ovinos y vacunos" },
+      { nombre: "EOB ORURILLO", tipo: "EOB", lat: -14.7319, lng: -70.5175, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado lechero, avena forrajera y papa" },
+      { nombre: "EOB MACARI", tipo: "EOB", lat: -14.7731, lng: -70.9036, vocacion: ["Pecuario"], actividadTipica: "Alpacas, ovinos y queso artesanal" },
     ],
     keywordsNoticias: ["Ayaviri", "Melgar", "Nuñoa", "Orurillo", "Macarí", "Puno"],
   },
@@ -421,12 +579,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Azángaro",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -14.9097,
     lng: -70.1972,
-    establecimientos: [
-      "OFICINA - AZANGARO",
-      "EOB JOSE DOMINGO CHOQUEHUANCA",
-      "EOB MUÑANI",
+    establecimientos: ["OFICINA - AZANGARO", "EOB JOSE DOMINGO CHOQUEHUANCA", "EOB MUÑANI"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - AZANGARO", tipo: "Oficina", lat: -14.9097, lng: -70.1972, vocacion: ["Pecuario", "PYME"], actividadTipica: "Ganado vacuno, quinua y comercio ferial" },
+      { nombre: "EOB JOSE DOMINGO CHOQUEHUANCA", tipo: "EOB", lat: -15.0258, lng: -70.3514, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado lechero, papa y quinua" },
+      { nombre: "EOB MUÑANI", tipo: "EOB", lat: -14.7739, lng: -69.9564, vocacion: ["Pecuario"], actividadTipica: "Alpacas, ovinos y pastos naturales" },
     ],
     keywordsNoticias: ["Azángaro", "Muñani", "Choquehuanca", "Puno"],
   },
@@ -438,9 +599,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Huancané",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -15.2028,
     lng: -69.7614,
     establecimientos: ["OFICINA - HUANCANE", "EOB PUTINA", "EOB MOHO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - HUANCANE", tipo: "Oficina", lat: -15.2028, lng: -69.7614, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Engorde de ganado, papa y quinua" },
+      { nombre: "EOB PUTINA", tipo: "EOB", lat: -14.9136, lng: -69.8692, vocacion: ["Pecuario", "PYME"], actividadTipica: "Alpacas, ovinos y comercio" },
+      { nombre: "EOB MOHO", tipo: "EOB", lat: -15.3606, lng: -69.4989, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa, habas, quinua y ganado" },
+    ],
     keywordsNoticias: ["Huancané", "Putina", "Moho", "Puno"],
   },
   {
@@ -451,9 +619,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Carabaya",
     nivelRiesgo: "Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -14.0681,
     lng: -70.4312,
     establecimientos: ["OFICINA - MACUSANI", "EOB CRUCERO", "EOB COASA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - MACUSANI", tipo: "Oficina", lat: -14.0681, lng: -70.4312, vocacion: ["Pecuario"], actividadTipica: "Alpacas (fibra), llamas y ovinos" },
+      { nombre: "EOB CRUCERO", tipo: "EOB", lat: -14.3619, lng: -70.0233, vocacion: ["Pecuario"], actividadTipica: "Camélidos sudamericanos y pastizales" },
+      { nombre: "EOB COASA", tipo: "EOB", lat: -13.9722, lng: -70.0175, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa nativa, oca, alpacas y ceja de selva" },
+    ],
     keywordsNoticias: ["Macusani", "Carabaya", "Crucero", "Coasa", "Puno"],
   },
   {
@@ -464,14 +639,19 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Huancané",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -15.2975,
     lng: -69.9839,
     establecimientos: ["OFICINA - TARACO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - TARACO", tipo: "Oficina", lat: -15.2975, lng: -69.9839, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Engorde de ganado vacuno, leche y forraje" },
+    ],
     keywordsNoticias: ["Taraco", "Huancané", "Ramis", "Puno"],
   },
 
   // =========================================================================
-  // REGIÓN PUNO SUR (12 establecimientos -> 7 oficinas)
+  // REGIÓN PUNO SUR
   // =========================================================================
   {
     id: "acora",
@@ -481,9 +661,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Puno",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -15.9736,
     lng: -69.8008,
     establecimientos: ["OFICINA - ACORA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ACORA", tipo: "Oficina", lat: -15.9736, lng: -69.8008, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Engorde de ganado, papa, quinua y ovinos" },
+    ],
     keywordsNoticias: ["Acora", "Puno"],
   },
   {
@@ -494,9 +679,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Puno",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola"],
     lat: -15.5542,
     lng: -69.9417,
     establecimientos: ["OFICINA - COATA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - COATA", tipo: "Oficina", lat: -15.5542, lng: -69.9417, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado vacuno lechero, quesos y avena" },
+    ],
     keywordsNoticias: ["Coata", "Puno"],
   },
   {
@@ -507,9 +697,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Chucuito",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["PYME", "Pecuario"],
     lat: -16.5656,
     lng: -69.0356,
     establecimientos: ["OFICINA - DESAGUADERO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - DESAGUADERO", tipo: "Oficina", lat: -16.5656, lng: -69.0356, vocacion: ["PYME", "Pecuario"], actividadTipica: "Comercio fronterizo, transporte y ganado" },
+    ],
     keywordsNoticias: ["Desaguadero", "Chucuito", "Puno"],
   },
   {
@@ -520,9 +715,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "El Collao",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Pecuario", "Agrícola", "PYME"],
     lat: -16.0853,
     lng: -69.6347,
     establecimientos: ["OFICINA - ILAVE", "EOB JULI"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - ILAVE", tipo: "Oficina", lat: -16.0853, lng: -69.6347, vocacion: ["Pecuario", "PYME"], actividadTipica: "Engorde de ganado vacuno, comercio y papa" },
+      { nombre: "EOB JULI", tipo: "EOB", lat: -16.2128, lng: -69.4597, vocacion: ["Agrícola", "Pecuario"], actividadTipica: "Papa, quinua, habas y ovinos" },
+    ],
     keywordsNoticias: ["Ilave", "El Collao", "Juli", "Chucuito", "Puno"],
   },
   {
@@ -533,13 +734,16 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "San Román",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["PYME", "Pecuario", "Agrícola"],
     lat: -15.4997,
     lng: -70.1333,
-    establecimientos: [
-      "OFICINA - JULIACA",
-      "EOB LAMPA",
-      "EOB CABANILLAS",
-      "EOB SANTA LUCIA",
+    establecimientos: ["OFICINA - JULIACA", "EOB LAMPA", "EOB CABANILLAS", "EOB SANTA LUCIA"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - JULIACA", tipo: "Oficina", lat: -15.4997, lng: -70.1333, vocacion: ["PYME"], actividadTipica: "Comercio mayorista, confecciones, transporte" },
+      { nombre: "EOB LAMPA", tipo: "EOB", lat: -15.3636, lng: -70.3658, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganadería ovina/vacuna, papa y quinua" },
+      { nombre: "EOB CABANILLAS", tipo: "EOB", lat: -15.6358, lng: -70.3489, vocacion: ["Pecuario", "PYME"], actividadTipica: "Ganado lechero y comercio vial" },
+      { nombre: "EOB SANTA LUCIA", tipo: "EOB", lat: -15.6989, lng: -70.6061, vocacion: ["Pecuario"], actividadTipica: "Crianza de alpacas y trucha/ganadería" },
     ],
     keywordsNoticias: ["Juliaca", "San Román", "Lampa", "Cabanillas", "Santa Lucía", "Puno"],
   },
@@ -551,9 +755,15 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Puno",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["PYME", "Pecuario", "Agrícola"],
     lat: -15.8402,
     lng: -70.0219,
     establecimientos: ["OFICINA - PUNO", "EOB MAÑAZO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - PUNO", tipo: "Oficina", lat: -15.8402, lng: -70.0219, vocacion: ["PYME"], actividadTipica: "Comercio, servicios, turismo y bodegas" },
+      { nombre: "EOB MAÑAZO", tipo: "EOB", lat: -15.8022, lng: -70.3436, vocacion: ["Pecuario", "Agrícola"], actividadTipica: "Ganado vacuno lechero, quesos y papa" },
+    ],
     keywordsNoticias: ["Puno", "Mañazo"],
   },
   {
@@ -564,9 +774,14 @@ export const OFICINAS_BOLETIN_CATALOG: OficinaBoletinItem[] = [
     departamento: "Puno",
     provincia: "Yunguyo",
     nivelRiesgo: "Muy Alto",
+    perfilZona: "altiplano",
+    vocaciones: ["Agrícola", "PYME", "Pecuario"],
     lat: -16.2456,
     lng: -69.0928,
     establecimientos: ["OFICINA - YUNGUYO"],
+    establecimientosDetalle: [
+      { nombre: "OFICINA - YUNGUYO", tipo: "Oficina", lat: -16.2456, lng: -69.0928, vocacion: ["Agrícola", "PYME", "Pecuario"], actividadTipica: "Habas, papa, comercio fronterizo y ganado" },
+    ],
     keywordsNoticias: ["Yunguyo", "Titicaca", "Puno"],
   },
 ];

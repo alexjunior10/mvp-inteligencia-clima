@@ -1,17 +1,19 @@
 /**
  * Handler para GET /api/v1/boletin-oficina?oficinaId=<id> — ANDES CLIMA
- * Genera un Boletín Climático personalizado en vivo para cualquiera de las 37 oficinas:
- * 1. Open-Meteo (Pronóstico 7d/14d + ERA5 30d + Altitud)
+ * Genera un Boletín Climático personalizado en vivo para cualquiera de las 37 oficinas
+ * y desagregado por cada uno de sus 67 establecimientos (Oficina + EOBs):
+ * 1. Open-Meteo por establecimiento (Pronóstico 7d/14d + ERA5 30d + Altitud)
  * 2. CENEPRED / SIGRID · ANA (Puntos y Tramos Críticos oficiales en radio 15 km)
  * 3. OpenStreetMap Overpass (Quebradas/ríos cercanos y accesibilidad vial)
  * 4. Google News RSS (Noticias climáticas locales de la ciudad/oficina y fallback regional)
- * 5. Google Gemini (Síntesis ejecutiva y recomendaciones para asesores de esa oficina)
- * Incluye caché en memoria de 6 horas por oficina.
+ * 5. Google Gemini (Redacción coloquial + recomendaciones por vocación: Pecuario / Agrícola / PYME)
  */
 
 import {
   OFICINAS_BOLETIN_CATALOG,
+  type EstablecimientoDetalle,
   type OficinaBoletinItem,
+  type VocacionEconomica,
 } from '../../../lib/oficinas-boletin-catalog';
 
 export interface NoticiaClimaticaItem {
@@ -20,6 +22,18 @@ export interface NoticiaClimaticaItem {
   fecha: string;
   enlace: string;
   alcance: 'Local' | 'Regional';
+}
+
+export interface EstablecimientoClimaItem {
+  nombre: string;
+  tipo: 'Oficina' | 'EOB';
+  vocacion: VocacionEconomica[];
+  actividadTipica: string;
+  altitudMsnm: number;
+  tmin7d: number;
+  tmax7d: number;
+  ppt7dMm: number;
+  alertaPrincipal: string;
 }
 
 export interface BoletinOficinaPayload {
@@ -47,6 +61,7 @@ export interface BoletinOficinaPayload {
       lluviaMm: number;
     }>;
   };
+  establecimientosClima: EstablecimientoClimaItem[];
   territorio: {
     sigridConsultado: boolean;
     sigridPuntosCriticos: Array<{
@@ -68,7 +83,11 @@ export interface BoletinOficinaPayload {
     titular: string;
     resumenEjecutivo: string;
     recomendacionesAsesores: string[];
-    recomendacionesClientes: string[];
+    recomendacionesPorVocacion: {
+      pecuario?: string[];
+      agricola?: string[];
+      pyme?: string[];
+    };
   };
 }
 
@@ -141,6 +160,68 @@ async function fetchOpenMeteoForOffice(lat: number, lng: number) {
     diasHelada14d,
     anomalia30dPct,
     pronosticoDias,
+  };
+}
+
+async function fetchQuickMeteoForEstablecimiento(
+  est: EstablecimientoDetalle,
+  oficinaClimaBase: { altitudMsnm: number; tmin7d: number; tmax7d: number; ppt7dMm: number }
+): Promise<EstablecimientoClimaItem> {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${est.lat}&longitude=${est.lng}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&forecast_days=7&timezone=America%2FLima`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(4500) });
+    if (res.ok) {
+      const data: any = await res.json();
+      const alt = Math.round(Number(data.elevation ?? oficinaClimaBase.altitudMsnm));
+      const tmins: number[] = data.daily?.temperature_2m_min ?? [];
+      const tmaxs: number[] = data.daily?.temperature_2m_max ?? [];
+      const ppts: number[] = data.daily?.precipitation_sum ?? [];
+      const tmin7d = tmins.length ? Number(Math.min(...tmins).toFixed(1)) : oficinaClimaBase.tmin7d;
+      const tmax7d = tmaxs.length ? Number(Math.max(...tmaxs).toFixed(1)) : oficinaClimaBase.tmax7d;
+      const ppt7dMm = Number(ppts.reduce((a, b) => a + (Number(b) || 0), 0).toFixed(1));
+
+      const alertaPrincipal =
+        tmin7d <= -1
+          ? `Frío fuerte / helada (${tmin7d} °C)`
+          : ppt7dMm >= 45
+          ? `Lluvias fuertes (${ppt7dMm} mm)`
+          : tmin7d <= 3
+          ? `Noches frías (${tmin7d} °C)`
+          : ppt7dMm >= 18
+          ? `Lluvias moderadas (${ppt7dMm} mm)`
+          : 'Clima tranquilo esta semana';
+
+      return {
+        nombre: est.nombre,
+        tipo: est.tipo,
+        vocacion: est.vocacion,
+        actividadTipica: est.actividadTipica,
+        altitudMsnm: alt,
+        tmin7d,
+        tmax7d,
+        ppt7dMm,
+        alertaPrincipal,
+      };
+    }
+  } catch {
+    // fallback a los datos de la oficina madre
+  }
+
+  return {
+    nombre: est.nombre,
+    tipo: est.tipo,
+    vocacion: est.vocacion,
+    actividadTipica: est.actividadTipica,
+    altitudMsnm: oficinaClimaBase.altitudMsnm,
+    tmin7d: oficinaClimaBase.tmin7d,
+    tmax7d: oficinaClimaBase.tmax7d,
+    ppt7dMm: oficinaClimaBase.ppt7dMm,
+    alertaPrincipal:
+      oficinaClimaBase.tmin7d <= 0
+        ? `Noches de helada (${oficinaClimaBase.tmin7d} °C)`
+        : oficinaClimaBase.ppt7dMm >= 35
+        ? `Lluvias frecuentes (${oficinaClimaBase.ppt7dMm} mm)`
+        : 'Clima estable',
   };
 }
 
@@ -338,27 +419,58 @@ async function fetchLocalAndRegionalNews(oficina: OficinaBoletinItem): Promise<N
 async function generateEditorialWithGemini(params: {
   oficina: OficinaBoletinItem;
   clima: BoletinOficinaPayload['clima'];
+  establecimientosClima: EstablecimientoClimaItem[];
   territorio: BoletinOficinaPayload['territorio'];
   noticias: NoticiaClimaticaItem[];
 }): Promise<BoletinOficinaPayload['editorial']> {
-  const { oficina, clima, territorio, noticias } = params;
+  const { oficina, clima, establecimientosClima, territorio, noticias } = params;
+  const tienePecuario = oficina.vocaciones.includes('Pecuario');
+  const tieneAgricola = oficina.vocaciones.includes('Agrícola');
+  const tienePyme = oficina.vocaciones.includes('PYME');
+
   const fallback: BoletinOficinaPayload['editorial'] = {
     generadoConIa: false,
-    titular: `Boletín Climático Semanal — ${oficina.oficina} (${oficina.region})`,
-    resumenEjecutivo: `Para la jurisdicción de ${oficina.oficina} (${oficina.departamento}, ${clima.altitudMsnm} m s. n. m., Nivel de Riesgo ${oficina.nivelRiesgo}), el pronóstico de los próximos 7 días estima una temperatura mínima de ${clima.tmin7d} °C y lluvia acumulada de ${clima.ppt7dMm} mm (${clima.ppt14dMm} mm a 14 días). Se recomienda priorizar acciones preventivas en los establecimientos ${oficina.establecimientos.join(', ')}.`,
-    recomendacionesAsesores: [
+    titular: `¿Cómo viene el clima esta semana para ${oficina.nombreCorto} y sus anexos?`,
+    resumenEjecutivo: `En la zona de ${oficina.oficina} (${oficina.departamento}), estos próximos 7 días tendremos noches de hasta ${clima.tmin7d} °C y lluvias acumuladas de ${clima.ppt7dMm} mm (${clima.ppt14dMm} mm en dos semanas). ${
       clima.nivelHeladas !== 'Sin alerta'
-        ? `Heladas (${clima.tmin7d} °C): verificar cobertizos, reserva de forraje y coberturas térmicas en visitas de campo.`
-        : `Temperatura estable (${clima.tmin7d} °C a ${clima.tmax7d} °C): mantener monitoreo regular de cultivos.`,
-      clima.nivelLluvias !== 'Sin alerta' || territorio.cercaRioQuebrada
-        ? `Lluvias y quebradas (${clima.ppt14dMm} mm en 14d): confirmar que mercadería, insumos y granos estén sobre parihuelas (> 40 cm) y lejos de cauces.`
-        : `Condiciones pluviales moderadas (${clima.ppt7dMm} mm en 7d): revisar limpieza de drenajes y accesos rurales.`,
-      `Seguimiento en cartera: compartir este boletín con clientes agropecuarios y PYME de ${oficina.nombreCorto} y sus EOBs asociados.`,
+        ? 'Habrá frío fuerte en las madrugadas, así que toca cuidar a las crías y los cultivos.'
+        : clima.nivelLluvias !== 'Sin alerta'
+        ? 'Se esperan lluvias seguidas; hay que cuidar que el agua no malogre la mercadería ni cierre los caminos.'
+        : 'El clima estará relativamente parejo, ideal para avanzar con las visitas y prevenir cualquier cambio brusco.'
+    }`,
+    recomendacionesAsesores: [
+      `Al visitar clientes en ${establecimientosClima.map((e) => e.nombre.replace('OFICINA - ', '').replace('EOB ', '')).join(', ')}, recuerda revisar cómo están protegiendo sus animales, chacras o tiendas según el pronóstico de esta semana.`,
+      territorio.cercaRioQuebrada || territorio.sigridPuntosCriticos.length > 0
+        ? `Atención con las quebradas y ríos cercanos: conversa con el cliente sobre una ruta alterna para llegar a pagar su cuota o usar Yape/Agente si llueve fuerte.`
+        : `Aprovecha las visitas de esta semana para recordar a los clientes que guarden algo de reserva y tengan sus techos y acequias limpios.`,
+      `Comparte este resumen con tu equipo y envíalo en PDF por WhatsApp a tus clientes de confianza.`,
     ],
-    recomendacionesClientes: [
-      'Proteger mercadería, semillas e insumos agrícolas en lugares secos, techados y elevados del piso.',
-      'Mantener limpios los canales de drenaje y acordar canales de pago digitales (Yape/Agente) ante posibles interrupciones viales.',
-    ],
+    recomendacionesPorVocacion: {
+      ...(tienePecuario
+        ? {
+            pecuario: [
+              `Abrigo para el ganado: revisar que los cobertizos o corrales estén techados y sin goteras, protegiendo primero a las crías, madres preñadas y alpacas/vacunos.`,
+              `Reserva de comida y agua: juntar heno, avena o paja seca en lugar cubierto y evitar que los animales tomen agua helada muy temprano.`,
+            ],
+          }
+        : {}),
+      ...(tieneAgricola
+        ? {
+            agricola: [
+              `Cuidado de chacras: limpiar las acequias y surcos de desagüe para que no se empoce el agua de lluvia; si hay riesgo de helada, aplicar riego ligero antes de la madrugada o usar coberturas.`,
+              `Cosecha e insumos: guardar semillas, abonos y la cosecha recogida bajo techo y sobre madera para que no se humedezcan.`,
+            ],
+          }
+        : {}),
+      ...(tienePyme
+        ? {
+            pyme: [
+              `Protege tu tienda o taller: pon los sacos, abarrotes, cajas y equipos sobre tarimas o parihuelas levantadas del suelo (más de 40 cm) por si entra agua.`,
+              `Seguridad en el local: revisa calaminas, canaletas y cables eléctricos para evitar filtraciones o cortocircuitos cuando llueva fuerte.`,
+            ],
+          }
+        : {}),
+    },
   };
 
   const apiKey = (process.env['GEMINI_API_KEY'] || '').trim();
@@ -367,30 +479,34 @@ async function generateEditorialWithGemini(params: {
   const model = (process.env['GEMINI_MODEL'] || 'gemini-2.5-flash').trim();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
-  const prompt = `Eres el editor climático de Caja Los Andes (Perú). Redacta el boletín personalizado para los asesores de negocio de la ${oficina.oficina} (${oficina.region}, Dpto. ${oficina.departamento}).
-DATOS REALES DE ESTA OFICINA:
-- Establecimientos que cubre: ${oficina.establecimientos.join(', ')}
-- Nivel de Riesgo institucional: ${oficina.nivelRiesgo}
-- Altitud: ${clima.altitudMsnm} m s. n. m.
-- Pronóstico 7 días (Open-Meteo): Tmin ${clima.tmin7d} °C, Tmax ${clima.tmax7d} °C, Lluvia 7d ${clima.ppt7dMm} mm | Lluvia 14d: ${clima.ppt14dMm} mm | Noches ≤ 0°C: ${clima.diasHelada14d} | Anomalía 30d: ${clima.anomalia30dPct}%
-- Puntos críticos CENEPRED/SIGRID ANA (15 km): ${
-    territorio.sigridPuntosCriticos.length > 0
-      ? territorio.sigridPuntosCriticos.map((p) => `${p.fuenteHidrica} ${p.nombre} (${p.peligro} - ${p.nivelPeligro})`).join('; ')
-      : 'Ninguno registrado en 15 km'
-  }
-- Hidrografía OSM: ${
-    territorio.distanciaRioMetros !== null
-      ? `Cauce a ${territorio.distanciaRioMetros} m (${territorio.nombreRioMasCercano || 'río/quebrada'})`
-      : 'Sin cauce principal inmediato'
-  }
-- Noticias recientes encontradas: ${noticias.map((n) => n.titulo).join(' | ') || 'Sin alertas de prensa locales hoy'}
+  const prompt = `Eres un asesor cercano y práctico de Caja Los Andes (Perú) redactando un boletín semanal para los asesores y clientes de la ${oficina.oficina} (${oficina.region}, Dpto. ${oficina.departamento}).
+REGLA DE TONO: Escribe en lenguaje 100% COLOQUIAL, CERCANO, CLARO Y FÁCIL DE ENTENDER (como habla la gente en campo y en tienda). PROHIBIDO usar palabras técnicas difíciles como "anomalía pluviométrica", "flujo de detritos", "evapotranspiración", "precipitación acumulada", "estrés hídrico" o códigos internos. Usa expresiones claras como "lluvias fuertes", "bajada de agua y barro por quebradas", "noches de helada", "cuidar las crías", "subir los sacos sobre parihuelas".
 
-Devuelve ÚNICAMENTE un JSON válido:
+DATOS REALES DE ESTA OFICINA Y SUS ESTABLECIMIENTOS:
+- Vocaciones económicas de la zona: ${oficina.vocaciones.join(', ')}
+- Establecimientos (Oficina + EOBs): ${establecimientosClima
+    .map((e) => `${e.nombre} (${e.altitudMsnm} m, mín ${e.tmin7d}°C, lluvia 7d ${e.ppt7dMm}mm, actividad: ${e.actividadTipica})`)
+    .join(' | ')}
+- Pronóstico general 7/14 días: Tmin ${clima.tmin7d} °C, Tmax ${clima.tmax7d} °C, Lluvia 7d ${clima.ppt7dMm} mm, Lluvia 14d ${clima.ppt14dMm} mm, Noches ≤ 0°C: ${clima.diasHelada14d}.
+- Quebradas/puntos críticos: ${
+    territorio.sigridPuntosCriticos.length > 0
+      ? territorio.sigridPuntosCriticos.map((p) => `${p.fuenteHidrica} ${p.nombre} (${p.peligro})`).join('; ')
+      : territorio.distanciaRioMetros !== null
+      ? `Río o quebrada a ${territorio.distanciaRioMetros} m`
+      : 'Sin quebrada cercana inmediata'
+  }
+- Noticias recientes: ${noticias.map((n) => n.titulo).join(' | ') || 'Sin noticias locales hoy'}
+
+Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta (incluye solo las claves de vocación que aplican a esta oficina: ${oficina.vocaciones.map((v) => v.toLowerCase()).join(', ')}):
 {
-  "titular": "Titular corto y accionable de 1 línea para la oficina",
-  "resumenEjecutivo": "Párrafo ejecutivo de 3 líneas con los datos exactos del clima y territorio de esta oficina.",
-  "recomendacionesAsesores": ["Recomendación 1 para el asesor en campo", "Recomendación 2", "Recomendación 3"],
-  "recomendacionesClientes": ["Consejo práctico 1 para entregar al cliente", "Consejo práctico 2"]
+  "titular": "Titular corto, cercano y directo de 1 línea sobre el clima de esta semana en ${oficina.nombreCorto}",
+  "resumenEjecutivo": "Párrafo claro y coloquial de 3 líneas explicando cómo viene el clima esta semana para la gente de ${oficina.nombreCorto} y sus EOBs.",
+  "recomendacionesAsesores": ["Consejo práctico 1 para los asesores en sus visitas", "Consejo práctico 2", "Consejo práctico 3"],
+  "recomendacionesPorVocacion": {
+    ${tienePecuario ? `"pecuario": ["Consejo coloquial 1 para ganaderos/alpaqueros de esta zona", "Consejo coloquial 2"],` : ''}
+    ${tieneAgricola ? `"agricola": ["Consejo coloquial 1 para agricultores de esta zona", "Consejo coloquial 2"],` : ''}
+    ${tienePyme ? `"pyme": ["Consejo coloquial 1 para bodegas/comercios/talleres de esta zona", "Consejo coloquial 2"]` : ''}
+  }
 }`;
 
   try {
@@ -399,7 +515,7 @@ Devuelve ÚNICAMENTE un JSON válido:
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.25, responseMimeType: 'application/json' },
+        generationConfig: { temperature: 0.3, responseMimeType: 'application/json' },
       }),
       signal: AbortSignal.timeout(9500),
     });
@@ -411,15 +527,36 @@ Devuelve ÚNICAMENTE un JSON válido:
     if (
       typeof parsed.titular === 'string' &&
       typeof parsed.resumenEjecutivo === 'string' &&
-      Array.isArray(parsed.recomendacionesAsesores) &&
-      Array.isArray(parsed.recomendacionesClientes)
+      Array.isArray(parsed.recomendacionesAsesores)
     ) {
       return {
         generadoConIa: true,
         titular: parsed.titular,
         resumenEjecutivo: parsed.resumenEjecutivo,
         recomendacionesAsesores: parsed.recomendacionesAsesores.slice(0, 3),
-        recomendacionesClientes: parsed.recomendacionesClientes.slice(0, 3),
+        recomendacionesPorVocacion: {
+          ...(tienePecuario
+            ? {
+                pecuario: Array.isArray(parsed.recomendacionesPorVocacion?.pecuario)
+                  ? parsed.recomendacionesPorVocacion.pecuario.slice(0, 3)
+                  : fallback.recomendacionesPorVocacion.pecuario,
+              }
+            : {}),
+          ...(tieneAgricola
+            ? {
+                agricola: Array.isArray(parsed.recomendacionesPorVocacion?.agricola)
+                  ? parsed.recomendacionesPorVocacion.agricola.slice(0, 3)
+                  : fallback.recomendacionesPorVocacion.agricola,
+              }
+            : {}),
+          ...(tienePyme
+            ? {
+                pyme: Array.isArray(parsed.recomendacionesPorVocacion?.pyme)
+                  ? parsed.recomendacionesPorVocacion.pyme.slice(0, 3)
+                  : fallback.recomendacionesPorVocacion.pyme,
+              }
+            : {}),
+        },
       };
     }
   } catch {
@@ -451,6 +588,36 @@ export async function handleGetBoletinOficina(url: URL): Promise<Response> {
       fetchOsmForOffice(oficina.lat, oficina.lng),
       fetchLocalAndRegionalNews(oficina),
     ]);
+
+    // Consultar el pronóstico individual de los EOBs en paralelo (la oficina madre reutiliza `meteo`)
+    const establecimientosClima: EstablecimientoClimaItem[] = await Promise.all(
+      oficina.establecimientosDetalle.map(async (est) => {
+        if (est.tipo === 'Oficina') {
+          const alertaPrincipal =
+            meteo.tmin7d <= -1
+              ? `Frío fuerte / helada (${meteo.tmin7d} °C)`
+              : meteo.ppt7dMm >= 45
+              ? `Lluvias fuertes (${meteo.ppt7dMm} mm)`
+              : meteo.tmin7d <= 3
+              ? `Noches frías (${meteo.tmin7d} °C)`
+              : meteo.ppt7dMm >= 18
+              ? `Lluvias moderadas (${meteo.ppt7dMm} mm)`
+              : 'Clima tranquilo esta semana';
+          return {
+            nombre: est.nombre,
+            tipo: est.tipo,
+            vocacion: est.vocacion,
+            actividadTipica: est.actividadTipica,
+            altitudMsnm: meteo.altitudMsnm,
+            tmin7d: meteo.tmin7d,
+            tmax7d: meteo.tmax7d,
+            ppt7dMm: meteo.ppt7dMm,
+            alertaPrincipal,
+          };
+        }
+        return fetchQuickMeteoForEstablecimiento(est, meteo);
+      })
+    );
 
     const nivelHeladas: BoletinOficinaPayload['clima']['nivelHeladas'] =
       meteo.tmin14d <= -2 || meteo.diasHelada14d >= 4
@@ -488,6 +655,7 @@ export async function handleGetBoletinOficina(url: URL): Promise<Response> {
     const editorial = await generateEditorialWithGemini({
       oficina,
       clima,
+      establecimientosClima,
       territorio,
       noticias,
     });
@@ -504,6 +672,7 @@ export async function handleGetBoletinOficina(url: URL): Promise<Response> {
       desdeCache: false,
       oficina,
       clima,
+      establecimientosClima,
       territorio,
       noticias,
       editorial,
