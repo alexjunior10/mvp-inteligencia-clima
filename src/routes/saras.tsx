@@ -1954,7 +1954,7 @@ function CopilotoClimaticoPage() {
                       Condiciones Observadas en el {esAgro ? "Campo o Parcela" : "Local o Negocio"} (5 Puntos)
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-600">
-                      Selecciona una opción en cada fila según lo observado durante la visita. Debajo de cada punto tienes la guía de observación y verás al instante la recomendación si requiere mejora.
+                      Selecciona una opción en cada fila según lo observado durante la visita. Debajo de cada punto tienes la guía de observación.
                     </p>
                   </div>
                 </div>
@@ -2162,27 +2162,6 @@ function CopilotoClimaticoPage() {
                                 </button>
                               );
                             })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Sugerencia visual inmediata al marcar "Por mejorar" o "Atención urgente" */}
-                      {fila.pautaActiva && (
-                        <div
-                          className={`mt-3 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
-                            sel === "Mejora prioritaria"
-                              ? "border-orange-300 bg-orange-100/70 text-orange-950"
-                              : "border-amber-300 bg-amber-100/70 text-amber-950"
-                          }`}
-                        >
-                          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#003A5D]" />
-                          <div>
-                            <strong className="font-bold">
-                              {sel === "Mejora prioritaria"
-                                ? "Acción prioritaria que se incluirá en la recomendación: "
-                                : "Sugerencia de mejora que se incluirá para el cliente: "}
-                            </strong>
-                            <span>{fila.pautaActiva}</span>
                           </div>
                         </div>
                       )}
