@@ -396,7 +396,7 @@ DATOS TERRITORIALES, HIDROGRÁFICOS Y METEOROLÓGICOS DETECTADOS AUTOMÁTICAMENT
 - Detección vial automática (OpenStreetMap Overpass): ${viaDetalle}
 - Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d (ERA5) = ${params.telemetria.anomaliaEra5_30dPct}%
 - Alertas territoriales automáticas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Acceso a rutas=${params.clima.accesoRutas} (${params.clima.distanciaRedVialMetros} m a vía), Alerta El Niño=${params.clima.alertaFenActiva ? 'Activa' : 'Sin alerta'}.
-- Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.`;
+- Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.
 
 DATOS DEL CLIENTE ANONIMIZADO Y DEL CHECKLIST:
 - Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel} | Destino: ${params.req.destino}
