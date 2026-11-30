@@ -1340,7 +1340,7 @@ function CopilotoClimaticoPage() {
     setTimeout(() => setCopiedSummary(false), 2500);
   };
 
-  // Semáforos con paleta pastel editorial (Minimalist UI: Pale Green, Pale Yellow, Pale Red)
+  // Semáforos con alto contraste y colores semánticos vivos
   const renderTrafficBox = (
     label: string,
     value: string,
@@ -1355,12 +1355,12 @@ function CopilotoClimaticoPage() {
       return (
         <div className="flex flex-col items-center opacity-45">
           {options.isFen && (
-            <span className="mb-1 rounded bg-[#F7F6F3] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#787774] border border-[#EAEAEA]">
+            <span className="mb-1 rounded bg-slate-200 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
               El Niño
             </span>
           )}
-          <span className="mb-1.5 text-[11px] font-semibold text-[#787774]">{label}</span>
-          <div className="flex h-12 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-[#EAEAEA] bg-[#FBFBFA] px-2 text-center text-[10px] font-medium text-[#787774]">
+          <span className="mb-1.5 text-[11px] font-semibold text-slate-500">{label}</span>
+          <div className="flex h-12 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-100 px-2 text-center text-[10px] font-medium text-slate-500">
             No aplica
             <span className="text-[9px] font-normal">a comercio/servicios</span>
           </div>
@@ -1368,29 +1368,29 @@ function CopilotoClimaticoPage() {
       );
     }
 
-    let boxStyle = "bg-[#EDF3EC] text-[#346538] border-[#346538]/20";
+    let boxStyle = "bg-emerald-600 text-white border-emerald-700 shadow-xs";
     if (value === "Crítica" || value === "Crítico") {
-      boxStyle = "bg-[#FDEBEC] text-[#9F2F2D] border-[#9F2F2D]/25";
+      boxStyle = "bg-[#E0531A] text-white border-[#B94010] shadow-xs";
     } else if (value === "Alta" || value === "Activa") {
-      boxStyle = "bg-[#FBF3DB] text-[#956400] border-[#956400]/25";
+      boxStyle = "bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs";
     }
 
     return (
       <div className="flex flex-col items-center">
         {options?.isFen && (
-          <span className="mb-1 rounded bg-[#E1F3FE] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#1F6C9F]">
+          <span className="mb-1 rounded bg-purple-700 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
             El Niño
           </span>
         )}
-        <span className="mb-1.5 text-[11px] font-semibold text-[#2F3437]">{label}</span>
+        <span className="mb-1.5 text-[11px] font-bold text-slate-800">{label}</span>
         <button
           type="button"
           onClick={options?.onClickCycle}
-          className={`flex h-12 w-28 flex-col items-center justify-center rounded-lg border px-2 text-center text-xs font-bold transition active:scale-[0.98] ${boxStyle}`}
+          className={`flex h-12 w-28 flex-col items-center justify-center rounded-lg border px-2 text-center text-xs font-bold transition hover:scale-[1.02] active:scale-[0.98] ${boxStyle}`}
         >
           <span>{value}</span>
           {options?.subLabel && (
-            <span className="mt-0.5 text-[10px] font-normal opacity-85">{options.subLabel}</span>
+            <span className="mt-0.5 text-[10px] font-medium opacity-90">{options.subLabel}</span>
           )}
         </button>
       </div>
@@ -1417,24 +1417,24 @@ function CopilotoClimaticoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] pb-20 text-[#111111]">
-      {/* CABECERA MINIMALISTA EDITORIAL */}
-      <header className="sticky top-0 z-20 border-b border-[#EAEAEA] bg-white/95 px-6 py-4 backdrop-blur">
+    <div className="min-h-screen bg-[#E9EEF4] pb-20 text-slate-900">
+      {/* CABECERA CON ACENTO CORPORATIVO */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-6 py-4 shadow-xs backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] text-[#111111]">
-              <Sparkles className="h-4 w-4" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#003A5D] text-white shadow-xs">
+              <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2.5">
-                <h1 className="text-lg font-semibold tracking-tight text-[#111111]">
+                <h1 className="text-lg font-bold tracking-tight text-slate-900">
                   Copiloto Climático
                 </h1>
-                <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#346538]">
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800 ring-1 ring-emerald-200">
                   Evaluación por Coordenada
                 </span>
               </div>
-              <p className="text-xs text-[#787774]">
+              <p className="text-xs text-slate-500">
                 Ingresa la ubicación y los datos del crédito para obtener las alertas climáticas y recomendaciones de mitigación.
               </p>
             </div>
@@ -1445,19 +1445,19 @@ function CopilotoClimaticoPage() {
               <button
                 type="button"
                 onClick={handleCopyResultado}
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#EAEAEA] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3437] transition hover:bg-[#F7F6F3]"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 {copiedSummary ? (
-                  <Check className="h-3.5 w-3.5 text-[#346538]" />
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5 text-[#003A5D]" />
                 )}
                 <span>{copiedSummary ? "Copiado" : "Copiar resumen"}</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#333333]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#003A5D] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#002842]"
               >
                 <Printer className="h-3.5 w-3.5" />
                 <span>Exportar PDF</span>
@@ -1469,33 +1469,38 @@ function CopilotoClimaticoPage() {
 
       <main className="mx-auto max-w-6xl space-y-6 px-6 pt-6">
         {/* =================================================================== */}
-        {/* SECCIÓN 1: UBICACIÓN Y DATOS DE LA SOLICITUD (ESTILO MINIMALISTA)   */}
+        {/* SECCIÓN 1: UBICACIÓN Y DATOS DE LA SOLICITUD (CON CONTRASTE Y COLOR) */}
         {/* =================================================================== */}
-        <section className="rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7">
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
-            <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
-                Paso 1
+        <section className="overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-[#003A5D] bg-white p-6 shadow-sm md:p-7">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#003A5D] text-xs font-bold text-white">
+                1
               </span>
-              <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
-                Ubicación del Cliente y Datos de la Operación
-              </h2>
-              <p className="mt-0.5 text-xs text-[#787774]">
-                Selecciona el departamento, verifica la coordenada del negocio o parcela e ingresa el monto solicitado.
-              </p>
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#003A5D]">
+                  Paso 1
+                </span>
+                <h2 className="text-base font-bold text-slate-900">
+                  Ubicación del Cliente y Datos de la Operación
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Selecciona el departamento, verifica la coordenada del negocio o parcela e ingresa el monto solicitado.
+                </p>
+              </div>
             </div>
 
-            <span className="rounded-full bg-[#F7F6F3] px-3 py-1 text-[11px] font-medium text-[#787774] border border-[#EAEAEA]">
+            <span className="rounded-full bg-sky-50 px-3 py-1 text-[11px] font-semibold text-[#003A5D] ring-1 ring-sky-200">
               Zonas habilitadas: Puno, Ayacucho, Huancavelica, Junín, Huánuco y Cajamarca
             </span>
           </div>
 
-          {/* BLOQUE A: UBICACIÓN GEOGRÁFICA (BENTO FLAT CARD) */}
-          <div className="mb-6 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-4">
+          {/* BLOQUE A: UBICACIÓN GEOGRÁFICA (CONTRASTE AZUL SUAVE) */}
+          <div className="mb-6 rounded-xl border border-sky-200/80 bg-[#F0F6FC] p-4">
             <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
               {/* 1. Departamento */}
               <div className="md:col-span-3">
-                <label className="block text-xs font-medium text-[#2F3437]">
+                <label className="block text-xs font-bold text-[#003A5D]">
                   Departamento
                 </label>
                 <select
@@ -1503,7 +1508,7 @@ function CopilotoClimaticoPage() {
                   onChange={(e) =>
                     handleSelectDepartamentoMacro(e.target.value as DepartamentoPlataforma)
                   }
-                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 >
                   {DEPARTAMENTOS_MACRO.map((d) => (
                     <option key={d.departamento} value={d.departamento}>
@@ -1515,7 +1520,7 @@ function CopilotoClimaticoPage() {
 
               {/* 2. Latitud */}
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#2F3437]">
+                <label className="block text-xs font-bold text-slate-700">
                   Latitud
                 </label>
                 <input
@@ -1540,13 +1545,13 @@ function CopilotoClimaticoPage() {
                     marcarCambioInput();
                   }}
                   placeholder="-13.5568"
-                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 />
               </div>
 
               {/* 3. Longitud */}
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-[#2F3437]">
+                <label className="block text-xs font-bold text-slate-700">
                   Longitud
                 </label>
                 <input
@@ -1557,29 +1562,29 @@ function CopilotoClimaticoPage() {
                     marcarCambioInput();
                   }}
                   placeholder="-74.1955"
-                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 />
               </div>
 
               {/* 4. Verificación en vivo del lugar */}
               <div className="md:col-span-5">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#787774]">
+                  <span className="text-xs font-bold text-[#003A5D]">
                     Ubicación detectada
                   </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={handleSmartPasteCoordinate}
-                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
                     >
-                      <ClipboardPaste className="h-3 w-3" />
+                      <ClipboardPaste className="h-3 w-3 text-[#003A5D]" />
                       <span>Pegar Maps</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowMapPickerModal(true)}
-                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#003A5D]/30 bg-[#003A5D] px-2.5 py-1 text-[11px] font-semibold text-white shadow-2xs hover:bg-[#002842]"
                     >
                       <MapIcon className="h-3 w-3" />
                       <span>Ver mapa</span>
@@ -1587,38 +1592,46 @@ function CopilotoClimaticoPage() {
                     <button
                       type="button"
                       onClick={handleUseDeviceGps}
-                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs hover:bg-slate-50"
                     >
-                      <LocateFixed className="h-3 w-3" />
+                      <LocateFixed className="h-3 w-3 text-emerald-700" />
                       <span>Mi GPS</span>
                     </button>
                   </div>
                 </div>
 
                 <div
-                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                  className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold shadow-2xs ${
                     livePreviewPlace.status === "ok"
-                      ? "border-[#346538]/20 bg-[#EDF3EC] text-[#346538]"
+                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
                       : livePreviewPlace.status === "mismatch_dep"
-                      ? "border-[#956400]/25 bg-[#FBF3DB] text-[#956400]"
+                      ? "border-amber-400 bg-amber-50 text-amber-950"
                       : livePreviewPlace.status === "out_of_bounds"
-                      ? "border-[#9F2F2D]/25 bg-[#FDEBEC] text-[#9F2F2D]"
-                      : "border-[#EAEAEA] bg-white text-[#787774]"
+                      ? "border-red-300 bg-red-50 text-red-900"
+                      : "border-slate-300 bg-white text-slate-700"
                   }`}
                 >
-                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <MapPin
+                    className={`h-3.5 w-3.5 shrink-0 ${
+                      livePreviewPlace.status === "ok"
+                        ? "text-emerald-600"
+                        : livePreviewPlace.status === "mismatch_dep"
+                        ? "text-amber-600"
+                        : "text-red-600"
+                    }`}
+                  />
                   <span className="truncate">{livePreviewPlace.label}</span>
                 </div>
               </div>
             </div>
 
             {autoFixBanner && (
-              <div className="mt-2.5 flex items-center justify-between rounded-md bg-[#E1F3FE] px-3 py-1.5 text-xs font-medium text-[#1F6C9F]">
+              <div className="mt-2.5 flex items-center justify-between rounded-lg bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-900">
                 <span>{autoFixBanner}</span>
                 <button
                   type="button"
                   onClick={() => setAutoFixBanner(null)}
-                  className="text-[#1F6C9F] hover:opacity-75"
+                  className="text-sky-700 hover:opacity-75"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1627,20 +1640,20 @@ function CopilotoClimaticoPage() {
           </div>
 
           {/* BLOQUE B: ACTIVIDAD Y CONDICIONES DEL CRÉDITO (SIN CÓDIGOS TÉCNICOS) */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+          <div className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 md:grid-cols-12">
             {/* Tipo de Actividad (Agropecuario vs PYME) */}
             <div className="md:col-span-3">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Sector de la actividad
               </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-md border border-[#EAEAEA] bg-[#F7F6F3] p-1">
+              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-lg border border-slate-300 bg-white p-1 shadow-2xs">
                 <button
                   type="button"
                   onClick={() => handleCambiarRuta("AGROPECUARIO")}
-                  className={`flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition ${
+                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-bold transition ${
                     esAgro
-                      ? "bg-[#111111] text-white"
-                      : "text-[#787774] hover:text-[#111111]"
+                      ? "bg-emerald-700 text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
                   <Sprout className="h-3.5 w-3.5" />
@@ -1649,10 +1662,10 @@ function CopilotoClimaticoPage() {
                 <button
                   type="button"
                   onClick={() => handleCambiarRuta("PYME")}
-                  className={`flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition ${
+                  className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-bold transition ${
                     !esAgro
-                      ? "bg-[#111111] text-white"
-                      : "text-[#787774] hover:text-[#111111]"
+                      ? "bg-[#003A5D] text-white shadow-2xs"
+                      : "text-slate-600 hover:bg-slate-100"
                   }`}
                 >
                   <Building2 className="h-3.5 w-3.5" />
@@ -1663,7 +1676,7 @@ function CopilotoClimaticoPage() {
 
             {/* Giro o Actividad Principal (sin códigos CIIU) */}
             <div className="md:col-span-5">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Actividad principal o cultivo
               </label>
               <select
@@ -1672,7 +1685,7 @@ function CopilotoClimaticoPage() {
                   setGiroCode(e.target.value);
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               >
                 {GIROS_CATALOG.filter((g) => g.ruta === rutaSeleccionada).map((g) => (
                   <option key={g.code} value={g.code}>
@@ -1684,7 +1697,7 @@ function CopilotoClimaticoPage() {
 
             {/* Destino del Crédito */}
             <div className="md:col-span-4">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Destino del crédito
               </label>
               <select
@@ -1693,7 +1706,7 @@ function CopilotoClimaticoPage() {
                   setDestino(e.target.value as DestinoCredito);
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               >
                 <option value="Capital de trabajo">Capital de trabajo</option>
                 <option value="Activo fijo">Activo fijo</option>
@@ -1704,11 +1717,11 @@ function CopilotoClimaticoPage() {
 
             {/* Fila 2: Monto, Plazo, Tenencia, Antigüedad, Dependencia y Tamaño */}
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-[#003A5D]">
                 Monto solicitado
               </label>
               <div className="relative mt-1.5">
-                <span className="pointer-events-none absolute top-2 left-3 text-xs font-semibold text-[#787774]">
+                <span className="pointer-events-none absolute top-2 left-3 text-xs font-bold text-[#003A5D]">
                   S/
                 </span>
                 <input
@@ -1717,13 +1730,13 @@ function CopilotoClimaticoPage() {
                   value={montoSoles > 0 ? montoSoles.toLocaleString("es-PE") : ""}
                   onChange={(e) => handleMontoChange(e.target.value)}
                   placeholder="Ej. 12,000"
-                  className="w-full rounded-md border border-[#EAEAEA] bg-white py-2 pr-3 pl-8 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="w-full rounded-lg border-2 border-[#003A5D]/35 bg-white py-2 pr-3 pl-8 font-mono text-xs font-extrabold text-[#003A5D] shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Plazo (meses)
               </label>
               <input
@@ -1734,12 +1747,12 @@ function CopilotoClimaticoPage() {
                   setPlazoMeses(Math.max(1, Number(e.target.value) || 1));
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Local o parcela
               </label>
               <select
@@ -1750,7 +1763,7 @@ function CopilotoClimaticoPage() {
                   );
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               >
                 <option value="Propio">Propio</option>
                 <option value="Alquilado">Alquilado</option>
@@ -1759,7 +1772,7 @@ function CopilotoClimaticoPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Experiencia (años)
               </label>
               <input
@@ -1770,12 +1783,12 @@ function CopilotoClimaticoPage() {
                   setAntiguedadActividadAnios(Math.max(0, Number(e.target.value) || 0));
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Ingresos del hogar
               </label>
               <select
@@ -1784,7 +1797,7 @@ function CopilotoClimaticoPage() {
                   setDependenciaIngresos(e.target.value as DependenciaIngresos);
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               >
                 <option value="100% de esta actividad (Única fuente)">
                   Solo esta actividad
@@ -1796,7 +1809,7 @@ function CopilotoClimaticoPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-xs font-medium text-[#2F3437]">
+              <label className="block text-xs font-bold text-slate-700">
                 Tamaño del negocio
               </label>
               <select
@@ -1805,7 +1818,7 @@ function CopilotoClimaticoPage() {
                   setEscalaNegocio(e.target.value as EscalaNegocio);
                   marcarCambioInput();
                 }}
-                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-semibold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
               >
                 <option value="Microempresa">Microempresa</option>
                 <option value="Pequeña Empresa">Pequeña empresa</option>
@@ -1814,9 +1827,9 @@ function CopilotoClimaticoPage() {
           </div>
 
           {/* PIE DE LA SECCIÓN 1: FLUJO PROGRESIVO SEGÚN EL MONTO */}
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAEAEA] pt-4">
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
             <div className="flex items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#787774]">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
                 <input
                   type="checkbox"
                   checked={enListaExclusion}
@@ -1824,14 +1837,14 @@ function CopilotoClimaticoPage() {
                     setEnListaExclusion(e.target.checked);
                     marcarCambioInput();
                   }}
-                  className="h-3.5 w-3.5 rounded border-[#EAEAEA] text-[#9F2F2D]"
+                  className="h-4 w-4 rounded border-slate-300 text-red-600"
                 />
                 <span>Actividad dentro de la lista de exclusión</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowModalExclusion(true)}
-                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#EAEAEA] bg-[#F7F6F3] text-[10px] font-semibold text-[#787774] hover:text-[#111111]"
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E63B8] text-[11px] font-bold text-white hover:bg-[#154a8a]"
                 title="Ver actividades no financiables"
               >
                 i
@@ -1841,25 +1854,25 @@ function CopilotoClimaticoPage() {
             {/* ACCIÓN DINÁMICA SEGÚN EL MONTO INGRESADO */}
             <div className="flex items-center gap-3">
               {!validacionMonto.tieneMonto ? (
-                <span className="text-xs font-medium text-[#787774]">
-                  Ingresa el monto solicitado para continuar
+                <span className="rounded-lg bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
+                  Ingresa el monto solicitado para habilitar el siguiente paso
                 </span>
               ) : !validacionMonto.requiereChecklist ? (
                 /* Si el monto es <= S/ 5,000: NO aparece el Checklist y evalúa directo */
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full bg-[#EDF3EC] px-3 py-1 text-[11px] font-medium text-[#346538]">
+                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
                     Monto hasta S/ 5,000 · Evaluación directa sin checklist
                   </span>
                   <button
                     type="button"
                     onClick={handleEjecutarEvaluacion}
                     disabled={isEvaluating}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:opacity-50"
                   >
                     {isEvaluating ? (
                       <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
                     )}
                     <span>
                       {isEvaluating
@@ -1871,7 +1884,7 @@ function CopilotoClimaticoPage() {
               ) : !pasoChecklistAbierto ? (
                 /* Si el monto es > S/ 5,000: Muestra botón con flecha para abrir la Sección 2 (Checklist) */
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="rounded-full bg-[#FBF3DB] px-3 py-1 text-[11px] font-medium text-[#956400]">
+                  <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-900">
                     Monto mayor a S/ 5,000 · Requiere checklist de 5 condiciones
                   </span>
                   <button
@@ -1884,14 +1897,14 @@ function CopilotoClimaticoPage() {
                           ?.scrollIntoView({ behavior: "smooth", block: "start" });
                       }, 60);
                     }}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98]"
                   >
                     <span>Continuar al Checklist</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ArrowRight className="h-3.5 w-3.5 text-amber-300" />
                   </button>
                 </div>
               ) : (
-                <span className="rounded-full bg-[#EDF3EC] px-3 py-1 text-[11px] font-medium text-[#346538]">
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
                   Paso 1 completado · Completa el checklist abajo
                 </span>
               )}
@@ -1900,11 +1913,11 @@ function CopilotoClimaticoPage() {
 
           {/* ALERTA DE BLOQUEO DEL FILTRO GEOGRÁFICO (CUANDO EVALÚA DIRECTO SIN CHECKLIST) */}
           {geoValidationError && !validacionMonto.requiereChecklist && (
-            <div className="mt-4 rounded-lg border border-[#9F2F2D]/30 bg-[#FDEBEC] p-4 text-xs text-[#9F2F2D]">
+            <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-xs text-red-900">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                 <div>
-                  <strong className="font-semibold">Ubicación fuera de cobertura: </strong>
+                  <strong className="font-bold">Ubicación fuera de cobertura: </strong>
                   <span>{geoValidationError.mensaje}</span>
                 </div>
               </div>
@@ -1920,33 +1933,38 @@ function CopilotoClimaticoPage() {
           pasoChecklistAbierto && (
             <section
               id="seccion-checklist-copiloto"
-              className="rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7"
+              className="overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-[#E6B800] bg-white p-6 shadow-sm md:p-7"
             >
-              <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
-                <div>
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
-                    Paso 2
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6B800] text-xs font-extrabold text-slate-900">
+                    2
                   </span>
-                  <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
-                    Checklist de Condiciones del {esAgro ? "Campo / Parcela" : "Local / Negocio"} (5 Variables)
-                  </h2>
-                  <p className="mt-0.5 text-xs text-[#787774]">
-                    Marca lo observado en la visita. Haz clic en el icono <strong>(i)</strong> de cada fila si necesitas ver qué observar.
-                  </p>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
+                      Paso 2
+                    </span>
+                    <h2 className="text-base font-bold text-slate-900">
+                      Checklist de Condiciones del {esAgro ? "Campo / Parcela" : "Local / Negocio"} (5 Variables)
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Marca lo observado en la visita. Haz clic en el icono <strong>(i)</strong> de cada fila si necesitas ver qué observar.
+                    </p>
+                  </div>
                 </div>
 
-                <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
+                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
                   {evaluacionChecklist.totalMejoras === 0
                     ? "Todas las condiciones cumplen"
                     : `${evaluacionChecklist.mejorasOrdinarias} por mejorar · ${evaluacionChecklist.mejorasPrioritarias} prioritaria(s)`}
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-lg border border-slate-200">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#EAEAEA] bg-[#FBFBFA] text-[11px] font-semibold text-[#787774]">
-                      <th className="py-3 pr-3 pl-3">Condición observada</th>
+                    <tr className="border-b border-slate-200 bg-[#EBF1F6] text-[11px] font-bold text-slate-700">
+                      <th className="py-3 pr-3 pl-4">Condición observada</th>
                       <th className="w-12 py-3 text-center">Guía</th>
                       <th className="w-28 py-3 text-center">Cumple</th>
                       <th className="w-28 py-3 text-center">Por mejorar</th>
@@ -1954,7 +1972,7 @@ function CopilotoClimaticoPage() {
                       <th className="w-28 py-3 text-center">No aplica</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAEAEA]">
+                  <tbody className="divide-y divide-slate-200">
                     {evaluacionChecklist.filas.map((fila) => {
                       const isTooltipOpen = activeTooltipId === fila.id;
                       return (
@@ -1962,37 +1980,37 @@ function CopilotoClimaticoPage() {
                           key={fila.id}
                           className={
                             !fila.visiblePorDestino
-                              ? "bg-[#FBFBFA] text-[#787774]/60"
-                              : "hover:bg-[#F7F6F3]/50"
+                              ? "bg-slate-100/80 text-slate-400"
+                              : "hover:bg-sky-50/40"
                           }
                         >
-                          <td className="py-3.5 pr-3 pl-3">
-                            <div className="font-medium text-[#111111]">
+                          <td className="py-3.5 pr-3 pl-4">
+                            <div className="font-semibold text-slate-900">
                               {fila.numero}. {fila.pregunta}
                             </div>
 
                             {!fila.visiblePorDestino && (
-                              <span className="mt-1 inline-block rounded bg-[#F7F6F3] px-2 py-0.5 text-[10px] font-medium text-[#787774]">
+                              <span className="mt-1 inline-block rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
                                 No requerido para destino &ldquo;{destino}&rdquo;
                               </span>
                             )}
 
                             {isTooltipOpen && (
-                              <div className="mt-2 rounded-md border border-[#1F6C9F]/20 bg-[#E1F3FE] p-3 text-xs text-[#1F6C9F]">
-                                <strong className="font-semibold">Qué observar: </strong>
+                              <div className="mt-2 rounded-lg border border-sky-300 bg-sky-50 p-3 text-xs text-sky-950">
+                                <strong className="font-bold text-[#003A5D]">Qué observar: </strong>
                                 {fila.observacionTooltip}
                               </div>
                             )}
 
                             {fila.id === "AG-R03" && fila.visiblePorDestino && (
-                              <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-md border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 text-xs">
-                                <span className="font-medium text-[#2F3437]">
+                              <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs">
+                                <span className="font-semibold text-sky-950">
                                   ¿El cliente utiliza algún equipo o motobomba para extraer agua?
                                 </span>
                                 {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((op) => (
                                   <label
                                     key={op}
-                                    className="flex cursor-pointer items-center gap-1.5 font-semibold text-[#111111]"
+                                    className="flex cursor-pointer items-center gap-1.5 font-bold text-sky-900"
                                   >
                                     <input
                                       type="radio"
@@ -2002,7 +2020,7 @@ function CopilotoClimaticoPage() {
                                         setUsaEquipoExtraccionAgua(op);
                                         marcarCambioInput();
                                       }}
-                                      className="h-3.5 w-3.5 accent-[#111111]"
+                                      className="h-3.5 w-3.5 accent-[#003A5D]"
                                     />
                                     <span>{op}</span>
                                   </label>
@@ -2017,7 +2035,7 @@ function CopilotoClimaticoPage() {
                               onClick={() =>
                                 setActiveTooltipId(isTooltipOpen ? null : fila.id)
                               }
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#EAEAEA] bg-[#F7F6F3] text-[11px] font-semibold text-[#2F3437] hover:bg-[#EAEAEA]"
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E63B8] text-[11px] font-bold text-white hover:bg-[#144887]"
                             >
                               i
                             </button>
@@ -2044,7 +2062,7 @@ function CopilotoClimaticoPage() {
                                   }));
                                   marcarCambioInput();
                                 }}
-                                className="h-4 w-4 cursor-pointer accent-[#111111] disabled:cursor-not-allowed"
+                                className="h-4 w-4 cursor-pointer accent-[#003A5D] disabled:cursor-not-allowed"
                               />
                             </td>
                           ))}
@@ -2056,8 +2074,8 @@ function CopilotoClimaticoPage() {
               </div>
 
               {/* BOTÓN PARA EVALUAR DESDE LA SECCIÓN 2 */}
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAEAEA] pt-4">
-                <span className="text-xs text-[#787774]">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <span className="text-xs font-medium text-slate-600">
                   Al evaluar se cruzarán las alertas climáticas de la coordenada con las respuestas de este checklist.
                 </span>
 
@@ -2065,12 +2083,12 @@ function CopilotoClimaticoPage() {
                   type="button"
                   onClick={handleEjecutarEvaluacion}
                   disabled={isEvaluating}
-                  className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98] disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:opacity-50"
                 >
                   {isEvaluating ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <Zap className="h-4 w-4 text-amber-300" />
                   )}
                   <span>
                     {isEvaluating
@@ -2081,11 +2099,11 @@ function CopilotoClimaticoPage() {
               </div>
 
               {geoValidationError && (
-                <div className="mt-4 rounded-lg border border-[#9F2F2D]/30 bg-[#FDEBEC] p-4 text-xs text-[#9F2F2D]">
+                <div className="mt-4 rounded-lg border border-red-300 bg-red-50 p-4 text-xs text-red-900">
                   <div className="flex items-start gap-2.5">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                     <div>
-                      <strong className="font-semibold">Ubicación fuera de cobertura: </strong>
+                      <strong className="font-bold">Ubicación fuera de cobertura: </strong>
                       <span>{geoValidationError.mensaje}</span>
                     </div>
                   </div>
@@ -2100,38 +2118,45 @@ function CopilotoClimaticoPage() {
         {evaluacionEjecutada && (
           <section
             id="seccion-resultados-copiloto"
-            className="space-y-6 rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7"
+            className="space-y-6 overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-6 shadow-sm md:p-7"
           >
             {/* Cabecera del Resultado */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAEAEA] pb-4">
-              <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
-                  Resultado del Diagnóstico
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">
+                  3
                 </span>
-                <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
-                  Alertas Climáticas y Recomendaciones del Copiloto
-                </h2>
-                <p className="mt-0.5 text-xs text-[#787774]">
-                  {localidadDetectada} ({latInput}, {lngInput} · {altitudDetectada} m s. n. m.)
-                </p>
+                <div>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    Resultado del Diagnóstico
+                  </span>
+                  <h2 className="text-base font-bold text-slate-900">
+                    Alertas Climáticas y Recomendaciones del Copiloto
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {localidadDetectada} ({latInput}, {lngInput} · {altitudDetectada} m s. n. m.)
+                  </p>
+                </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
-                  Exposición climática: <strong>{evaluacionClima.nivelClima}</strong>
+                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                  Exposición climática: <strong className="text-[#003A5D]">{evaluacionClima.nivelClima}</strong>
                 </span>
                 {validacionMonto.requiereChecklist && (
-                  <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
-                    Checklist: <strong>{evaluacionChecklist.nivelChecklist}</strong>
+                  <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                    Checklist: <strong className="text-[#003A5D]">{evaluacionChecklist.nivelChecklist}</strong>
                   </span>
                 )}
                 <span
-                  className={`rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${
-                    enListaExclusion || riesgoFinal === "Alto"
-                      ? "bg-[#FDEBEC] text-[#9F2F2D]"
+                  className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs ${
+                    enListaExclusion
+                      ? "bg-red-600"
+                      : riesgoFinal === "Alto"
+                      ? "bg-[#E0531A]"
                       : riesgoFinal === "Medio"
-                      ? "bg-[#FBF3DB] text-[#956400]"
-                      : "bg-[#EDF3EC] text-[#346538]"
+                      ? "bg-amber-500"
+                      : "bg-emerald-600"
                   }`}
                 >
                   {enListaExclusion
@@ -2142,16 +2167,16 @@ function CopilotoClimaticoPage() {
             </div>
 
             {/* BLOQUE 3A: ALERTAS CLIMÁTICAS DETECTADAS EN LA COORDENADA */}
-            <div className="rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-5">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5">
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-8">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2F3437]">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
                       Alertas Climáticas de la Zona (Comportamiento Habitual)
                     </h3>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-around gap-3 rounded-lg border border-[#EAEAEA] bg-white p-4">
+                  <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
                     {renderTrafficBox("Huaycos", huayco, {
                       onClickCycle: () => cycleNivelNormal(huayco, setHuayco),
                     })}
@@ -2180,9 +2205,9 @@ function CopilotoClimaticoPage() {
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-[#EAEAEA] bg-white p-4 lg:col-span-4">
+                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-4">
                   <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2F3437]">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
                       Escenario Fenómeno El Niño
                     </h3>
                   </div>
@@ -2205,16 +2230,19 @@ function CopilotoClimaticoPage() {
               </div>
 
               {/* Pronóstico meteorológico de los próximos 14 días */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#1F6C9F]/20 bg-[#E1F3FE] px-4 py-2.5 text-xs text-[#1F6C9F]">
-                <div>
-                  <strong className="font-semibold">Pronóstico próximos 14 días: </strong>
-                  <span>{tiempoReal.avisoMeteorologico}</span>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs text-indigo-950">
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4 shrink-0 text-indigo-700" />
+                  <div>
+                    <strong className="font-bold">Pronóstico próximos 14 días: </strong>
+                    <span>{tiempoReal.avisoMeteorologico}</span>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold">
-                  <span className="rounded bg-white/90 px-2.5 py-0.5 text-[#111111]">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
+                  <span className="rounded bg-white px-2.5 py-0.5 text-slate-900 shadow-2xs">
                     Temp. mín: {tiempoReal.tminPronostico14d} °C
                   </span>
-                  <span className="rounded bg-white/90 px-2.5 py-0.5 text-[#111111]">
+                  <span className="rounded bg-white px-2.5 py-0.5 text-slate-900 shadow-2xs">
                     Lluvia 14d: {tiempoReal.pptAcumulada14dMm} mm
                   </span>
                 </div>
@@ -2225,16 +2253,16 @@ function CopilotoClimaticoPage() {
             <div className="space-y-6">
               {/* Parte A: Recomendaciones operativas por alerta climática y mejoras del checklist */}
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
                   Recomendaciones Operativas por Alerta Climática y Visita
                 </h3>
 
                 {planesClimaticos.map((item) => (
                   <div
                     key={item.id}
-                    className="overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#FBFBFA]"
+                    className="overflow-hidden rounded-lg border border-slate-200 bg-[#F4F7FA]"
                   >
-                    <div className="border-b border-[#EAEAEA] bg-[#F7F6F3] px-4 py-2 text-xs font-semibold text-[#111111]">
+                    <div className="border-b border-slate-200 bg-[#DCE5EF] px-4 py-2 text-xs font-bold text-slate-900">
                       {item.variable}
                     </div>
 
@@ -2242,32 +2270,32 @@ function CopilotoClimaticoPage() {
                       {item.preguntaCampo ? (
                         <>
                           <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
-                            <span className="text-xs font-medium text-[#2F3437]">
+                            <span className="text-xs font-semibold text-slate-800">
                               {item.preguntaCampo.texto}
                             </span>
                             <div className="flex items-center gap-3">
                               {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((opcion) => (
                                 <label
                                   key={opcion}
-                                  className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#111111]"
+                                  className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-900"
                                 >
                                   <input
                                     type="radio"
                                     name={item.preguntaCampo!.id}
                                     checked={item.preguntaCampo!.valor === opcion}
                                     onChange={() => item.preguntaCampo!.onChange(opcion)}
-                                    className="h-3.5 w-3.5 accent-[#111111]"
+                                    className="h-3.5 w-3.5 accent-[#003A5D]"
                                   />
                                   <span>{opcion}</span>
                                 </label>
                               ))}
                             </div>
                           </div>
-                          <div className="rounded-md border border-[#EAEAEA] bg-white p-3 text-xs text-[#2F3437] lg:col-span-7">
+                          <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 shadow-2xs lg:col-span-7">
                             {item.planesActivos.map((p, idx) => (
                               <p
                                 key={idx}
-                                className={idx > 0 ? "mt-1.5 font-semibold text-[#111111]" : ""}
+                                className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : ""}
                               >
                                 {p}
                               </p>
@@ -2275,11 +2303,11 @@ function CopilotoClimaticoPage() {
                           </div>
                         </>
                       ) : (
-                        <div className="rounded-md border border-[#EAEAEA] bg-white p-3 text-xs text-[#2F3437] lg:col-span-12">
+                        <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 shadow-2xs lg:col-span-12">
                           {item.planesActivos.map((p, idx) => (
                             <p
                               key={idx}
-                              className={idx > 0 ? "mt-1.5 font-semibold text-[#111111]" : ""}
+                              className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : ""}
                             >
                               {p}
                             </p>
@@ -2297,59 +2325,62 @@ function CopilotoClimaticoPage() {
                       key={f.id}
                       className={`rounded-lg border p-4 text-xs ${
                         f.respuestaEfectiva === "Mejora prioritaria"
-                          ? "border-[#9F2F2D]/25 bg-[#FDEBEC] text-[#9F2F2D]"
-                          : "border-[#956400]/25 bg-[#FBF3DB] text-[#956400]"
+                          ? "border-red-300 bg-red-50 text-red-950"
+                          : "border-amber-300 bg-amber-50 text-amber-950"
                       }`}
                     >
-                      <div className="flex items-center justify-between font-semibold">
+                      <div className="flex items-center justify-between font-bold">
                         <span>Mejora requerida en el negocio o parcela: {f.pregunta}</span>
-                        <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] uppercase">
+                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] uppercase">
                           {f.respuestaEfectiva}
                         </span>
                       </div>
-                      <p className="mt-1.5">{f.pautaActiva}</p>
+                      <p className="mt-1.5 font-medium">{f.pautaActiva}</p>
                     </div>
                   ))}
               </div>
 
-              {/* Parte B: Copiloto de Mitigación Crediticia (Preguntas para el cliente + Recomendaciones de otorgamiento) */}
-              <div className="rounded-xl border border-[#EAEAEA] bg-[#FBFBFA] p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA] pb-3">
-                  <div>
-                    <h3 className="text-sm font-semibold text-[#111111]">
-                      Recomendaciones y Preguntas del Copiloto para Evaluar el Crédito
-                    </h3>
-                    <p className="text-xs text-[#787774]">
-                      Guía para el asesor de negocios y el analista de riesgos antes de aprobar la operación.
-                    </p>
+              {/* Parte B: Copiloto de Mitigación Crediticia (Tarjeta con identidad visual fuerte Azul Marino) */}
+              <div className="rounded-xl border border-indigo-500/30 bg-[#0A2540] p-6 text-white shadow-md">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <Sparkles className="h-5 w-5 text-amber-300" />
+                    <div>
+                      <h3 className="text-sm font-bold text-white">
+                        Recomendaciones y Preguntas del Copiloto para Evaluar el Crédito
+                      </h3>
+                      <p className="text-xs text-sky-200">
+                        Guía para el asesor de negocios y el analista de riesgos antes de aprobar la operación.
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="mb-5 rounded-lg border border-[#EAEAEA] bg-white p-4 text-xs leading-relaxed text-[#2F3437]">
-                  <strong className="font-semibold text-[#111111]">Síntesis de la operación: </strong>
+                <div className="mb-5 rounded-lg border border-sky-400/30 bg-white/10 p-4 text-xs leading-relaxed text-sky-50">
+                  <strong className="font-bold text-amber-300">Síntesis de la operación: </strong>
                   {copilotoIa.resumenEjecutivoIa}
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
                   {/* Columna izquierda: Preguntas para hacerle al cliente */}
                   <div className="space-y-3 lg:col-span-7">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-sky-300">
                       Preguntas sugeridas para hacerle al cliente ({copilotoIa.preguntasIndagacion.length})
                     </h4>
 
                     {copilotoIa.preguntasIndagacion.map((q, i) => (
                       <div
                         key={q.id}
-                        className="rounded-lg border border-[#EAEAEA] bg-white p-4"
+                        className="rounded-lg border border-white/15 bg-white p-4 text-slate-900 shadow-2xs"
                       >
-                        <div className="text-[11px] font-semibold text-[#787774]">
+                        <div className="text-[11px] font-bold text-[#003A5D]">
                           Pregunta {i + 1} · {q.foco}
                         </div>
-                        <p className="mt-1 text-xs font-semibold text-[#111111]">
+                        <p className="mt-1 text-xs font-bold text-slate-900">
                           &ldquo;{q.pregunta}&rdquo;
                         </p>
-                        <p className="mt-1.5 text-xs text-[#787774]">
-                          <strong className="font-semibold text-[#346538]">Qué validar: </strong>
+                        <p className="mt-1.5 text-xs text-slate-600">
+                          <strong className="font-bold text-emerald-800">Qué validar: </strong>
                           {q.queValidar}
                         </p>
                       </div>
@@ -2358,30 +2389,30 @@ function CopilotoClimaticoPage() {
 
                   {/* Columna derecha: Recomendaciones para otorgar el crédito */}
                   <div className="space-y-3 lg:col-span-5">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
                       Recomendaciones para estructurar el crédito
                     </h4>
 
                     {copilotoIa.recomendacionesOtorgamiento.map((rec, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-[#EAEAEA] bg-white p-4"
+                        className="rounded-lg border border-white/15 bg-white/10 p-4 text-white"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#111111]">
+                          <span className="text-xs font-bold text-amber-200">
                             {rec.titulo}
                           </span>
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                               rec.prioridad === "ALTA"
-                                ? "bg-[#FDEBEC] text-[#9F2F2D]"
-                                : "bg-[#EDF3EC] text-[#346538]"
+                                ? "bg-[#E0531A] text-white"
+                                : "bg-emerald-500/30 text-emerald-200"
                             }`}
                           >
                             {rec.prioridad}
                           </span>
                         </div>
-                        <p className="mt-2 text-xs leading-relaxed text-[#2F3437]">
+                        <p className="mt-2 text-xs leading-relaxed text-sky-100">
                           {rec.detalle}
                         </p>
                       </div>
