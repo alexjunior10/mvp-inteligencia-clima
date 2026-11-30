@@ -16,15 +16,13 @@ import {
   Sprout,
   CalendarClock,
   ShieldAlert,
-  SlidersHorizontal,
   ClipboardCheck,
-  Play,
-  RotateCcw,
-  Search,
   Map as MapIcon,
   LocateFixed,
   ClipboardPaste,
   X,
+  ArrowRight,
+  ChevronRight,
 } from "lucide-react";
 
 export const Route = createFileRoute("/saras")({
@@ -32,15 +30,23 @@ export const Route = createFileRoute("/saras")({
 });
 
 // ============================================================================
-// CATÁLOGO RÁPIDO DE LOCALIDADES Y DISTRITOS DE LOS 6 DEPARTAMENTOS (ANDES CLIMA)
+// CATÁLOGO RÁPIDO DE LOCALIDADES DE LOS 6 DEPARTAMENTOS (ANDES CLIMA)
 // ============================================================================
+
+type DepartamentoPlataforma =
+  | "Puno"
+  | "Ayacucho"
+  | "Huancavelica"
+  | "Junín"
+  | "Huánuco"
+  | "Cajamarca";
 
 interface LocalidadConocida {
   id: string;
   nombre: string;
   distrito: string;
   provincia: string;
-  departamento: "Puno" | "Ayacucho" | "Huancavelica" | "Junín" | "Huánuco" | "Cajamarca";
+  departamento: DepartamentoPlataforma;
   lat: number;
   lng: number;
   altitudMsnm: number;
@@ -53,32 +59,78 @@ const LOCALIDADES_CATALOGO_RAPIDO: LocalidadConocida[] = [
   { id: "macusani", nombre: "Macusani (Carabaya, Puno)", distrito: "Macusani", provincia: "Carabaya", departamento: "Puno", lat: -14.0681, lng: -70.4312, altitudMsnm: 4380 },
   { id: "juliaca", nombre: "Juliaca (San Román, Puno)", distrito: "Juliaca", provincia: "San Román", departamento: "Puno", lat: -15.4997, lng: -70.1333, altitudMsnm: 3824 },
   { id: "puno_ciudad", nombre: "Puno Centro (Puno, Puno)", distrito: "Puno", provincia: "Puno", departamento: "Puno", lat: -15.8402, lng: -70.0219, altitudMsnm: 3827 },
-  { id: "ilave", nombre: "Ilave (El Collao, Puno)", distrito: "Ilave", provincia: "El Collao", departamento: "Puno", lat: -16.0867, lng: -69.6383, altitudMsnm: 3847 },
-  { id: "los_morochucos", nombre: "Los Morochucos / Pampa Cangallo (Cangallo, Ayacucho)", distrito: "Los Morochucos", provincia: "Cangallo", departamento: "Ayacucho", lat: -13.5568, lng: -74.1955, altitudMsnm: 3320 },
-  { id: "huamanga", nombre: "Ayacucho / Huamanga (Huamanga, Ayacucho)", distrito: "Ayacucho", provincia: "Huamanga", departamento: "Ayacucho", lat: -13.1631, lng: -74.2236, altitudMsnm: 2761 },
+  { id: "los_morochucos", nombre: "Los Morochucos / Pampa Cangallo (Ayacucho)", distrito: "Los Morochucos", provincia: "Cangallo", departamento: "Ayacucho", lat: -13.5568, lng: -74.1955, altitudMsnm: 3320 },
+  { id: "huamanga", nombre: "Ayacucho / Huamanga (Ayacucho)", distrito: "Ayacucho", provincia: "Huamanga", departamento: "Ayacucho", lat: -13.1631, lng: -74.2236, altitudMsnm: 2761 },
   { id: "huanta", nombre: "Huanta (Huanta, Ayacucho)", distrito: "Huanta", provincia: "Huanta", departamento: "Ayacucho", lat: -12.9386, lng: -74.2481, altitudMsnm: 2628 },
-  { id: "puquio", nombre: "Puquio (Lucanas, Ayacucho)", distrito: "Puquio", provincia: "Lucanas", departamento: "Ayacucho", lat: -14.6939, lng: -74.1242, altitudMsnm: 3214 },
   { id: "pampas", nombre: "Pampas (Tayacaja, Huancavelica)", distrito: "Pampas", provincia: "Tayacaja", departamento: "Huancavelica", lat: -12.3989, lng: -74.8667, altitudMsnm: 3276 },
   { id: "huancavelica", nombre: "Huancavelica Centro (Huancavelica)", distrito: "Huancavelica", provincia: "Huancavelica", departamento: "Huancavelica", lat: -12.7861, lng: -74.9722, altitudMsnm: 3676 },
-  { id: "lircay", nombre: "Lircay (Angaraes, Huancavelica)", distrito: "Lircay", provincia: "Angaraes", departamento: "Huancavelica", lat: -12.9894, lng: -74.7208, altitudMsnm: 3278 },
   { id: "jauja", nombre: "Jauja (Jauja, Junín)", distrito: "Jauja", provincia: "Jauja", departamento: "Junín", lat: -11.7758, lng: -75.4966, altitudMsnm: 3389 },
   { id: "tarma", nombre: "Tarma (Tarma, Junín)", distrito: "Tarma", provincia: "Tarma", departamento: "Junín", lat: -11.4189, lng: -75.6892, altitudMsnm: 3053 },
   { id: "huancayo", nombre: "Huancayo (Huancayo, Junín)", distrito: "Huancayo", provincia: "Huancayo", departamento: "Junín", lat: -12.0651, lng: -75.2049, altitudMsnm: 3259 },
-  { id: "la_merced", nombre: "La Merced / Chanchamayo (Junín)", distrito: "Chanchamayo", provincia: "Chanchamayo", departamento: "Junín", lat: -11.0536, lng: -75.3283, altitudMsnm: 751 },
   { id: "panao", nombre: "Panao (Pachitea, Huánuco)", distrito: "Panao", provincia: "Pachitea", departamento: "Huánuco", lat: -9.8975, lng: -75.9942, altitudMsnm: 2560 },
-  { id: "aucayacu", nombre: "Aucayacu / José Crespo y Castillo (Leoncio Prado, Huánuco)", distrito: "José Crespo y Castillo", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -8.9324, lng: -76.1051, altitudMsnm: 580 },
-  { id: "tingo_maria", nombre: "Tingo María / Rupa-Rupa (Leoncio Prado, Huánuco)", distrito: "Rupa-Rupa", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -9.2953, lng: -75.9975, altitudMsnm: 647 },
-  { id: "huanuco_ciudad", nombre: "Huánuco Centro (Huánuco)", distrito: "Huánuco", provincia: "Huánuco", departamento: "Huánuco", lat: -9.9306, lng: -76.2422, altitudMsnm: 1898 },
+  { id: "aucayacu", nombre: "Aucayacu (Leoncio Prado, Huánuco)", distrito: "José Crespo y Castillo", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -8.9324, lng: -76.1051, altitudMsnm: 580 },
   { id: "jaen", nombre: "Jaén (Jaén, Cajamarca)", distrito: "Jaén", provincia: "Jaén", departamento: "Cajamarca", lat: -5.7089, lng: -78.8078, altitudMsnm: 729 },
-  { id: "san_miguel", nombre: "San Miguel de Pallaques (San Miguel, Cajamarca)", distrito: "San Miguel", provincia: "San Miguel", departamento: "Cajamarca", lat: -6.9931, lng: -78.8356, altitudMsnm: 2620 },
-  { id: "cajamarca_ciudad", nombre: "Cajamarca Centro (Cajamarca)", distrito: "Cajamarca", provincia: "Cajamarca", departamento: "Cajamarca", lat: -7.1617, lng: -78.5128, altitudMsnm: 2750 },
-  { id: "chota", nombre: "Chota (Chota, Cajamarca)", distrito: "Chota", provincia: "Chota", departamento: "Cajamarca", lat: -6.5575, lng: -78.6503, altitudMsnm: 2388 },
+  { id: "san_miguel", nombre: "San Miguel de Pallaques (Cajamarca)", distrito: "San Miguel", provincia: "San Miguel", departamento: "Cajamarca", lat: -6.9931, lng: -78.8356, altitudMsnm: 2620 },
 ];
 
-/**
- * Parsea texto libre de Google Maps, WhatsApp o coordenadas pegadas ("-14.8864, -70.5889", URLs con @lat,lng, etc.)
- * y auto-corrige errores frecuentes en Perú (signos positivos o Lat/Lng invertidos).
- */
+const DEPARTAMENTOS_MACRO: Array<{
+  departamento: DepartamentoPlataforma;
+  label: string;
+  defaultLat: number;
+  defaultLng: number;
+  defaultAltitud: number;
+  referenciaRegion: string;
+}> = [
+  {
+    departamento: "Ayacucho",
+    label: "Ayacucho",
+    defaultLat: -13.5568,
+    defaultLng: -74.1955,
+    defaultAltitud: 3320,
+    referenciaRegion: "Distrito de Los Morochucos, Ayacucho",
+  },
+  {
+    departamento: "Puno",
+    label: "Puno",
+    defaultLat: -14.8864,
+    defaultLng: -70.5889,
+    defaultAltitud: 3915,
+    referenciaRegion: "Distrito de Ayaviri, Puno",
+  },
+  {
+    departamento: "Huancavelica",
+    label: "Huancavelica",
+    defaultLat: -12.3989,
+    defaultLng: -74.8667,
+    defaultAltitud: 3276,
+    referenciaRegion: "Distrito de Pampas, Huancavelica",
+  },
+  {
+    departamento: "Junín",
+    label: "Junín",
+    defaultLat: -11.4189,
+    defaultLng: -75.6892,
+    defaultAltitud: 3053,
+    referenciaRegion: "Distrito de Tarma, Junín",
+  },
+  {
+    departamento: "Huánuco",
+    label: "Huánuco",
+    defaultLat: -9.8975,
+    defaultLng: -75.9942,
+    defaultAltitud: 2560,
+    referenciaRegion: "Distrito de Panao, Huánuco",
+  },
+  {
+    departamento: "Cajamarca",
+    label: "Cajamarca",
+    defaultLat: -5.7089,
+    defaultLng: -78.8078,
+    defaultAltitud: 729,
+    referenciaRegion: "Distrito de Jaén, Cajamarca",
+  },
+];
+
 function parseAndAutoFixPeruCoordinates(rawText: string): {
   lat: number;
   lng: number;
@@ -87,7 +139,6 @@ function parseAndAutoFixPeruCoordinates(rawText: string): {
   const clean = (rawText || "").trim();
   if (!clean) return null;
 
-  // Buscar todos los números decimales en el texto pegado (soporta URLs de Google Maps @-14.88,-70.58 o pares con coma)
   const matches = clean.replace(/,/g, " ").match(/[-+]?\d{1,3}\.\d+/g);
   if (!matches || matches.length < 2) return null;
 
@@ -97,42 +148,39 @@ function parseAndAutoFixPeruCoordinates(rawText: string): {
 
   const notes: string[] = [];
 
-  // En Perú, tanto Latitud (Sur) como Longitud (Oeste) son negativas.
-  // Si digitaron positivo en rango peruano (ej. 14.88 y 70.58), agregar signo negativo automáticamente.
   if (n1 > 0 && n1 <= 19) {
     n1 = -n1;
-    notes.push("Signo negativo (-) corregido en Latitud");
+    notes.push("Signo negativo corregido en latitud");
   }
   if (n2 > 0 && n2 <= 19) {
     n2 = -n2;
-    notes.push("Signo negativo (-) corregido");
+    notes.push("Signo negativo corregido");
   }
   if (n1 >= 68 && n1 <= 82) {
     n1 = -n1;
-    notes.push("Signo negativo (-) corregido en Longitud");
+    notes.push("Signo negativo corregido en longitud");
   }
   if (n2 >= 68 && n2 <= 82) {
     n2 = -n2;
-    notes.push("Signo negativo (-) corregido en Longitud");
+    notes.push("Signo negativo corregido en longitud");
   }
 
-  // Si invirtieron Latitud con Longitud (ej. pusieron -70.58 en Latitud y -14.88 en Longitud)
   if (n1 <= -68 && n1 >= -82 && n2 <= -0.01 && n2 >= -19) {
     const tmp = n1;
     n1 = n2;
     n2 = tmp;
-    notes.push("Latitud y Longitud invertidas fueron ordenadas automáticamente");
+    notes.push("Latitud y longitud ordenadas automáticamente");
   }
 
   return {
     lat: Number(n1.toFixed(5)),
     lng: Number(n2.toFixed(5)),
-    ...(notes.length > 0 ? { autoCorrectionNote: notes.join(" • ") } : {}),
+    ...(notes.length > 0 ? { autoCorrectionNote: notes.join(" · ") } : {}),
   };
 }
 
 // ============================================================================
-// TIPOS Y CATÁLOGOS — COPILOTO CLIMÁTICO (FLUJO 3 SECCIONES: INPUT -> CLIC -> OUTPUT)
+// TIPOS Y CATÁLOGOS EN LENGUAJE CLARO (SIN CÓDIGOS TÉCNICOS PARA EL USUARIO)
 // ============================================================================
 
 type RutaEvaluacion = "AGROPECUARIO" | "PYME";
@@ -150,6 +198,12 @@ type RespuestaCampo = "Sí" | "No" | "No aplica";
 type RespuestaChecklist = "Cumple" | "Necesita mejora" | "Mejora prioritaria" | "No aplica";
 type NivelRiesgoFinal = "Bajo" | "Medio" | "Alto";
 
+type DependenciaIngresos =
+  | "100% de esta actividad (Única fuente)"
+  | "Ingresos diversificados (Tiene 2da fuente)";
+
+type EscalaNegocio = "Microempresa" | "Pequeña Empresa";
+
 interface GiroOption {
   code: string;
   label: string;
@@ -158,58 +212,59 @@ interface GiroOption {
   actividadCorta: string;
 }
 
+// Sin códigos CIIU visibles para el usuario final
 const GIROS_CATALOG: GiroOption[] = [
   {
     code: "0113",
-    label: "0113 — Cultivo de papa, quinua y tubérculos andinos (Agrícola)",
+    label: "Cultivo de papa, quinua y tubérculos andinos",
     ruta: "AGROPECUARIO",
     subtipoAgro: "AGRICOLA",
-    actividadCorta: "Cultivo de Papa y Tubérculos Andinos",
+    actividadCorta: "Cultivo de papa y tubérculos andinos",
   },
   {
     code: "0127",
-    label: "0127 — Cultivo de café, cacao o frutales de valle (Agrícola)",
+    label: "Cultivo de café, cacao o frutales de valle",
     ruta: "AGROPECUARIO",
     subtipoAgro: "AGRICOLA",
-    actividadCorta: "Cultivo de Café / Cacao de Altura",
+    actividadCorta: "Cultivo de café y cacao",
   },
   {
     code: "0144",
-    label: "0144 — Crianza de alpacas, ovinos y camélidos (Pecuario)",
+    label: "Crianza de alpacas, ovinos y camélidos",
     ruta: "AGROPECUARIO",
     subtipoAgro: "PECUARIO",
-    actividadCorta: "Crianza de Alpacas y Ganadería Altoandina",
+    actividadCorta: "Crianza de alpacas y ganadería altoandina",
   },
   {
     code: "0141",
-    label: "0141 — Ganadería vacuna lechera y engorde (Pecuario)",
+    label: "Ganadería vacuna lechera y engorde",
     ruta: "AGROPECUARIO",
     subtipoAgro: "PECUARIO",
-    actividadCorta: "Ganadería Vacuna Lechera",
+    actividadCorta: "Ganadería vacuna lechera",
   },
   {
     code: "4711",
-    label: "4711 — Comercio minorista, bodega de abarrotes o mercado (PYME)",
+    label: "Bodega de abarrotes, comercio minorista o puesto de mercado",
     ruta: "PYME",
-    actividadCorta: "Comercio Minorista / Bodega de Abarrotes",
+    actividadCorta: "Comercio minorista y bodega",
   },
   {
     code: "5610",
-    label: "5610 — Restaurante, venta de comida o servicios gastronómicos (PYME)",
+    label: "Restaurante, venta de comida o servicios gastronómicos",
     ruta: "PYME",
-    actividadCorta: "Restaurante / Servicio de Alimentación",
+    actividadCorta: "Restaurante y alimentación",
   },
   {
     code: "4923",
-    label: "4923 — Transporte de carga, acopio y distribución regional (PYME)",
+    label: "Transporte de carga, acopio y distribución regional",
     ruta: "PYME",
-    actividadCorta: "Transporte de Carga y Logística Local",
+    actividadCorta: "Transporte de carga y logística",
   },
   {
     code: "1071",
-    label: "1071 — Panadería, carpintería o taller de transformación (PYME)",
+    label: "Panadería, carpintería o taller de transformación",
     ruta: "PYME",
-    actividadCorta: "Panadería / Taller de Transformación",
+    actividadCorta: "Taller de transformación y panadería",
   },
 ];
 
@@ -220,13 +275,13 @@ const LISTA_EXCLUSION_ITEMS = [
   "4. Minería ilegal o informal sin autorización ambiental vigente.",
   "5. Tala ilegal o extracción de madera no autorizada en bosques protegidos.",
   "6. Trabajo infantil forzoso, trata de personas o vulneración grave de derechos laborales.",
-  "7. Caza, pesca o comercio de especies de flora y fauna silvestre protegidas (CITES).",
-  "8. Uso o comercialización de plaguicidas prohibidos (Categoría Ia/Ib OMS sin control).",
-  "9. Actividades dentro de Áreas Naturales Protegidas sin compatibilidad del SERNANP.",
+  "7. Caza, pesca o comercio de especies de flora y fauna silvestre protegidas.",
+  "8. Uso o comercialización de plaguicidas prohibidos de alta toxicidad sin control.",
+  "9. Actividades dentro de Áreas Naturales Protegidas sin compatibilidad oficial.",
 ];
 
 // ============================================================================
-// CHECKLISTS DE 5 VARIABLES (AGRO Y PYME)
+// CHECKLISTS DE 5 CONDICIONES (SIN CÓDIGOS INTERNOS VISIBLES)
 // ============================================================================
 
 interface ChecklistQuestionDef {
@@ -245,7 +300,7 @@ const CHECKLIST_AGRO: ChecklistQuestionDef[] = [
     numero: 1,
     pregunta: "Manejo seguro de insumos, materiales y residuos de la actividad.",
     observacionTooltip:
-      "Observe si los envases de agroquímicos, abonos, medicinas veterinarias o combustibles están cerrados, separados de la vivienda/alimentos y si no se queman ni arrojan plásticos al campo o acequias.",
+      "Observe si los envases de agroquímicos, abonos, medicinas veterinarias o combustibles están cerrados, separados de la vivienda y alimentos, y si no se queman ni arrojan plásticos al campo o acequias.",
     destinosAplica: ["Capital de trabajo", "Activo fijo", "Agua y saneamiento", "Vivienda"],
     pautaMejora:
       "Guardar insumos, abonos, medicinas veterinarias o combustibles en envases cerrados, rotulados y separados de alimentos y del alcance de niños.",
@@ -262,19 +317,19 @@ const CHECKLIST_AGRO: ChecklistQuestionDef[] = [
     pautaMejora:
       "Usar protección básica (guantes, botas, mascarilla o sombrero) al aplicar insumos o realizar labores de riesgo en la parcela o corral.",
     pautaPrioritaria:
-      "Implementar equipo de protección personal obligatorio antes de fumigar o usar maquinaria riesgosa y asegurar instalaciones eléctricas/mecánicas expuestas.",
+      "Implementar equipo de protección personal obligatorio antes de fumigar o usar maquinaria riesgosa y asegurar instalaciones expuestas.",
   },
   {
     id: "AG-R03",
     numero: 3,
     pregunta: "Uso cuidadoso y protección del agua.",
     observacionTooltip:
-      "Observe si el riego o abrevadero evita desperdicios o charcos contaminados, y si no se lavan mochilas de fumigación ni se arrojan estiércol/residuos directamente a ríos, manantiales o canales.",
+      "Observe si el riego o abrevadero evita desperdicios o charcos contaminados, y si no se lavan mochilas de fumigación ni se arrojan residuos directamente a ríos, manantiales o canales.",
     destinosAplica: ["Capital de trabajo", "Activo fijo", "Agua y saneamiento"],
     pautaMejora:
       "Evitar lavar equipos de fumigación o arrojar residuos cerca de fuentes de agua y optimizar los turnos de riego o abrevadero.",
     pautaPrioritaria:
-      "Retirar cualquier descarga o lavado de agroquímicos/excretas de cursos de agua y proteger la toma o reservorio contra contaminación directa.",
+      "Retirar cualquier descarga o lavado de agroquímicos de cursos de agua y proteger la toma o reservorio contra contaminación directa.",
   },
   {
     id: "AG-R04",
@@ -286,7 +341,7 @@ const CHECKLIST_AGRO: ChecklistQuestionDef[] = [
     pautaMejora:
       "Evitar la quema de rastrojos o pastizales, rotar las áreas de pastoreo y conservar la cobertura vegetal del suelo.",
     pautaPrioritaria:
-      "Detener la quema de pastos/rastrojos o sobrecarga de bofedales e implementar rotación de canchas y protección de laderas contra erosión.",
+      "Detener la quema de pastos o sobrecarga de bofedales e implementar rotación de canchas y protección de laderas contra erosión.",
   },
   {
     id: "AG-R05",
@@ -313,7 +368,7 @@ const CHECKLIST_PYME: ChecklistQuestionDef[] = [
     pautaMejora:
       "Separar los residuos en tachos con tapa, mantener combustibles o químicos cerrados lejos del calor y no verter aceites o aguas sucias a la vía pública.",
     pautaPrioritaria:
-      "Retirar de inmediato inflamables cercanos a fuentes de calor/fuego y eliminar vertimientos de aceites, químicos o aguas residuales sin control.",
+      "Retirar de inmediato inflamables cercanos a fuentes de calor y eliminar vertimientos de aceites, químicos o aguas residuales sin control.",
   },
   {
     id: "PY-R02",
@@ -325,7 +380,7 @@ const CHECKLIST_PYME: ChecklistQuestionDef[] = [
     pautaMejora:
       "Ordenar cables eléctricos, ubicar balones de gas en zonas ventiladas y mantener despejada la salida del local o taller.",
     pautaPrioritaria:
-      "Corregir conexiones eléctricas expuestas o sobrecargadas, instalar extintor/llave térmica operativa y asegurar máquinas o estructuras con riesgo de accidente.",
+      "Corregir conexiones eléctricas expuestas o sobrecargadas, instalar extintor o llave térmica operativa y asegurar máquinas con riesgo de accidente.",
   },
   {
     id: "PY-R03",
@@ -356,311 +411,109 @@ const CHECKLIST_PYME: ChecklistQuestionDef[] = [
     numero: 5,
     pregunta: "Seguridad del local, alimentos, transporte o servicio para clientes y terceros.",
     observacionTooltip:
-      "Observe la higiene en manipulación/conservación de alimentos, estado de vehículos de transporte o seguridad del área donde se atiende al público.",
+      "Observe la higiene en manipulación y conservación de alimentos, estado de vehículos de transporte o seguridad del área donde se atiende al público.",
     destinosAplica: ["Capital de trabajo", "Activo fijo"],
     pautaMejora:
       "Mantener limpios y protegidos los alimentos o mercadería, conservar cadena de frío y asegurar el área de atención al público o vehículo.",
     pautaPrioritaria:
-      "Subsanar condiciones críticas de higiene alimentaria, refrigeración o revisión técnica/seguridad del vehículo o local de atención a clientes.",
+      "Subsanar condiciones críticas de higiene alimentaria, refrigeración o revisión técnica y seguridad del vehículo o local de atención a clientes.",
   },
 ];
 
 // ============================================================================
-// PERFILES ANONIMIZADOS PRECARGADOS PARA PROBAR EL FLUJO EN 1 CLIC
-// ============================================================================
-
-type DependenciaIngresos =
-  | "100% de esta actividad (Única fuente)"
-  | "Ingresos diversificados (Tiene 2da fuente)";
-
-interface AnonymizedProfile {
-  id: string;
-  codigoAnonimo: string;
-  dependenciaIngresos: DependenciaIngresos;
-  etiqueta: string;
-  localidad: string;
-  lat: number;
-  lng: number;
-  altitudMsnm: number;
-  ruta: RutaEvaluacion;
-  giroCode: string;
-  destino: DestinoCredito;
-  montoSoles: number;
-  plazoMeses: number;
-  sexoTitular: "F" | "M";
-  tipoCarteraSbs: "Microempresa (EMIC)" | "Pequeña Empresa (EPEQ)";
-  tenenciaLocalParcela: "Propio" | "Alquilado" | "Comunal / Familiar";
-  antiguedadActividadAnios: number;
-  clima: {
-    inundacion: NivelAlertaNormal;
-    huayco: NivelAlertaNormal;
-    heladas: NivelAlertaNormal;
-    sequiaV3Categoria: "Bajo (2.0)" | "Alto (4.0)" | "Muy alto (4.8)";
-    deficitEstructuralAgua: boolean;
-    fenInundacion: NivelAlertaNormal;
-    fenHuayco: NivelAlertaNormal;
-    fenSequia: NivelAlertaNormal;
-    accesoRutas: NivelAccesoRutas;
-    distanciaRedVialMetros: number;
-  };
-  tiempoReal: {
-    tminPronostico14d: number;
-    pptAcumulada14dMm: number;
-    anomaliaEra5_30dPct: number;
-    avisoMeteorologico: string;
-    contextoVentana: string;
-  };
-  obsIn01: RespuestaCampo;
-  obsMm01: RespuestaCampo;
-  obsSe01: RespuestaCampo;
-  usaEquipoExtraccionAgua: RespuestaCampo;
-  checklistRespuestas: Record<string, RespuestaChecklist>;
-}
-
-const ANONYMIZED_PROFILES: AnonymizedProfile[] = [
-  {
-    id: "perfil-agro-puno",
-    codigoAnonimo: "Caso 1: Papa Ayaviri",
-    dependenciaIngresos: "100% de esta actividad (Única fuente)",
-    etiqueta: "Perfil Anónimo 1: Agropecuario Agrícola (Ayaviri, Puno)",
-    localidad: "Ayaviri — Sector Cono Sur, Melgar, Puno",
-    lat: -14.8864,
-    lng: -70.5889,
-    altitudMsnm: 3915,
-    ruta: "AGROPECUARIO",
-    giroCode: "0113",
-    destino: "Capital de trabajo",
-    montoSoles: 18500,
-    plazoMeses: 12,
-    sexoTitular: "F",
-    tipoCarteraSbs: "Microempresa (EMIC)",
-    tenenciaLocalParcela: "Comunal / Familiar",
-    antiguedadActividadAnios: 6,
-    clima: {
-      inundacion: "Sin alerta",
-      huayco: "Sin alerta",
-      heladas: "Crítica",
-      sequiaV3Categoria: "Alto (4.0)",
-      deficitEstructuralAgua: true,
-      fenInundacion: "Sin alerta",
-      fenHuayco: "Sin alerta",
-      fenSequia: "Crítica",
-      accesoRutas: "Alta",
-      distanciaRedVialMetros: 1240,
-    },
-    tiempoReal: {
-      tminPronostico14d: -4.2,
-      pptAcumulada14dMm: 8.5,
-      anomaliaEra5_30dPct: -38,
-      avisoMeteorologico: "SENAMHI Nivel Naranja: Descenso de temperatura nocturna (-4.2 °C previstos en 14 días)",
-      contextoVentana: "Etapa de floración/tuberización sensible a helada y déficit hídrico (-38% lluvia ERA5)",
-    },
-    obsIn01: "No",
-    obsMm01: "No",
-    obsSe01: "No",
-    usaEquipoExtraccionAgua: "Sí",
-    checklistRespuestas: {
-      "AG-R01": "Necesita mejora",
-      "AG-R02": "Cumple",
-      "AG-R03": "Necesita mejora",
-      "AG-R04": "Cumple",
-      "AG-R05": "Cumple",
-    },
-  },
-  {
-    id: "perfil-pyme-cusco",
-    codigoAnonimo: "Caso 2: Bodega Tarma (Junín)",
-    dependenciaIngresos: "Ingresos diversificados (Tiene 2da fuente)",
-    etiqueta: "Perfil Anónimo 2: PYME Comercio Minorista (Tarma, Junín)",
-    localidad: "Tarma — Margen Río Tarma, Prov. Tarma, Junín",
-    lat: -11.4189,
-    lng: -75.6892,
-    altitudMsnm: 3053,
-    ruta: "PYME",
-    giroCode: "4711",
-    destino: "Capital de trabajo",
-    montoSoles: 24000,
-    plazoMeses: 18,
-    sexoTitular: "F",
-    tipoCarteraSbs: "Pequeña Empresa (EPEQ)",
-    tenenciaLocalParcela: "Alquilado",
-    antiguedadActividadAnios: 4,
-    clima: {
-      inundacion: "Alta",
-      huayco: "Alta",
-      heladas: "Alta",
-      sequiaV3Categoria: "Bajo (2.0)",
-      deficitEstructuralAgua: false,
-      fenInundacion: "Crítica",
-      fenHuayco: "Alta",
-      fenSequia: "Alta",
-      accesoRutas: "Alta",
-      distanciaRedVialMetros: 620,
-    },
-    tiempoReal: {
-      tminPronostico14d: 6.8,
-      pptAcumulada14dMm: 112.4,
-      anomaliaEra5_30dPct: +64,
-      avisoMeteorologico: "Alerta ENFEN / SENAMHI: Lluvias intensas (112.4 mm en 14d) y activación de quebradas en Tarma (Junín)",
-      contextoVentana: "Mercadería y abarrotes en primer piso con anomalía de lluvia de +64% en los últimos 30 días",
-    },
-    obsIn01: "Sí",
-    obsMm01: "Sí",
-    obsSe01: "No aplica",
-    usaEquipoExtraccionAgua: "No aplica",
-    checklistRespuestas: {
-      "PY-R01": "Necesita mejora",
-      "PY-R02": "Cumple",
-      "PY-R03": "Cumple",
-      "PY-R04": "Cumple",
-      "PY-R05": "Cumple",
-    },
-  },
-  {
-    id: "perfil-pecuario-carabaya",
-    codigoAnonimo: "Caso 3: Alpacas Macusani",
-    dependenciaIngresos: "100% de esta actividad (Única fuente)",
-    etiqueta: "Perfil Anónimo 3: Agropecuario Pecuario (Macusani, Carabaya)",
-    localidad: "Macusani — Comunidad Tantamaco, Carabaya, Puno",
-    lat: -14.0681,
-    lng: -70.4312,
-    altitudMsnm: 4380,
-    ruta: "AGROPECUARIO",
-    giroCode: "0144",
-    destino: "Activo fijo",
-    montoSoles: 16000,
-    plazoMeses: 12,
-    sexoTitular: "M",
-    tipoCarteraSbs: "Microempresa (EMIC)",
-    tenenciaLocalParcela: "Propio",
-    antiguedadActividadAnios: 9,
-    clima: {
-      inundacion: "Sin alerta",
-      huayco: "Alta",
-      heladas: "Crítica",
-      sequiaV3Categoria: "Alto (4.0)",
-      deficitEstructuralAgua: false,
-      fenInundacion: "Sin alerta",
-      fenHuayco: "Sin alerta",
-      fenSequia: "Alta",
-      accesoRutas: "Crítico",
-      distanciaRedVialMetros: 2650,
-    },
-    tiempoReal: {
-      tminPronostico14d: -9.5,
-      pptAcumulada14dMm: 14.0,
-      anomaliaEra5_30dPct: -29,
-      avisoMeteorologico: "Alerta Roja SENAMHI: Heladas severas (-9.5 °C) sobre 4,200 m s. n. m. en Carabaya",
-      contextoVentana: "Campaña de gestación/parición alpaquera con alta vulnerabilidad de crías y bofedales",
-    },
-    obsIn01: "No",
-    obsMm01: "Sí",
-    obsSe01: "No",
-    usaEquipoExtraccionAgua: "No",
-    checklistRespuestas: {
-      "AG-R01": "Cumple",
-      "AG-R02": "Cumple",
-      "AG-R03": "Cumple",
-      "AG-R04": "Mejora prioritaria",
-      "AG-R05": "Cumple",
-    },
-  },
-];
-
-// ============================================================================
-// COMPONENTE PRINCIPAL: 3 SECCIONES (1. DATOS CLIENTE -> 2. CHECKLIST -> CLIC -> 3. RESULTADOS)
+// COMPONENTE PRINCIPAL: COPILOTO CLIMÁTICO (MINIMALIST EDITORIAL UI + FLUJO PROGRESIVO)
 // ============================================================================
 
 function CopilotoClimaticoPage() {
-  const [selectedProfileId, setSelectedProfileId] = useState<string>(ANONYMIZED_PROFILES[0].id);
-
-  // SECCIÓN 1: Datos del Cliente Anonimizado + Coordenada + Monto + Segmento + Actividad
-  const [codigoAnonimo, setCodigoAnonimo] = useState<string>(ANONYMIZED_PROFILES[0].codigoAnonimo);
+  // 1. Estados de la Sección 1 (Ubicación + Operación)
+  const [departamentoMacro, setDepartamentoMacro] = useState<DepartamentoPlataforma>("Ayacucho");
+  const [latInput, setLatInput] = useState<string>("-13.5568");
+  const [lngInput, setLngInput] = useState<string>("-74.1955");
+  const [rutaSeleccionada, setRutaSeleccionada] = useState<RutaEvaluacion>("AGROPECUARIO");
+  const [giroCode, setGiroCode] = useState<string>("0113");
+  const [destino, setDestino] = useState<DestinoCredito>("Capital de trabajo");
+  const [montoSoles, setMontoSoles] = useState<number>(0); // Inicia vacío para flujo progresivo limpio
+  const [plazoMeses, setPlazoMeses] = useState<number>(12);
+  const [escalaNegocio, setEscalaNegocio] = useState<EscalaNegocio>("Microempresa");
+  const [tenenciaLocalParcela, setTenenciaLocalParcela] = useState<"Propio" | "Alquilado" | "Comunal / Familiar">(
+    "Comunal / Familiar"
+  );
+  const [antiguedadActividadAnios, setAntiguedadActividadAnios] = useState<number>(6);
   const [dependenciaIngresos, setDependenciaIngresos] = useState<DependenciaIngresos>(
-    ANONYMIZED_PROFILES[0].dependenciaIngresos
-  );
-  const [latInput, setLatInput] = useState<string>(String(ANONYMIZED_PROFILES[0].lat));
-  const [lngInput, setLngInput] = useState<string>(String(ANONYMIZED_PROFILES[0].lng));
-  const [rutaSeleccionada, setRutaSeleccionada] = useState<RutaEvaluacion>(ANONYMIZED_PROFILES[0].ruta);
-  const [giroCode, setGiroCode] = useState<string>(ANONYMIZED_PROFILES[0].giroCode);
-  const [destino, setDestino] = useState<DestinoCredito>(ANONYMIZED_PROFILES[0].destino);
-  const [montoSoles, setMontoSoles] = useState<number>(ANONYMIZED_PROFILES[0].montoSoles);
-  const [plazoMeses, setPlazoMeses] = useState<number>(ANONYMIZED_PROFILES[0].plazoMeses);
-  const [sexoTitular, setSexoTitular] = useState<"F" | "M">(ANONYMIZED_PROFILES[0].sexoTitular);
-  const [tipoCarteraSbs, setTipoCarteraSbs] = useState<AnonymizedProfile["tipoCarteraSbs"]>(
-    ANONYMIZED_PROFILES[0].tipoCarteraSbs
-  );
-  const [tenenciaLocalParcela, setTenenciaLocalParcela] = useState<AnonymizedProfile["tenenciaLocalParcela"]>(
-    ANONYMIZED_PROFILES[0].tenenciaLocalParcela
-  );
-  const [antiguedadActividadAnios, setAntiguedadActividadAnios] = useState<number>(
-    ANONYMIZED_PROFILES[0].antiguedadActividadAnios
+    "100% de esta actividad (Única fuente)"
   );
   const [enListaExclusion, setEnListaExclusion] = useState<boolean>(false);
   const [showModalExclusion, setShowModalExclusion] = useState<boolean>(false);
 
-  // SECCIÓN 2: Checklist Socioambiental (5 variables) + Verificaciones de campo
-  const [checklistRespuestas, setChecklistRespuestas] = useState<Record<string, RespuestaChecklist>>(
-    ANONYMIZED_PROFILES[0].checklistRespuestas
-  );
-  const [usaEquipoExtraccionAgua, setUsaEquipoExtraccionAgua] = useState<RespuestaCampo>(
-    ANONYMIZED_PROFILES[0].usaEquipoExtraccionAgua
-  );
-  const [activeTooltipId, setActiveTooltipId] = useState<string | null>("AG-R01");
-
-  // CONTROL DEL PASO "CLIC A EVALUAR" -> SECCIÓN 3 (ALERTAS + RECOMENDACIONES UNIFICADAS)
-  // Inicia oculto (false) y se oculta cada vez que cambian los inputs hasta que el usuario dé clic en Evaluar
+  // Control de avance progresivo entre secciones:
+  // La Sección 2 (Checklist) SOLO se despliega si el usuario completó la Sección 1 (Monto > S/ 5,000) y dio clic en "Continuar al Checklist"
+  const [pasoChecklistAbierto, setPasoChecklistAbierto] = useState<boolean>(false);
   const [evaluacionEjecutada, setEvaluacionEjecutada] = useState<boolean>(false);
-  const [inputsModificadosPendientes, setInputsModificadosPendientes] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
 
-  // Datos territoriales y climáticos obtenidos al evaluar la coordenada
-  const [localidadDetectada, setLocalidadDetectada] = useState<string>(ANONYMIZED_PROFILES[0].localidad);
-  const [altitudDetectada, setAltitudDetectada] = useState<number>(ANONYMIZED_PROFILES[0].altitudMsnm);
-  const [inundacion, setInundacion] = useState<NivelAlertaNormal>(ANONYMIZED_PROFILES[0].clima.inundacion);
-  const [huayco, setHuayco] = useState<NivelAlertaNormal>(ANONYMIZED_PROFILES[0].clima.huayco);
-  const [heladas, setHeladas] = useState<NivelAlertaNormal>(ANONYMIZED_PROFILES[0].clima.heladas);
-  const [sequiaV3Categoria, setSequiaV3Categoria] = useState<AnonymizedProfile["clima"]["sequiaV3Categoria"]>(
-    ANONYMIZED_PROFILES[0].clima.sequiaV3Categoria
+  // Checklist Socioambiental (5 variables)
+  const [checklistRespuestas, setChecklistRespuestas] = useState<Record<string, RespuestaChecklist>>({
+    "AG-R01": "Cumple",
+    "AG-R02": "Cumple",
+    "AG-R03": "Cumple",
+    "AG-R04": "Cumple",
+    "AG-R05": "Cumple",
+    "PY-R01": "Cumple",
+    "PY-R02": "Cumple",
+    "PY-R03": "Cumple",
+    "PY-R04": "Cumple",
+    "PY-R05": "Cumple",
+  });
+  const [usaEquipoExtraccionAgua, setUsaEquipoExtraccionAgua] = useState<RespuestaCampo>("Sí");
+  const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
+
+  // Datos territoriales y climáticos obtenidos al evaluar
+  const [localidadDetectada, setLocalidadDetectada] = useState<string>(
+    "Distrito de Los Morochucos, Ayacucho"
   );
-  const [deficitEstructuralAgua, setDeficitEstructuralAgua] = useState<boolean>(
-    ANONYMIZED_PROFILES[0].clima.deficitEstructuralAgua
+  const [altitudDetectada, setAltitudDetectada] = useState<number>(3320);
+  const [inundacion, setInundacion] = useState<NivelAlertaNormal>("Sin alerta");
+  const [huayco, setHuayco] = useState<NivelAlertaNormal>("Sin alerta");
+  const [heladas, setHeladas] = useState<NivelAlertaNormal>("Crítica");
+  const [sequiaV3Categoria, setSequiaV3Categoria] = useState<"Bajo (2.0)" | "Alto (4.0)" | "Muy alto (4.8)">(
+    "Alto (4.0)"
   );
-  const [fenInundacion, setFenInundacion] = useState<NivelAlertaNormal>(
-    ANONYMIZED_PROFILES[0].clima.fenInundacion
-  );
-  const [fenHuayco, setFenHuayco] = useState<NivelAlertaNormal>(ANONYMIZED_PROFILES[0].clima.fenHuayco);
-  const [fenSequia, setFenSequia] = useState<NivelAlertaNormal>(ANONYMIZED_PROFILES[0].clima.fenSequia);
-  const [accesoRutas, setAccesoRutas] = useState<NivelAccesoRutas>(ANONYMIZED_PROFILES[0].clima.accesoRutas);
-  const [distanciaRedVialMetros, setDistanciaRedVialMetros] = useState<number>(
-    ANONYMIZED_PROFILES[0].clima.distanciaRedVialMetros
-  );
-  const [tiempoReal, setTiempoReal] = useState(ANONYMIZED_PROFILES[0].tiempoReal);
-  const [obsIn01, setObsIn01] = useState<RespuestaCampo>(ANONYMIZED_PROFILES[0].obsIn01);
-  const [obsMm01, setObsMm01] = useState<RespuestaCampo>(ANONYMIZED_PROFILES[0].obsMm01);
-  const [obsSe01, setObsSe01] = useState<RespuestaCampo>(ANONYMIZED_PROFILES[0].obsSe01);
+  const [deficitEstructuralAgua, setDeficitEstructuralAgua] = useState<boolean>(true);
+  const [fenInundacion, setFenInundacion] = useState<NivelAlertaNormal>("Sin alerta");
+  const [fenHuayco, setFenHuayco] = useState<NivelAlertaNormal>("Sin alerta");
+  const [fenSequia, setFenSequia] = useState<NivelAlertaNormal>("Crítica");
+  const [accesoRutas, setAccesoRutas] = useState<NivelAccesoRutas>("Alta");
+  const [distanciaRedVialMetros, setDistanciaRedVialMetros] = useState<number>(1240);
+  const [tiempoReal, setTiempoReal] = useState({
+    tminPronostico14d: -4.2,
+    pptAcumulada14dMm: 8.5,
+    anomaliaEra5_30dPct: -38,
+    avisoMeteorologico:
+      "Descenso de temperatura nocturna (-4.2 °C previstos en los próximos 14 días)",
+    contextoVentana:
+      "Campaña sensible a heladas nocturnas y déficit de lluvias (-38% respecto al promedio)",
+  });
+  const [obsIn01, setObsIn01] = useState<RespuestaCampo>("No");
+  const [obsMm01, setObsMm01] = useState<RespuestaCampo>("No");
+  const [obsSe01, setObsSe01] = useState<RespuestaCampo>("No");
   const [copiedSummary, setCopiedSummary] = useState<boolean>(false);
 
-  // Estado de validación geográfica (Perú + 6 Departamentos de la plataforma) y respuesta IA en vivo
+  // Estados de validación geográfica y asistente de coordenadas
   const [geoValidationError, setGeoValidationError] = useState<{
     codigoError: string;
     mensaje: string;
-    departamentoDetectado?: string;
-    paisDetectado?: string;
-    departamentosHabilitados?: string[];
   } | null>(null);
-
-  const [geoValidatedInfo, setGeoValidatedInfo] = useState<{
-    departamentoDetectado: string;
-    provinciaDetectada: string;
-    distritoDetectado: string;
-    localidadMasCercana?: {
-      nombre: string;
-      departamento: string;
-      oficina: string;
-      distanciaKm: number;
-    };
-  } | null>(null);
+  const [autoFixBanner, setAutoFixBanner] = useState<string | null>(null);
+  const [livePreviewPlace, setLivePreviewPlace] = useState<{
+    status: "idle" | "checking" | "ok" | "mismatch_dep" | "out_of_bounds";
+    label: string;
+    departamento?: string;
+  }>({
+    status: "ok",
+    label: "Distrito de Los Morochucos — Coincide con Ayacucho",
+    departamento: "Ayacucho",
+  });
+  const [showMapPickerModal, setShowMapPickerModal] = useState<boolean>(false);
 
   const [geminiLiveOverride, setGeminiLiveOverride] = useState<{
     modeloUtilizado: string;
@@ -679,106 +532,23 @@ function CopilotoClimaticoPage() {
     }>;
   } | null>(null);
 
-  // Estados para evitar errores al digitar coordenada: Selector Macro de Departamento, Auto-corrección y Modal de Mapa bajo demanda
-  type DepartamentoPlataforma =
-    | "Puno"
-    | "Ayacucho"
-    | "Huancavelica"
-    | "Junín"
-    | "Huánuco"
-    | "Cajamarca";
+  const marcarCambioInput = () => {
+    setEvaluacionEjecutada(false);
+    setGeoValidationError(null);
+  };
 
-  const DEPARTAMENTOS_MACRO: Array<{
-    departamento: DepartamentoPlataforma;
-    label: string;
-    defaultLat: number;
-    defaultLng: number;
-    defaultAltitud: number;
-    referenciaCapitalORegion: string;
-  }> = [
-    {
-      departamento: "Puno",
-      label: "Departamento de Puno (Altiplano / Sur)",
-      defaultLat: -14.8864,
-      defaultLng: -70.5889,
-      defaultAltitud: 3915,
-      referenciaCapitalORegion: "Puno (Ref. inicial Ayaviri / Melgar)",
-    },
-    {
-      departamento: "Ayacucho",
-      label: "Departamento de Ayacucho (Sierra Centro-Sur)",
-      defaultLat: -13.5568,
-      defaultLng: -74.1955,
-      defaultAltitud: 3320,
-      referenciaCapitalORegion: "Ayacucho (Ref. inicial Los Morochucos / Cangallo)",
-    },
-    {
-      departamento: "Huancavelica",
-      label: "Departamento de Huancavelica (Sierra Central)",
-      defaultLat: -12.3989,
-      defaultLng: -74.8667,
-      defaultAltitud: 3276,
-      referenciaCapitalORegion: "Huancavelica (Ref. inicial Pampas / Tayacaja)",
-    },
-    {
-      departamento: "Junín",
-      label: "Departamento de Junín (Valle del Mantaro / Selva Central)",
-      defaultLat: -11.4189,
-      defaultLng: -75.6892,
-      defaultAltitud: 3053,
-      referenciaCapitalORegion: "Junín (Ref. inicial Tarma / Jauja)",
-    },
-    {
-      departamento: "Huánuco",
-      label: "Departamento de Huánuco (Sierra y Alto Huallaga)",
-      defaultLat: -9.8975,
-      defaultLng: -75.9942,
-      defaultAltitud: 2560,
-      referenciaCapitalORegion: "Huánuco (Ref. inicial Panao / Aucayacu)",
-    },
-    {
-      departamento: "Cajamarca",
-      label: "Departamento de Cajamarca (Sierra y Selva Norte)",
-      defaultLat: -5.7089,
-      defaultLng: -78.8078,
-      defaultAltitud: 729,
-      referenciaCapitalORegion: "Cajamarca (Ref. inicial Jaén / San Miguel)",
-    },
-  ];
-
-  const [departamentoMacro, setDepartamentoMacro] = useState<DepartamentoPlataforma>("Puno");
-  const [busquedaLocalidad, setBusquedaLocalidad] = useState<string>("");
-  const [showDropdownLocalidad, setShowDropdownLocalidad] = useState<boolean>(false);
-  const [autoFixBanner, setAutoFixBanner] = useState<string | null>(null);
-  const [livePreviewPlace, setLivePreviewPlace] = useState<{
-    status: "idle" | "checking" | "ok" | "mismatch_dep" | "out_of_bounds";
-    label: string;
-    departamento?: string;
-  }>({
-    status: "ok",
-    label: "Ayaviri, Prov. Melgar — Coincide con Dpto. Puno",
-    departamento: "Puno",
-  });
-  const [showMapPickerModal, setShowMapPickerModal] = useState<boolean>(false);
-
-  // Filtrar catálogo rápido de localidades según el Departamento Macro seleccionado
-  const sugerenciasLocalidades = useMemo(() => {
-    return LOCALIDADES_CATALOGO_RAPIDO.filter((l) => l.departamento === departamentoMacro);
-  }, [departamentoMacro]);
-
-  // Pre-verificación en vivo del lugar cada vez que cambia Latitud / Longitud o el Departamento Macro
+  // Pre-verificación en vivo de la coordenada contra el Departamento seleccionado
   useEffect(() => {
     const lat = parseFloat(latInput);
     const lng = parseFloat(lngInput);
     if (isNaN(lat) || isNaN(lng)) {
       setLivePreviewPlace({
         status: "out_of_bounds",
-        label: "Coordenada incompleta o con formato no numérico",
+        label: "Ingrese una latitud y longitud válidas",
       });
       return;
     }
 
-    // Si olvidó el signo negativo o invirtió Lat/Lng, detectar y auto-corregir
     if ((lat > 0 && lat <= 19) || (lng > 0 && lng <= 82) || (lat <= -68 && lng >= -19)) {
       const fixed = parseAndAutoFixPeruCoordinates(`${lat} ${lng}`);
       if (fixed) {
@@ -809,7 +579,7 @@ function CopilotoClimaticoPage() {
           if (!isPeru) {
             setLivePreviewPlace({
               status: "out_of_bounds",
-              label: `Fuera del Perú (${data.countryName || "Océano / Exterior"}) — Verifique los dígitos`,
+              label: `Coordenada fuera del Perú (${data.countryName || "Exterior"})`,
             });
             return;
           }
@@ -827,34 +597,33 @@ function CopilotoClimaticoPage() {
           if (depOk && coincideConMacro) {
             setLivePreviewPlace({
               status: "ok",
-              label: `${city ? `${city} — ` : ""}Coincide con Dpto. ${departamentoMacro}`,
+              label: `${city ? `${city} — ` : ""}Ubicado en ${departamentoMacro}`,
               departamento: dep,
             });
-            setLocalidadDetectada(`${city ? `${city}, ` : ""}Dpto. ${departamentoMacro}`);
+            setLocalidadDetectada(`${city ? `${city}, ` : ""}${departamentoMacro}`);
           } else if (depOk && !coincideConMacro) {
             setLivePreviewPlace({
               status: "mismatch_dep",
-              label: `Atención: La coordenada cae en Dpto. ${dep} (${city}), distinto al Dpto. ${departamentoMacro} seleccionado`,
+              label: `La coordenada corresponde a ${dep} (${city}), distinto a ${departamentoMacro}`,
               departamento: dep,
             });
-            setLocalidadDetectada(`${city ? `${city}, ` : ""}Dpto. ${dep}`);
+            setLocalidadDetectada(`${city ? `${city}, ` : ""}${dep}`);
           } else {
             setLivePreviewPlace({
               status: "out_of_bounds",
-              label: `Ubicado en ${city ? `${city}, ` : ""}Dpto. ${dep || "No habilitado"} (Fuera de los 6 departamentos)`,
+              label: `Ubicado en ${dep || "zona fuera de cobertura"} (Fuera de los 6 departamentos habilitados)`,
               departamento: dep,
             });
           }
         }
       } catch {
-        // Mantiene estado previo si no hay respuesta
+        // Mantiene estado previo
       }
     }, 350);
 
     return () => clearTimeout(timer);
   }, [latInput, lngInput, departamentoMacro]);
 
-  // Cambiar el Departamento Macro arriba -> Carga la coordenada base de ese departamento
   const handleSelectDepartamentoMacro = (nuevoDep: DepartamentoPlataforma) => {
     setDepartamentoMacro(nuevoDep);
     const info = DEPARTAMENTOS_MACRO.find((d) => d.departamento === nuevoDep);
@@ -862,28 +631,21 @@ function CopilotoClimaticoPage() {
       setLatInput(String(info.defaultLat));
       setLngInput(String(info.defaultLng));
       setAltitudDetectada(info.defaultAltitud);
-      setLocalidadDetectada(info.referenciaCapitalORegion);
-      setAutoFixBanner(
-        `Departamento macro cambiado a ${nuevoDep}. Ahora puedes ajustar abajo la Latitud y Longitud específica del cliente.`
-      );
+      setLocalidadDetectada(info.referenciaRegion);
+      setAutoFixBanner(null);
       marcarCambioInput();
     }
   };
 
-  // Seleccionar una localidad de referencia dentro del departamento
   const handleSelectLocalidadCatalogo = (loc: LocalidadConocida) => {
     setDepartamentoMacro(loc.departamento);
     setLatInput(String(loc.lat));
     setLngInput(String(loc.lng));
-    setLocalidadDetectada(`${loc.distrito}, Prov. ${loc.provincia}, Dpto. ${loc.departamento}`);
+    setLocalidadDetectada(`${loc.distrito}, ${loc.provincia}, ${loc.departamento}`);
     setAltitudDetectada(loc.altitudMsnm);
-    setBusquedaLocalidad(loc.nombre);
-    setShowDropdownLocalidad(false);
-    setAutoFixBanner(`Coordenada cargada para ${loc.nombre}`);
     marcarCambioInput();
   };
 
-  // Pegar coordenada o link de Google Maps en 1 clic
   const handleSmartPasteCoordinate = async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -892,21 +654,17 @@ function CopilotoClimaticoPage() {
         setLatInput(String(parsed.lat));
         setLngInput(String(parsed.lng));
         setAutoFixBanner(
-          parsed.autoCorrectionNote ||
-            `Coordenada extraída del portapapeles: (${parsed.lat}, ${parsed.lng})`
+          parsed.autoCorrectionNote || `Coordenada pegada: ${parsed.lat}, ${parsed.lng}`
         );
         marcarCambioInput();
       } else {
-        setAutoFixBanner(
-          "No se detectó un par de coordenadas válido en el portapapeles (ej. -14.8864, -70.5889)."
-        );
+        setAutoFixBanner("No se detectó una coordenada válida en el portapapeles.");
       }
     } catch {
-      setAutoFixBanner("Pega directamente con Ctrl+V dentro del campo Latitud.");
+      setAutoFixBanner("Puedes pegar directamente con Ctrl+V en la casilla de Latitud.");
     }
   };
 
-  // Capturar GPS actual del dispositivo
   const handleUseDeviceGps = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -915,81 +673,143 @@ function CopilotoClimaticoPage() {
         const lng = Number(pos.coords.longitude.toFixed(5));
         setLatInput(String(lat));
         setLngInput(String(lng));
-        setAutoFixBanner(`Ubicación GPS de tu dispositivo capturada: (${lat}, ${lng})`);
+        setAutoFixBanner(`Ubicación actual capturada: ${lat}, ${lng}`);
         marcarCambioInput();
       },
       () => {
-        setAutoFixBanner("No se pudo acceder al GPS del navegador.");
+        setAutoFixBanner("No se pudo acceder a la ubicación del navegador.");
       }
     );
-  };
-
-  const marcarCambioInput = () => {
-    setEvaluacionEjecutada(false);
-    setInputsModificadosPendientes(true);
-    setGeoValidationError(null);
   };
 
   const handleCambiarRuta = (nuevaRuta: RutaEvaluacion) => {
     setRutaSeleccionada(nuevaRuta);
     const primerGiro = GIROS_CATALOG.find((g) => g.ruta === nuevaRuta);
     if (primerGiro) setGiroCode(primerGiro.code);
-    setActiveTooltipId(nuevaRuta === "AGROPECUARIO" ? "AG-R01" : "PY-R01");
+    setActiveTooltipId(null);
     marcarCambioInput();
   };
 
-  const handleSelectProfile = (p: AnonymizedProfile) => {
-    setSelectedProfileId(p.id);
-    setCodigoAnonimo(p.codigoAnonimo);
-    setDependenciaIngresos(p.dependenciaIngresos);
-    setDepartamentoMacro(p.id === "perfil-pyme-cusco" ? "Junín" : "Puno");
-    setLatInput(String(p.lat));
-    setLngInput(String(p.lng));
-    setRutaSeleccionada(p.ruta);
-    setGiroCode(p.giroCode);
-    setDestino(p.destino);
-    setMontoSoles(p.montoSoles);
-    setPlazoMeses(p.plazoMeses);
-    setSexoTitular(p.sexoTitular);
-    setTipoCarteraSbs(p.tipoCarteraSbs);
-    setTenenciaLocalParcela(p.tenenciaLocalParcela);
-    setAntiguedadActividadAnios(p.antiguedadActividadAnios);
-    setEnListaExclusion(false);
-    setLocalidadDetectada(p.localidad);
-    setAltitudDetectada(p.altitudMsnm);
-    setInundacion(p.clima.inundacion);
-    setHuayco(p.clima.huayco);
-    setHeladas(p.clima.heladas);
-    setSequiaV3Categoria(p.clima.sequiaV3Categoria);
-    setDeficitEstructuralAgua(p.clima.deficitEstructuralAgua);
-    setFenInundacion(p.clima.fenInundacion);
-    setFenHuayco(p.clima.fenHuayco);
-    setFenSequia(p.clima.fenSequia);
-    setAccesoRutas(p.clima.accesoRutas);
-    setDistanciaRedVialMetros(p.clima.distanciaRedVialMetros);
-    setTiempoReal(p.tiempoReal);
-    setObsIn01(p.obsIn01);
-    setObsMm01(p.obsMm01);
-    setObsSe01(p.obsSe01);
-    setUsaEquipoExtraccionAgua(p.usaEquipoExtraccionAgua);
-    setChecklistRespuestas(p.checklistRespuestas);
-    setActiveTooltipId(p.ruta === "AGROPECUARIO" ? "AG-R01" : "PY-R01");
-    setEvaluacionEjecutada(false);
-    setInputsModificadosPendientes(true);
+  // ============================================================================
+  // REGLA OFICIAL DEL MONTO SOLICITADO (S/) — FLUJO PROGRESIVO
+  // ============================================================================
+  const UMBRAL_CHECKLIST_SOLES = 5000;
+  const esAgro = rutaSeleccionada === "AGROPECUARIO";
+
+  const validacionMonto = useMemo(() => {
+    const tieneMonto = montoSoles > 0;
+    const requiereChecklist = montoSoles > UMBRAL_CHECKLIST_SOLES;
+    const montoFormateado = tieneMonto ? `S/ ${montoSoles.toLocaleString("es-PE")}` : "";
+
+    return {
+      tieneMonto,
+      requiereChecklist,
+      montoFormateado,
+    };
+  }, [montoSoles]);
+
+  const handleMontoChange = (rawVal: string) => {
+    const soloDigitos = rawVal.replace(/[^\d]/g, "");
+    const num = soloDigitos ? parseInt(soloDigitos, 10) : 0;
+    setMontoSoles(num);
+    if (num <= UMBRAL_CHECKLIST_SOLES) {
+      setPasoChecklistAbierto(false);
+    }
+    marcarCambioInput();
   };
 
-  // ACCIÓN DEL BOTÓN PRINCIPAL: "EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES"
-  // Conecta al endpoint real POST /api/v1/copiloto/evaluate (Filtro Perú + 6 Dptos + Open-Meteo + OSM + Gemini IA)
+  const giroActual = useMemo(
+    () =>
+      GIROS_CATALOG.find((g) => g.code === giroCode) ??
+      GIROS_CATALOG.find((g) => g.ruta === rutaSeleccionada) ??
+      GIROS_CATALOG[0],
+    [giroCode, rutaSeleccionada]
+  );
+
+  // Evaluación del Checklist de 5 condiciones
+  const evaluacionChecklist = useMemo(() => {
+    const bancoPreguntas = esAgro ? CHECKLIST_AGRO : CHECKLIST_PYME;
+
+    const filas = bancoPreguntas.map((q) => {
+      const visiblePorDestino = q.destinosAplica.includes(destino);
+      const respuestaEfectiva: RespuestaChecklist = visiblePorDestino
+        ? checklistRespuestas[q.id] ?? "Cumple"
+        : "No aplica";
+
+      const puntos =
+        respuestaEfectiva === "Mejora prioritaria"
+          ? 3
+          : respuestaEfectiva === "Necesita mejora"
+          ? 1
+          : 0;
+
+      const pautaActiva =
+        respuestaEfectiva === "Mejora prioritaria"
+          ? q.pautaPrioritaria
+          : respuestaEfectiva === "Necesita mejora"
+          ? q.pautaMejora
+          : null;
+
+      return {
+        ...q,
+        visiblePorDestino,
+        respuestaEfectiva,
+        puntos,
+        pautaActiva,
+      };
+    });
+
+    if (!validacionMonto.requiereChecklist) {
+      return {
+        filas,
+        mejorasOrdinarias: 0,
+        mejorasPrioritarias: 0,
+        totalMejoras: 0,
+        puntajeChecklist: 0,
+        nivelChecklist: "Bajo" as NivelRiesgoFinal,
+        requiereVisitaPostDesembolso: false,
+      };
+    }
+
+    const mejorasOrdinarias = filas.filter((f) => f.respuestaEfectiva === "Necesita mejora").length;
+    const mejorasPrioritarias = filas.filter((f) => f.respuestaEfectiva === "Mejora prioritaria").length;
+    const totalMejoras = mejorasOrdinarias + mejorasPrioritarias;
+    const puntajeChecklist = filas.reduce((acc, f) => acc + f.puntos, 0);
+
+    let nivelChecklist: NivelRiesgoFinal = "Bajo";
+    if (mejorasPrioritarias >= 1 || totalMejoras >= 3) {
+      nivelChecklist = "Alto";
+    } else if (totalMejoras >= 1) {
+      nivelChecklist = "Medio";
+    }
+
+    return {
+      filas,
+      mejorasOrdinarias,
+      mejorasPrioritarias,
+      totalMejoras,
+      puntajeChecklist,
+      nivelChecklist,
+      requiereVisitaPostDesembolso: mejorasPrioritarias >= 1,
+    };
+  }, [esAgro, destino, checklistRespuestas, validacionMonto.requiereChecklist]);
+
+  // ACCIÓN PARA EVALUAR (DESDE SECCIÓN 1 SI <= S/ 5,000 O DESDE SECCIÓN 2 SI > S/ 5,000)
   const handleEjecutarEvaluacion = async () => {
     const lat = parseFloat(latInput);
     const lng = parseFloat(lngInput);
     setIsEvaluating(true);
     setGeoValidationError(null);
 
+    const tipoCarteraSbsBackend =
+      escalaNegocio === "Pequeña Empresa"
+        ? "Pequeña Empresa (EPEQ)"
+        : "Microempresa (EMIC)";
+
     try {
       const brechasTexto = evaluacionChecklist.filas
         .filter((f) => f.pautaActiva)
-        .map((f) => `${f.id} (${f.respuestaEfectiva}): ${f.pregunta}`);
+        .map((f) => `${f.pregunta} (${f.respuestaEfectiva})`);
 
       const res = await fetch("/api/v1/copiloto/evaluate", {
         method: "POST",
@@ -1006,8 +826,8 @@ function CopilotoClimaticoPage() {
           tenenciaLocalParcela,
           antiguedadActividadAnios,
           dependenciaIngresos,
-          sexoTitular,
-          tipoCarteraSbs,
+          sexoTitular: "F",
+          tipoCarteraSbs: tipoCarteraSbsBackend,
           checklistSummary: {
             nivelChecklist: evaluacionChecklist.nivelChecklist,
             totalMejoras: evaluacionChecklist.totalMejoras,
@@ -1019,27 +839,16 @@ function CopilotoClimaticoPage() {
 
       const payload = await res.json();
 
-      // 1. Verificar el primer filtro geográfico (¿Está en Perú y dentro de los 6 departamentos?)
       if (payload?.validacionGeografica && !payload.validacionGeografica.permitido) {
         setGeoValidationError({
           codigoError: payload.validacionGeografica.codigoError,
           mensaje: payload.validacionGeografica.mensaje,
-          departamentoDetectado: payload.validacionGeografica.departamentoDetectado,
-          paisDetectado: payload.validacionGeografica.paisDetectado,
-          departamentosHabilitados: payload.validacionGeografica.departamentosHabilitados,
         });
         setEvaluacionEjecutada(false);
         return;
       }
 
-      // 2. Coordenada validada dentro de Perú y de los 6 departamentos de la plataforma
       if (payload?.validacionGeografica?.permitido) {
-        setGeoValidatedInfo({
-          departamentoDetectado: payload.validacionGeografica.departamentoDetectado,
-          provinciaDetectada: payload.validacionGeografica.provinciaDetectada,
-          distritoDetectado: payload.validacionGeografica.distritoDetectado,
-          localidadMasCercana: payload.validacionGeografica.localidadMasCercana,
-        });
         setLocalidadDetectada(payload.validacionGeografica.ubicacionFormateada);
       }
 
@@ -1078,7 +887,6 @@ function CopilotoClimaticoPage() {
       }
 
       setEvaluacionEjecutada(true);
-      setInputsModificadosPendientes(false);
       setTimeout(() => {
         document.getElementById("seccion-resultados-copiloto")?.scrollIntoView({
           behavior: "smooth",
@@ -1086,137 +894,13 @@ function CopilotoClimaticoPage() {
         });
       }, 80);
     } catch {
-      // Fallback en caso de error de red local
       setEvaluacionEjecutada(true);
-      setInputsModificadosPendientes(false);
     } finally {
       setIsEvaluating(false);
     }
   };
 
-  // ============================================================================
-  // MOTOR DE REGLAS (EXCEL MAESTRO V5.24 + COPILOTO IA)
-  // ============================================================================
-
-  const esAgro = rutaSeleccionada === "AGROPECUARIO";
-
-  // ============================================================================
-  // REGLA OFICIAL DEL MONTO SOLICITADO (S/) — MAESTRO V5.24 & DEA RF-003
-  // Umbral operativo parametrizable X = S/ 5,000 (Maestro V5.24)
-  // Monto <= X: Solo Evaluación Climática automática (no llena checklist)
-  // Monto > X: Evaluación Completa (Clima + Checklist)
-  // ============================================================================
-  const UMBRAL_CHECKLIST_SOLES = 5000;
-
-  const validacionMonto = useMemo(() => {
-    const requiereChecklist = montoSoles > UMBRAL_CHECKLIST_SOLES;
-    const montoFormateado = `S/ ${montoSoles.toLocaleString("es-PE")}`;
-
-    if (montoSoles <= 0) {
-      return {
-        esValido: false,
-        requiereChecklist: false,
-        montoFormateado,
-        estadoBadge: "Ingrese monto (> S/ 0)",
-        mensajeError: "Ingrese un monto solicitado mayor a S/ 0.",
-      };
-    }
-
-    return {
-      esValido: true,
-      requiereChecklist,
-      montoFormateado,
-      estadoBadge: requiereChecklist
-        ? `> S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Checklist Obligatorio`
-        : `≤ S/ ${UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")} → Exonerado de Checklist`,
-      mensajeError: null as string | null,
-    };
-  }, [montoSoles]);
-
-  const handleMontoChange = (rawVal: string) => {
-    const soloDigitos = rawVal.replace(/[^\d]/g, "");
-    const num = soloDigitos ? parseInt(soloDigitos, 10) : 0;
-    setMontoSoles(num);
-    marcarCambioInput();
-  };
-
-  const giroActual = useMemo(
-    () =>
-      GIROS_CATALOG.find((g) => g.code === giroCode) ??
-      GIROS_CATALOG.find((g) => g.ruta === rutaSeleccionada) ??
-      GIROS_CATALOG[0],
-    [giroCode, rutaSeleccionada]
-  );
-
-  // Evaluación de las 5 variables del Checklist (Sección 2)
-  const evaluacionChecklist = useMemo(() => {
-    const bancoPreguntas = esAgro ? CHECKLIST_AGRO : CHECKLIST_PYME;
-
-    const filas = bancoPreguntas.map((q) => {
-      const visiblePorDestino = q.destinosAplica.includes(destino);
-      const respuestaEfectiva: RespuestaChecklist = visiblePorDestino
-        ? checklistRespuestas[q.id] ?? "Cumple"
-        : "No aplica";
-
-      const puntos =
-        respuestaEfectiva === "Mejora prioritaria"
-          ? 3
-          : respuestaEfectiva === "Necesita mejora"
-          ? 1
-          : 0;
-
-      const pautaActiva =
-        respuestaEfectiva === "Mejora prioritaria"
-          ? q.pautaPrioritaria
-          : respuestaEfectiva === "Necesita mejora"
-          ? q.pautaMejora
-          : null;
-
-      return {
-        ...q,
-        visiblePorDestino,
-        respuestaEfectiva,
-        puntos,
-        pautaActiva,
-      };
-    });
-
-    const mejorasOrdinarias = filas.filter((f) => f.respuestaEfectiva === "Necesita mejora").length;
-    const mejorasPrioritarias = filas.filter((f) => f.respuestaEfectiva === "Mejora prioritaria").length;
-    const totalMejoras = mejorasOrdinarias + mejorasPrioritarias;
-    const puntajeChecklist = filas.reduce((acc, f) => acc + f.puntos, 0);
-
-    if (!validacionMonto.requiereChecklist) {
-      return {
-        filas,
-        mejorasOrdinarias: 0,
-        mejorasPrioritarias: 0,
-        totalMejoras: 0,
-        puntajeChecklist: 0,
-        nivelChecklist: "Bajo" as NivelRiesgoFinal,
-        requiereVisitaPostDesembolso: false,
-      };
-    }
-
-    let nivelChecklist: NivelRiesgoFinal = "Bajo";
-    if (mejorasPrioritarias >= 1 || totalMejoras >= 3) {
-      nivelChecklist = "Alto";
-    } else if (totalMejoras >= 1) {
-      nivelChecklist = "Medio";
-    }
-
-    return {
-      filas,
-      mejorasOrdinarias,
-      mejorasPrioritarias,
-      totalMejoras,
-      puntajeChecklist,
-      nivelChecklist,
-      requiereVisitaPostDesembolso: mejorasPrioritarias >= 1,
-    };
-  }, [esAgro, destino, checklistRespuestas, validacionMonto.requiereChecklist]);
-
-  // Evaluación Climática Territorial (Sección 3)
+  // Evaluación Climática Territorial
   const evaluacionClima = useMemo(() => {
     const ptsNivel = (n: NivelAlertaNormal | NivelAccesoRutas) =>
       n === "Crítica" || n === "Crítico" ? 2 : n === "Alta" ? 1 : 0;
@@ -1294,13 +978,13 @@ function CopilotoClimaticoPage() {
     accesoRutas,
   ]);
 
-  // Recomendaciones automáticas por variable climática (Excel Maestro Hoja 08)
+  // Recomendaciones automáticas por variable climática (sin códigos técnicos)
   const planesClimaticos = useMemo(() => {
     const items: {
-      codigo: string;
+      id: string;
       variable: string;
       preguntaCampo?: {
-        codigo: string;
+        id: string;
         texto: string;
         valor: RespuestaCampo;
         onChange: (val: RespuestaCampo) => void;
@@ -1318,12 +1002,12 @@ function CopilotoClimaticoPage() {
         );
       }
       items.push({
-        codigo: fenHuayco !== "Sin alerta" ? "AUTO-FEN-HU" : "AUTO-HU",
-        variable: `HUAYCO / MOVIMIENTO EN MASA — ${
-          huayco !== "Sin alerta" ? huayco.toUpperCase() : `FEN ${fenHuayco.toUpperCase()}`
+        id: "plan-huayco",
+        variable: `Deslizamientos y Huaycos — Alerta ${
+          huayco !== "Sin alerta" ? huayco : fenHuayco
         }`,
         preguntaCampo: {
-          codigo: "OBS-MM-01",
+          id: "obs-huayco",
           texto: "¿La ubicación está cerca de un río, quebrada o acequia?",
           valor: obsMm01,
           onChange: setObsMm01,
@@ -1342,12 +1026,12 @@ function CopilotoClimaticoPage() {
         );
       }
       items.push({
-        codigo: fenInundacion !== "Sin alerta" ? "AUTO-FEN-IN" : "AUTO-IN",
-        variable: `INUNDACIONES — ${
-          inundacion !== "Sin alerta" ? inundacion.toUpperCase() : `FEN ${fenInundacion.toUpperCase()}`
+        id: "plan-inundacion",
+        variable: `Inundaciones — Alerta ${
+          inundacion !== "Sin alerta" ? inundacion : fenInundacion
         }`,
         preguntaCampo: {
-          codigo: "OBS-IN-01",
+          id: "obs-inundacion",
           texto: "¿La ubicación está cerca de un río, quebrada o acequia?",
           valor: obsIn01,
           onChange: setObsIn01,
@@ -1366,27 +1050,25 @@ function CopilotoClimaticoPage() {
         );
       }
       items.push({
-        codigo: "AUTO-AR",
-        variable: `ACCESO A RUTAS VIALES — ${accesoRutas.toUpperCase()} (${distanciaRedVialMetros} m a red vial)`,
+        id: "plan-acceso",
+        variable: `Acceso a Rutas Viales — Nivel ${accesoRutas} (${distanciaRedVialMetros} m a vía más cercana)`,
         planesActivos: planes,
       });
     }
 
     if (esAgro && (evaluacionClima.nivelSequiaVisible === "Crítica" || fenSequia !== "Sin alerta")) {
       const planes = [
-        "1. Organizar el uso del agua para asegurar primero las necesidades principales del cultivo, los animales o el negocio.",
+        "1. Organizar el uso del agua para asegurar primero las necesidades principales del cultivo o los animales.",
       ];
       if (obsSe01 === "No") {
         planes.push("2. Almacenar agua en un reservorio o recipiente seguro y protegido.");
       }
       items.push({
-        codigo: fenSequia !== "Sin alerta" ? "AUTO-FEN-SE" : "AUTO-SE",
-        variable: `SEQUÍA Y DÉFICIT HÍDRICO — ${
-          evaluacionClima.nivelSequiaVisible === "Crítica" ? "CRÍTICA" : `FEN ${fenSequia.toUpperCase()}`
-        }`,
+        id: "plan-sequia",
+        variable: "Sequía y Disponibilidad de Agua — Alerta Crítica",
         preguntaCampo: {
-          codigo: "OBS-SE-01",
-          texto: "¿Cuenta con acceso a recursos hídricos cercanos?",
+          id: "obs-sequia",
+          texto: "¿Cuenta con acceso a fuentes de agua cercanas?",
           valor: obsSe01,
           onChange: setObsSe01,
         },
@@ -1397,12 +1079,12 @@ function CopilotoClimaticoPage() {
     if (esAgro && heladas !== "Sin alerta") {
       const esPecuario = giroActual.subtipoAgro === "PECUARIO";
       items.push({
-        codigo: esPecuario ? "AUTO-HE-PEC" : "AUTO-HE-AGR",
-        variable: `HELADAS — ${heladas.toUpperCase()} (${esPecuario ? "Actividad Pecuaria" : "Actividad Agrícola"})`,
+        id: "plan-heladas",
+        variable: `Heladas — Alerta ${heladas} (${esPecuario ? "Crianza de animales" : "Cultivos"})`,
         planesActivos: [
           esPecuario
             ? "1. Guardar una reserva de alimento y agua para los animales durante la época de frío."
-            : "1. Proteger cultivos: Utiliza coberturas, mantas térmicas, microtúneles, invernaderos u otros sistemas que permitan reducir el impacto de las heladas sobre los cultivos.",
+            : "1. Proteger los cultivos utilizando coberturas, mantas térmicas, microtúneles o sistemas que reduzcan el impacto de las heladas.",
         ],
       });
     }
@@ -1431,7 +1113,7 @@ function CopilotoClimaticoPage() {
     return inv[Math.max(orden[evaluacionClima.nivelClima], orden[evaluacionChecklist.nivelChecklist])];
   }, [evaluacionClima.nivelClima, evaluacionChecklist.nivelChecklist]);
 
-  // Recomendaciones y preguntas del Copiloto IA personalizadas con los datos del cliente anonimizado
+  // Copiloto IA en lenguaje natural y claro
   const copilotoIa = useMemo(() => {
     const preguntasIndagacion: {
       id: string;
@@ -1444,13 +1126,13 @@ function CopilotoClimaticoPage() {
       const esPecuario = giroActual.subtipoAgro === "PECUARIO";
       preguntasIndagacion.push({
         id: "IA-HE",
-        foco: `Mitigación de Heladas (${tiempoReal.tminPronostico14d} °C pronosticados a 14 días)`,
+        foco: `Protección ante Heladas (${tiempoReal.tminPronostico14d} °C pronosticados a 14 días)`,
         pregunta: esPecuario
-          ? "¿Con cuántos cobertizos operativos y reserva de heno/forraje cuenta para proteger a las madres y crías en las próximas semanas de helada?"
-          : `¿En qué etapa fenológica está hoy su cultivo (${giroActual.actividadCorta}) y qué lote cuenta con riego previo a la helada, coberturas o foliar anti-estrés?`,
+          ? "¿Con cuántos cobertizos operativos y reserva de forraje cuenta para proteger a las madres y crías en las próximas semanas de frío?"
+          : `¿En qué etapa está hoy su ${giroActual.actividadCorta.toLowerCase()} y qué parte de la parcela cuenta con riego previo a la helada, coberturas o abono foliar?`,
         queValidar: esPecuario
-          ? "Verificar que el cobertizo cubra al menos el 70% de animales vulnerables o incluir forraje/cobertizo dentro del monto solicitado."
-          : "Si el cultivo entra a floración en plena ventana de helada (-4 °C), validar ingresos secundarios del hogar para no estresar las primeras cuotas.",
+          ? "Verificar que el cobertizo cubra al menos el 70% de animales vulnerables o incluir forraje y abrigo dentro del financiamiento."
+          : "Si el cultivo está en floración durante días de helada, validar ingresos adicionales del hogar para no comprometer las primeras cuotas.",
       });
     }
 
@@ -1462,96 +1144,94 @@ function CopilotoClimaticoPage() {
     ) {
       preguntasIndagacion.push({
         id: "IA-IN-HU",
-        foco: `Protección de Activos e Inventario (Tenencia: ${tenenciaLocalParcela})`,
+        foco: `Resguardo del Negocio o Parcela (Local/Parcela: ${tenenciaLocalParcela})`,
         pregunta: esAgro
-          ? "¿Qué proporción de sus parcelas se ubica en ribera o pie de ladera y tiene canales de drenaje limpios antes del pico de lluvias?"
-          : `Con pronóstico de ${tiempoReal.pptAcumulada14dMm} mm de lluvia en 14 días en un local ${tenenciaLocalParcela.toLowerCase()}, ¿a qué altura sobre el piso almacena hoy su mercadería o equipos de ${giroActual.actividadCorta}?`,
+          ? "¿Qué parte de sus terrenos se ubica cerca de riberas o laderas y tiene canales de drenaje limpios antes de las lluvias fuertes?"
+          : `Con pronóstico de ${tiempoReal.pptAcumulada14dMm} mm de lluvia en 14 días en un local ${tenenciaLocalParcela.toLowerCase()}, ¿a qué altura sobre el piso almacena su mercadería o equipos?`,
         queValidar:
           obsIn01 === "Sí" || obsMm01 === "Sí"
-            ? "ALTA PRIORIDAD: La ubicación está cerca de río/quebrada. Exigir parihuelas o estanterías elevadas (> 40 cm) antes del desembolso."
-            : "Confirmar que el capital de trabajo financiado no se almacene a ras del suelo.",
+            ? "La ubicación está cerca de un río o quebrada: validar el uso de parihuelas o estanterías elevadas (> 40 cm) antes del desembolso."
+            : "Confirmar que el capital de trabajo financiado no se almacene directamente sobre el suelo.",
       });
     }
 
     if (accesoRutas !== "Sin alerta") {
       preguntasIndagacion.push({
         id: "IA-AR",
-        foco: `Continuidad Comercial y Canal de Pago (${distanciaRedVialMetros} m a red vial)`,
+        foco: `Continuidad Comercial y Canal de Pago (${distanciaRedVialMetros} m a vía más cercana)`,
         pregunta:
-          "Si el camino habitual se interrumpe por lluvias o deslizamientos durante una semana, ¿por qué vía alterna traslada su producto y qué canal digital (Yape, Bim o Agente) usará para pagar su cuota sin desplazarse?",
+          "Si el camino habitual se interrumpe por lluvias o deslizamientos durante una semana, ¿por qué vía alterna traslada su producto y qué medio digital (Yape, Bim o Agente) usará para pagar su cuota?",
         queValidar:
-          "Dejar habilitado un canal de pago digital o agente corresponsal accesible sin cruzar quebradas críticas.",
+          "Dejar acordado un canal de pago digital o agente cercano que no requiera cruzar quebradas riesgosas.",
       });
     }
 
     if (esAgro && (evaluacionClima.nivelSequiaVisible === "Crítica" || fenSequia !== "Sin alerta")) {
       preguntasIndagacion.push({
         id: "IA-SE",
-        foco: `Seguridad Hídrica de la Campaña (${sequiaV3Categoria})`,
+        foco: "Disponibilidad de Agua para la Campaña",
         pregunta:
           obsSe01 === "No"
-            ? "Al no tener fuente de agua cercana permanente, ¿de qué reservorio o turno de riego dependerá si las lluvias se retrasan 20 días?"
-            : "¿El caudal de su toma o manantial cubre toda la campaña seca o requiere financiar micro-reservorio / riego tecnificado?",
+            ? "Al no tener una fuente de agua cercana permanente, ¿de qué reservorio o turno de riego dependerá si las lluvias se retrasan?"
+            : "¿El caudal de su toma o manantial alcanza para toda la temporada seca o requiere financiar almacenamiento de agua?",
         queValidar:
-          "Evitar concentrar el 100% del pago del crédito en una sola cosecha de secano puro sin reserva de agua.",
+          "Evitar concentrar la totalidad del pago del crédito en una sola cosecha sin acceso a riego de respaldo.",
       });
     }
 
     if (evaluacionChecklist.totalMejoras > 0) {
       preguntasIndagacion.push({
         id: "IA-CHK",
-        foco: `Subsanación de ${evaluacionChecklist.totalMejoras} brecha(s) del Checklist`,
+        foco: `Implementación de ${evaluacionChecklist.totalMejoras} mejora(s) identificada(s) en la visita`,
         pregunta:
-          "¿En qué plazo (antes o dentro de los primeros 30 días del crédito) implementará las mejoras de orden, seguridad y manejo de residuos acordadas?",
+          "¿En qué plazo implementará las mejoras de orden, seguridad y manejo de residuos observadas en el negocio o parcela?",
         queValidar: evaluacionChecklist.requiereVisitaPostDesembolso
-          ? "REGLA OBLIGATORIA: Programar visita post-desembolso de verificación por haberse detectado Mejora Prioritaria."
-          : "Verificar con foto simple en el siguiente contacto del asesor.",
+          ? "Programar visita post-desembolso de verificación a los 30 días por haberse identificado una mejora prioritaria."
+          : "Validar con una fotografía en la siguiente visita de seguimiento.",
       });
     }
 
     const montoProteccionSugerido = Math.round(montoSoles * 0.12);
     const depende100 = dependenciaIngresos === "100% de esta actividad (Única fuente)";
-    const esEpeq = tipoCarteraSbs === "Pequeña Empresa (EPEQ)";
+    const esPequenaEmpresa = escalaNegocio === "Pequeña Empresa";
 
-    // Pregunta diferenciada según escala SBS: Microempresa (EMIC) vs Pequeña Empresa (EPEQ)
     preguntasIndagacion.push({
       id: "IA-SBS",
-      foco: esEpeq
-        ? "Exigencia de Escala — Pequeña Empresa (EPEQ: Flujo Estresado y Póliza / Continuidad)"
-        : "Exigencia Práctica — Microempresa (EMIC: Resiliencia Operativa Familiar)",
-      pregunta: esEpeq
+      foco: esPequenaEmpresa
+        ? "Respaldo para Pequeña Empresa (Continuidad y Cobertura)"
+        : "Resiliencia Práctica para Microempresa",
+      pregunta: esPequenaEmpresa
         ? esAgro
-          ? "¿Cuenta con seguro agrario/pecuario comercial, contratos de venta asegurados e infraestructura formal (cobertizos techados, reservorio revestido o riego tecnificado) que soporte una caída del 25% de rendimiento por clima?"
-          : "¿El negocio cuenta con póliza de seguro multirriesgo para el inventario/activo fijo, proveedores logísticos alternos y holgura en su flujo de caja si las lluvias bloquean las rutas comerciales por 15 días?"
+          ? "¿Cuenta con seguro agrario o pecuario, compradores fijos e infraestructura techada o de riego capaz de soportar una caída del 25% en la producción por clima?"
+          : "¿El negocio cuenta con seguro para su mercadería o local, proveedores alternos y margen financiero si las lluvias interrumpen el comercio por dos semanas?"
         : esAgro
-        ? "¿Qué medidas prácticas de bajo costo (reserva familiar de forraje, coberturas/mantas, limpieza de acequias o mano de obra familiar) activará de inmediato esta semana ante las alertas climáticas?"
-        : "¿Tiene listas parihuelas/estanterías altas (> 40 cm), canaletas despejadas y un fondo de reserva familiar para proteger su mercadería y pagar puntual si llueve fuerte?",
-      queValidar: esEpeq
-        ? "CRITERIO EPEQ (Mayor Escala): Exigir flujo de caja sensibilizado (estrés climático del 25%), validar póliza o cobertura de activos y respaldo patrimonial formal."
-        : "CRITERIO EMIC (Microempresa): Validar medidas físicas inmediatas de bajo costo en campo/local y acuerdo de canal de pago digital (Yape/Agente).",
+        ? "¿Qué medidas prácticas (reserva familiar de forraje, mantas térmicas, limpieza de canales o apoyo familiar) aplicará esta semana ante las alertas climáticas?"
+        : "¿Cuenta con parihuelas o estanterías altas (> 40 cm), techo revisado y un ahorro familiar de respaldo para proteger su mercadería cuando llueva fuerte?",
+      queValidar: esPequenaEmpresa
+        ? "Evaluar el flujo de caja considerando una variación del 25% por clima y verificar cobertura sobre los activos financiados."
+        : "Validar medidas físicas simples de bajo costo en la parcela o local y acordar un medio de pago digital.",
     });
 
     if (depende100 && riesgoFinal === "Alto") {
       preguntasIndagacion.push({
         id: "IA-DEP",
-        foco: "Riesgo de Concentración de Ingresos (100% dependiente de la actividad)",
+        foco: "Concentración de Ingresos (Actividad única del hogar)",
         pregunta:
-          "Dado que el hogar depende al 100% de esta actividad expuesta a alerta climática, ¿cuenta con ahorros de emergencia, aval familiar o seguro agrario/comercial para cubrir las cuotas si ocurre un siniestro climático?",
+          "Dado que los ingresos del hogar dependen al 100% de esta actividad expuesta al clima, ¿cuenta con ahorros de emergencia o respaldo familiar si ocurre un evento climático fuerte?",
         queValidar:
-          "Al no tener ingresos secundarios y presentar Riesgo Climático ALTO, exigir respaldo patrimonial/aval o programar gracia parcial en meses pico.",
+          "Al no contar con una segunda fuente de ingresos y presentar riesgo climático alto, considerar periodo de gracia parcial o garantía complementaria.",
       });
     }
 
-    // Regla activa de Antigüedad en el Giro (< 3 años = Sin experiencia previa en eventos climáticos extremos)
     if (antiguedadActividadAnios < 3) {
       preguntasIndagacion.push({
         id: "IA-ANT",
-        foco: `Baja Experiencia Climática en el Giro (${antiguedadActividadAnios} año(s) de antigüedad < 3 años)`,
+        foco: `Experiencia en la Actividad (${antiguedadActividadAnios} año(s) de antigüedad)`,
         pregunta: esAgro
-          ? `Al tener solo ${antiguedadActividadAnios} año(s) en ${giroActual.actividadCorta} (sin haber enfrentado una campaña previa completa de El Niño / helada severa), ¿cuenta con asistencia técnica o guía de productores experimentados de la zona para manejar esta campaña?`
-          : `Al tener solo ${antiguedadActividadAnios} año(s) operando este local de ${giroActual.actividadCorta}, ¿conoce hasta qué nivel subió el agua o cómo afectaron las lluvias intensas a esta cuadra/sector en años anteriores?`,
+          ? `Al tener ${antiguedadActividadAnios} año(s) en ${giroActual.actividadCorta.toLowerCase()}, ¿cuenta con acompañamiento técnico o apoyo de productores con experiencia para enfrentar heladas o sequías fuertes?`
+          : `Al tener ${antiguedadActividadAnios} año(s) operando en este local, ¿conoce cómo afectaron las lluvias intensas a esta calle o sector en temporadas pasadas?`,
         queValidar:
-          "Negocio joven (< 3 años): no tiene historial de resiliencia climática comprobado. Validar capital de respaldo adicional o reducir exposición en primera campaña.",
+          "Actividad con menos de 3 años: verificar que cuente con capital de respaldo o experiencia familiar comprobable.",
       });
     }
 
@@ -1561,49 +1241,39 @@ function CopilotoClimaticoPage() {
       prioridad: "ALTA" | "PREVENTIVA";
     }[] = [
       {
-        titulo: `1. Estructura del Crédito para ${esEpeq ? "Pequeña Empresa (EPEQ)" : "Microempresa (EMIC)"} (S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses)`,
+        titulo: `1. Cronograma y Plazo para ${escalaNegocio} (S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses)`,
         detalle:
           riesgoFinal === "Alto"
-            ? esEpeq
-              ? `Exigencia EPEQ con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Requerir flujo de caja estresado al 25% por impacto climático (${tiempoReal.tminPronostico14d} °C / ${tiempoReal.pptAcumulada14dMm} mm a 14d), cronograma escalonado o gracia parcial en los ${plazoMeses} meses y cobertura de seguro sobre el activo/capital financiado.`
-              : `Exigencia EMIC con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Para proteger al micro-productor/comerciante (${antiguedadActividadAnios} año(s) en el giro${antiguedadActividadAnios < 3 ? " — baja experiencia climática" : ""}, ${dependenciaIngresos}), alinear las fechas de cuota a la salida de cosecha/venta y otorgar gracia parcial en meses críticos.`
-            : `Riesgo controlado para cartera ${esEpeq ? "EPEQ" : "EMIC"} por S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${antiguedadActividadAnios} año(s) de antigüedad, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
+            ? esPequenaEmpresa
+              ? `Riesgo alto detectado: evaluar capacidad de pago ante una reducción del 25% en ventas o cosecha por clima (${tiempoReal.tminPronostico14d} °C / ${tiempoReal.pptAcumulada14dMm} mm en 14 días) y estructurar los ${plazoMeses} meses con cuotas escalonadas.`
+              : `Riesgo alto detectado: para acompañar al cliente (${antiguedadActividadAnios} año(s) en la actividad, ${dependenciaIngresos.toLowerCase()}), alinear las fechas de pago a la salida de cosecha o campaña comercial y considerar gracia parcial.`
+            : `Riesgo controlado para S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses. Mantener cronograma regular registrando un canal de pago digital alternativo.`,
         prioridad: riesgoFinal === "Alto" || antiguedadActividadAnios < 3 ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: `2. Blindaje Climático según Escala (${esEpeq ? "EPEQ" : "EMIC"}) y Tenencia (${tenenciaLocalParcela})`,
+        titulo: `2. Protección de la Inversión (${tenenciaLocalParcela})`,
         detalle: esAgro
-          ? esEpeq
-            ? `Escala EPEQ Agropecuaria: Destinar ~12% (S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) a infraestructura formal de mitigación (${
-                giroActual.subtipoAgro === "PECUARIO"
-                  ? "cobertizo techado permanente, pacas de heno certificadas y botiquín veterinario mayor"
-                  : "malla térmica/invernadero, geomembrana para reservorio o sistema de riego presurizado"
-              }).`
-            : `Escala EMIC Agropecuaria: Destinar ~12% (S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) a medidas prácticas de campo (${
-                giroActual.subtipoAgro === "PECUARIO"
-                  ? "reserva familiar de avena/forraje seco, vitaminas y abrigo de corral"
-                  : "abono foliar anti-helada, coberturas artesanales y limpieza de canales"
-              }).`
+          ? `Recomendar que alrededor del 12% del crédito (aprox. S/ ${montoProteccionSugerido.toLocaleString("es-PE")}) asegure medidas de protección climática (${
+              giroActual.subtipoAgro === "PECUARIO"
+                ? "reserva de forraje seco, vitaminas veterinarias y abrigo de cobertizo"
+                : "abonos foliares contra heladas, coberturas térmicas o reserva de agua"
+            }).`
           : tenenciaLocalParcela === "Alquilado"
-          ? esEpeq
-            ? "Local ALQUILADO (Escala EPEQ): Exigir racks metálicos elevados, extintores vigentes, seguro de mercadería y plan de traslado rápido de inventario."
-            : "Local ALQUILADO (Escala EMIC): Exigir medidas móviles de bajo costo (parihuelas de madera >40 cm, estanterías altas y canaleta despejada) sin depender de obras del dueño."
-          : esEpeq
-          ? "Local PROPIO (Escala EPEQ): Asegurar impermeabilización de techo/drenaje pluvial, tablero eléctrico con llave diferencial y almacén elevado."
-          : "Local PROPIO/FAMILIAR (Escala EMIC): Asegurar mejora básica de techo/drenaje, orden de cables eléctricos y resguardo elevado de insumos.",
+          ? "Por ser un local alquilado, priorizar medidas móviles inmediatas (parihuelas de más de 40 cm, estanterías elevadas y extintor vigente) sin depender de obras del propietario."
+          : "Por ser un local propio o familiar, asegurar el buen estado del techo, drenaje de lluvias, orden eléctrico y almacenamiento elevado.",
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: `3. Compromiso Socioambiental y Seguimiento (${esEpeq ? "Escala EPEQ" : "Escala EMIC"})`,
+        titulo: "3. Seguimiento y Acuerdos con el Cliente",
         detalle: `${
           evaluacionChecklist.requiereVisitaPostDesembolso
-            ? "OBLIGATORIO: Realizar visita post-desembolso de verificación a los 30 días por Mejora Prioritaria. "
-            : `Incorporar las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} pauta(s) del checklist al expediente. `
+            ? "Programar visita post-desembolso a los 30 días para verificar la mejora prioritaria identificada. "
+            : `Compartir con el cliente las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} mejora(s) observadas. `
         }${
           antiguedadActividadAnios < 3
-            ? "Por tener menos de 3 años de antigüedad en el giro, realizar seguimiento preventivo en la primera ventana climática crítica. "
+            ? "Realizar acompañamiento preventivo durante la primera temporada climática fuerte por tener menos de 3 años en la actividad."
             : ""
-        }Clasificación SBS: ${esEpeq ? "Pequeña Empresa (EPEQ)" : "Microempresa (EMIC)"}.`,
+        }`,
         prioridad:
           evaluacionChecklist.requiereVisitaPostDesembolso || antiguedadActividadAnios < 3
             ? "ALTA"
@@ -1616,13 +1286,9 @@ function CopilotoClimaticoPage() {
     }
 
     return {
-      modeloUtilizado: "Motor Híbrido Copiloto + Reglas V5.24",
+      modeloUtilizado: "Copiloto Climático",
       generadoConIaReal: false,
-      resumenEjecutivoIa: `Perfil evaluado (${tipoCarteraSbs}, ${antiguedadActividadAnios} año(s) en el giro${
-        antiguedadActividadAnios < 3 ? " [Alerta: Baja experiencia climática < 3 años]" : ""
-      }, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${dependenciaIngresos}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
-        giroActual.actividadCorta
-      }" por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino}), se detecta ${tiempoReal.avisoMeteorologico}. Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
+      resumenEjecutivoIa: `Evaluación para ${escalaNegocio.toLowerCase()} dedicada a "${giroActual.actividadCorta}" en ${localidadDetectada} (${altitudDetectada} m s. n. m.) por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino.toLowerCase()}, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${antiguedadActividadAnios} año(s) de experiencia): ${tiempoReal.avisoMeteorologico}. Nivel de Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
       preguntasIndagacion,
       recomendacionesOtorgamiento,
     };
@@ -1643,7 +1309,6 @@ function CopilotoClimaticoPage() {
     distanciaRedVialMetros,
     evaluacionClima,
     fenSequia,
-    sequiaV3Categoria,
     obsSe01,
     evaluacionChecklist,
     montoSoles,
@@ -1651,12 +1316,8 @@ function CopilotoClimaticoPage() {
     riesgoFinal,
     antiguedadActividadAnios,
     planesClimaticos.length,
-    codigoAnonimo,
     dependenciaIngresos,
-    tipoCarteraSbs,
-    sexoTitular,
-    latInput,
-    lngInput,
+    escalaNegocio,
     altitudDetectada,
     localidadDetectada,
     destino,
@@ -1664,22 +1325,22 @@ function CopilotoClimaticoPage() {
 
   const handleCopyResultado = () => {
     const texto = [
-      `=== DIAGNÓSTICO COPILOTO CLIMÁTICO — EXPEDIENTE ANÓNIMO ${codigoAnonimo} ===`,
-      `Coordenada: ${latInput}, ${lngInput} (${localidadDetectada} — ${altitudDetectada} m s. n. m.)`,
-      `Segmento: ${rutaSeleccionada} | Actividad: ${giroActual.label} | Destino: ${destino}`,
-      `Monto: S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses) | Cartera: ${tipoCarteraSbs} | Antigüedad: ${antiguedadActividadAnios} años`,
-      `RIESGO FINAL: ${enListaExclusion ? "NO FINANCIABLE POR EXCLUSIÓN" : riesgoFinal.toUpperCase()}`,
-      `- Nivel Climático: ${evaluacionClima.nivelClima.toUpperCase()} (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts - ${evaluacionClima.indiceRelativoPct}%)`,
-      `- Nivel Checklist: ${evaluacionChecklist.nivelChecklist.toUpperCase()} (${evaluacionChecklist.totalMejoras} mejoras, ${evaluacionChecklist.mejorasPrioritarias} prioritarias)`,
-      `Recomendaciones por Alerta: ${planesClimaticos.map((p) => `${p.variable}: ${p.planesActivos.join(" ")}`).join(" | ")}`,
-      `Preguntas Copiloto IA: ${copilotoIa.preguntasIndagacion.map((q) => q.pregunta).join(" | ")}`,
+      `=== DIAGNÓSTICO DEL COPILOTO CLIMÁTICO ===`,
+      `Ubicación: ${localidadDetectada} (${latInput}, ${lngInput} — ${altitudDetectada} m s. n. m.)`,
+      `Actividad: ${giroActual.label} (${rutaSeleccionada}) | Destino: ${destino}`,
+      `Monto: S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses) | Escala: ${escalaNegocio} | Antigüedad: ${antiguedadActividadAnios} años`,
+      `RIESGO INTEGRAL: ${enListaExclusion ? "NO FINANCIABLE POR EXCLUSIÓN" : riesgoFinal.toUpperCase()}`,
+      `- Riesgo Climático: ${evaluacionClima.nivelClima.toUpperCase()}`,
+      `- Condiciones del Negocio/Parcela: ${evaluacionChecklist.nivelChecklist.toUpperCase()}`,
+      `Recomendaciones Climáticas: ${planesClimaticos.map((p) => `${p.variable}: ${p.planesActivos.join(" ")}`).join(" | ")}`,
+      `Preguntas de Mitigación: ${copilotoIa.preguntasIndagacion.map((q) => q.pregunta).join(" | ")}`,
     ].join("\n");
     navigator.clipboard.writeText(texto);
     setCopiedSummary(true);
     setTimeout(() => setCopiedSummary(false), 2500);
   };
 
-  // Semáforos visuales interactivos
+  // Semáforos con paleta pastel editorial (Minimalist UI: Pale Green, Pale Yellow, Pale Red)
   const renderTrafficBox = (
     label: string,
     value: string,
@@ -1687,50 +1348,49 @@ function CopilotoClimaticoPage() {
       isFen?: boolean;
       hiddenByRoute?: boolean;
       onClickCycle?: () => void;
-      pointsBadge?: string;
+      subLabel?: string;
     }
   ) => {
     if (options?.hiddenByRoute) {
       return (
-        <div className="flex flex-col items-center opacity-40">
+        <div className="flex flex-col items-center opacity-45">
           {options.isFen && (
-            <span className="mb-0.5 rounded bg-purple-700 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-              FEN
+            <span className="mb-1 rounded bg-[#F7F6F3] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#787774] border border-[#EAEAEA]">
+              El Niño
             </span>
           )}
-          <span className="mb-1 text-[11px] font-bold text-slate-600">{label}</span>
-          <div className="flex h-11 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-100 px-2 text-center text-[10px] font-semibold text-slate-500">
+          <span className="mb-1.5 text-[11px] font-semibold text-[#787774]">{label}</span>
+          <div className="flex h-12 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-[#EAEAEA] bg-[#FBFBFA] px-2 text-center text-[10px] font-medium text-[#787774]">
             No aplica
-            <span className="text-[8px] font-normal">(Ruta PYME)</span>
+            <span className="text-[9px] font-normal">a comercio/servicios</span>
           </div>
         </div>
       );
     }
 
-    let bgClass = "bg-emerald-600 text-white border-emerald-700";
+    let boxStyle = "bg-[#EDF3EC] text-[#346538] border-[#346538]/20";
     if (value === "Crítica" || value === "Crítico") {
-      bgClass = "bg-[#F26522] text-white border-[#c94e14] shadow-sm";
-    } else if (value === "Alta" || value === "Activa (1 pt)") {
-      bgClass = "bg-[#F4A28F] text-slate-900 border-[#d47a66] font-bold";
+      boxStyle = "bg-[#FDEBEC] text-[#9F2F2D] border-[#9F2F2D]/25";
+    } else if (value === "Alta" || value === "Activa") {
+      boxStyle = "bg-[#FBF3DB] text-[#956400] border-[#956400]/25";
     }
 
     return (
       <div className="flex flex-col items-center">
         {options?.isFen && (
-          <span className="mb-0.5 rounded bg-purple-700 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">
-            FEN
+          <span className="mb-1 rounded bg-[#E1F3FE] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-[#1F6C9F]">
+            El Niño
           </span>
         )}
-        <span className="mb-1 text-[11px] font-bold text-slate-800">{label}</span>
+        <span className="mb-1.5 text-[11px] font-semibold text-[#2F3437]">{label}</span>
         <button
           type="button"
           onClick={options?.onClickCycle}
-          title="Clic para simular otro nivel en esta coordenada"
-          className={`flex h-11 w-28 flex-col items-center justify-center rounded-lg border px-2 text-center text-xs font-bold transition hover:scale-[1.03] ${bgClass}`}
+          className={`flex h-12 w-28 flex-col items-center justify-center rounded-lg border px-2 text-center text-xs font-bold transition active:scale-[0.98] ${boxStyle}`}
         >
           <span>{value}</span>
-          {options?.pointsBadge && (
-            <span className="mt-0.5 text-[9px] font-semibold opacity-90">{options.pointsBadge}</span>
+          {options?.subLabel && (
+            <span className="mt-0.5 text-[10px] font-normal opacity-85">{options.subLabel}</span>
           )}
         </button>
       </div>
@@ -1757,92 +1417,93 @@ function CopilotoClimaticoPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F2] pb-16 text-slate-900">
-      {/* CABECERA SUPERIOR */}
-      <div className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 px-6 py-3.5 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#003A5D] text-white shadow-sm">
-              <Sparkles className="h-5 w-5" />
+    <div className="min-h-screen bg-[#F7F6F3] pb-20 text-[#111111]">
+      {/* CABECERA MINIMALISTA EDITORIAL */}
+      <header className="sticky top-0 z-20 border-b border-[#EAEAEA] bg-white/95 px-6 py-4 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] text-[#111111]">
+              <Sparkles className="h-4 w-4" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-slate-900">
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-lg font-semibold tracking-tight text-[#111111]">
                   Copiloto Climático
                 </h1>
-                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                  Flujo en 3 Secciones
-                </span>
-                <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-bold text-indigo-800">
-                  Coordenada + Checklist → Alertas + IA
+                <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#346538]">
+                  Evaluación por Coordenada
                 </span>
               </div>
-              <p className="text-xs text-slate-500">
-                1. Datos del cliente anonimizado y coordenada → 2. Checklist de 5 variables → Clic en Evaluar → 3. Alertas climáticas y recomendaciones unificadas.
+              <p className="text-xs text-[#787774]">
+                Ingresa la ubicación y los datos del crédito para obtener las alertas climáticas y recomendaciones de mitigación.
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyResultado}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-            >
-              {copiedSummary ? (
-                <Check className="h-4 w-4 text-emerald-600" />
-              ) : (
-                <Copy className="h-4 w-4" />
-              )}
-              <span>{copiedSummary ? "Copiado" : "Copiar Diagnóstico"}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#003A5D] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#002842]"
-            >
-              <Printer className="h-4 w-4" />
-              <span>Exportar PDF</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-7xl space-y-6 px-6 pt-5">
-        {/* =================================================================== */}
-        {/* SECCIÓN 1: DATOS DEL CLIENTE ANONIMIZADO Y COORDENADA               */}
-        {/* =================================================================== */}
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#003A5D] text-xs font-bold text-white">
-                1
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Sección 1 — Datos del Cliente Anonimizado, Coordenada y Operación
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Selecciona el departamento macro, ingresa la coordenada GPS específica del cliente y completa los datos de la operación.
-                </p>
-              </div>
+          {evaluacionEjecutada && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyResultado}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#EAEAEA] bg-white px-3 py-1.5 text-xs font-medium text-[#2F3437] transition hover:bg-[#F7F6F3]"
+              >
+                {copiedSummary ? (
+                  <Check className="h-3.5 w-3.5 text-[#346538]" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedSummary ? "Copiado" : "Copiar resumen"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-md bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-white transition hover:bg-[#333333]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Exportar PDF</span>
+              </button>
             </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-6 px-6 pt-6">
+        {/* =================================================================== */}
+        {/* SECCIÓN 1: UBICACIÓN Y DATOS DE LA SOLICITUD (ESTILO MINIMALISTA)   */}
+        {/* =================================================================== */}
+        <section className="rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
+                Paso 1
+              </span>
+              <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                Ubicación del Cliente y Datos de la Operación
+              </h2>
+              <p className="mt-0.5 text-xs text-[#787774]">
+                Selecciona el departamento, verifica la coordenada del negocio o parcela e ingresa el monto solicitado.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-[#F7F6F3] px-3 py-1 text-[11px] font-medium text-[#787774] border border-[#EAEAEA]">
+              Zonas habilitadas: Puno, Ayacucho, Huancavelica, Junín, Huánuco y Cajamarca
+            </span>
           </div>
 
-          {/* BARRA INTELIGENTE ANTI-ERROR DE DIGITACIÓN (Selector Macro de Departamento + Verificador de Coherencia + Mapa bajo demanda) */}
-          <div className="mb-3.5 rounded-xl border border-slate-200 bg-slate-50/90 p-3">
-            <div className="grid grid-cols-1 items-center gap-2.5 lg:grid-cols-12">
-              {/* Selector Macro de Departamento (6 Departamentos de ANDES CLIMA) */}
-              <div className="lg:col-span-4">
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#003A5D]">
-                  1. Departamento Macro (Ubicación General)
+          {/* BLOQUE A: UBICACIÓN GEOGRÁFICA (BENTO FLAT CARD) */}
+          <div className="mb-6 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-4">
+            <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
+              {/* 1. Departamento */}
+              <div className="md:col-span-3">
+                <label className="block text-xs font-medium text-[#2F3437]">
+                  Departamento
                 </label>
                 <select
                   value={departamentoMacro}
                   onChange={(e) =>
                     handleSelectDepartamentoMacro(e.target.value as DepartamentoPlataforma)
                   }
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-900 focus:border-[#003A5D] focus:outline-none"
+                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
                 >
                   {DEPARTAMENTOS_MACRO.map((d) => (
                     <option key={d.departamento} value={d.departamento}>
@@ -1852,140 +1513,134 @@ function CopilotoClimaticoPage() {
                 </select>
               </div>
 
-              {/* Confirmación visual inmediata de que la Lat/Lng específica de abajo cae dentro de ese Departamento Macro */}
-              <div className="lg:col-span-5">
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Verificación en vivo de la Coordenada Específica (Lat / Lng)
+              {/* 2. Latitud */}
+              <div className="md:col-span-2">
+                <label className="block text-xs font-medium text-[#2F3437]">
+                  Latitud
                 </label>
-                <div
-                  className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
-                    livePreviewPlace.status === "ok"
-                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                      : livePreviewPlace.status === "mismatch_dep"
-                      ? "border-amber-400 bg-amber-50 text-amber-950"
-                      : livePreviewPlace.status === "out_of_bounds"
-                      ? "border-red-300 bg-red-50 text-red-900"
-                      : "border-slate-200 bg-white text-slate-700"
-                  }`}
-                >
-                  <MapPin
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      livePreviewPlace.status === "ok"
-                        ? "text-emerald-600"
-                        : livePreviewPlace.status === "mismatch_dep"
-                        ? "text-amber-600"
-                        : livePreviewPlace.status === "out_of_bounds"
-                        ? "text-red-600"
-                        : "text-slate-400"
-                    }`}
-                  />
-                  <span className="truncate">{livePreviewPlace.label}</span>
-                </div>
+                <input
+                  type="text"
+                  value={latInput}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData("text");
+                    const parsed = parseAndAutoFixPeruCoordinates(pasted);
+                    if (parsed) {
+                      e.preventDefault();
+                      setLatInput(String(parsed.lat));
+                      setLngInput(String(parsed.lng));
+                      setAutoFixBanner(
+                        parsed.autoCorrectionNote ||
+                          `Coordenada pegada: ${parsed.lat}, ${parsed.lng}`
+                      );
+                      marcarCambioInput();
+                    }
+                  }}
+                  onChange={(e) => {
+                    setLatInput(e.target.value.replace(",", "."));
+                    marcarCambioInput();
+                  }}
+                  placeholder="-13.5568"
+                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
               </div>
 
-              {/* Botones discretos de ayuda: Pegar de Google Maps, Ver en Mapa bajo demanda (#4) y Mi GPS */}
-              <div className="flex flex-wrap items-end justify-end gap-1.5 lg:col-span-3">
-                <button
-                  type="button"
-                  onClick={handleSmartPasteCoordinate}
-                  title="Pega cualquier par de coordenadas o link copiado de Google Maps / WhatsApp"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
+              {/* 3. Longitud */}
+              <div className="md:col-span-2">
+                <label className="block text-xs font-medium text-[#2F3437]">
+                  Longitud
+                </label>
+                <input
+                  type="text"
+                  value={lngInput}
+                  onChange={(e) => {
+                    setLngInput(e.target.value.replace(",", "."));
+                    marcarCambioInput();
+                  }}
+                  placeholder="-74.1955"
+                  className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              {/* 4. Verificación en vivo del lugar */}
+              <div className="md:col-span-5">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="text-xs font-medium text-[#787774]">
+                    Ubicación detectada
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleSmartPasteCoordinate}
+                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                    >
+                      <ClipboardPaste className="h-3 w-3" />
+                      <span>Pegar Maps</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowMapPickerModal(true)}
+                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                    >
+                      <MapIcon className="h-3 w-3" />
+                      <span>Ver mapa</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUseDeviceGps}
+                      className="inline-flex items-center gap-1 rounded border border-[#EAEAEA] bg-white px-2 py-0.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                    >
+                      <LocateFixed className="h-3 w-3" />
+                      <span>Mi GPS</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  className={`flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium ${
+                    livePreviewPlace.status === "ok"
+                      ? "border-[#346538]/20 bg-[#EDF3EC] text-[#346538]"
+                      : livePreviewPlace.status === "mismatch_dep"
+                      ? "border-[#956400]/25 bg-[#FBF3DB] text-[#956400]"
+                      : livePreviewPlace.status === "out_of_bounds"
+                      ? "border-[#9F2F2D]/25 bg-[#FDEBEC] text-[#9F2F2D]"
+                      : "border-[#EAEAEA] bg-white text-[#787774]"
+                  }`}
                 >
-                  <ClipboardPaste className="h-3.5 w-3.5 text-[#003A5D]" />
-                  <span>Pegar Maps</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowMapPickerModal(true)}
-                  title="Ver el punto en el mapa o elegir un distrito del departamento sin ensuciar la pantalla"
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#003A5D]/30 bg-[#003A5D]/10 px-2.5 py-1.5 text-[11px] font-bold text-[#003A5D] hover:bg-[#003A5D]/20"
-                >
-                  <MapIcon className="h-3.5 w-3.5" />
-                  <span>Ver en Mapa</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleUseDeviceGps}
-                  title="Capturar ubicación GPS actual del dispositivo"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100"
-                >
-                  <LocateFixed className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>GPS</span>
-                </button>
+                  <MapPin className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">{livePreviewPlace.label}</span>
+                </div>
               </div>
             </div>
 
             {autoFixBanner && (
-              <div className="mt-2 flex items-center justify-between rounded bg-sky-100/80 px-2.5 py-1 text-[11px] font-semibold text-sky-900">
-                <span>✨ Asistente de coordenadas: {autoFixBanner}</span>
+              <div className="mt-2.5 flex items-center justify-between rounded-md bg-[#E1F3FE] px-3 py-1.5 text-xs font-medium text-[#1F6C9F]">
+                <span>{autoFixBanner}</span>
                 <button
                   type="button"
                   onClick={() => setAutoFixBanner(null)}
-                  className="text-sky-700 hover:text-sky-950"
+                  className="text-[#1F6C9F] hover:opacity-75"
                 >
-                  ✕
+                  <X className="h-3.5 w-3.5" />
                 </button>
               </div>
             )}
           </div>
 
-          {/* Formulario de Datos Anonimizados en 2 filas limpias */}
-          <div className="grid grid-cols-1 gap-3.5 md:grid-cols-12">
-            {/* Fila 1: Coordenada (con soporte de pegado directo de par Lat,Lng), Segmento, Actividad, Destino */}
-            <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">Latitud (GPS)</label>
-              <input
-                type="text"
-                value={latInput}
-                onPaste={(e) => {
-                  const pasted = e.clipboardData.getData("text");
-                  const parsed = parseAndAutoFixPeruCoordinates(pasted);
-                  if (parsed) {
-                    e.preventDefault();
-                    setLatInput(String(parsed.lat));
-                    setLngInput(String(parsed.lng));
-                    setAutoFixBanner(
-                      parsed.autoCorrectionNote ||
-                        `Coordenadas separadas automáticamente: Lat ${parsed.lat}, Lng ${parsed.lng}`
-                    );
-                    marcarCambioInput();
-                  }
-                }}
-                onChange={(e) => {
-                  setLatInput(e.target.value.replace(",", "."));
-                  marcarCambioInput();
-                }}
-                placeholder="-14.8864"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-900"
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">Longitud (GPS)</label>
-              <input
-                type="text"
-                value={lngInput}
-                onChange={(e) => {
-                  setLngInput(e.target.value.replace(",", "."));
-                  marcarCambioInput();
-                }}
-                placeholder="-70.5889"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs font-bold text-slate-900"
-              />
-            </div>
-
+          {/* BLOQUE B: ACTIVIDAD Y CONDICIONES DEL CRÉDITO (SIN CÓDIGOS TÉCNICOS) */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-12">
+            {/* Tipo de Actividad (Agropecuario vs PYME) */}
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Segmento (Agropecuario / PYME)
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Sector de la actividad
               </label>
-              <div className="mt-1 grid grid-cols-2 gap-1 rounded-lg border border-slate-300 bg-slate-50 p-0.5">
+              <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-md border border-[#EAEAEA] bg-[#F7F6F3] p-1">
                 <button
                   type="button"
                   onClick={() => handleCambiarRuta("AGROPECUARIO")}
-                  className={`flex items-center justify-center gap-1 rounded-md py-1 text-xs font-bold transition ${
+                  className={`flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition ${
                     esAgro
-                      ? "bg-emerald-700 text-white shadow-2xs"
-                      : "text-slate-600 hover:bg-white"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#787774] hover:text-[#111111]"
                   }`}
                 >
                   <Sprout className="h-3.5 w-3.5" />
@@ -1994,21 +1649,22 @@ function CopilotoClimaticoPage() {
                 <button
                   type="button"
                   onClick={() => handleCambiarRuta("PYME")}
-                  className={`flex items-center justify-center gap-1 rounded-md py-1 text-xs font-bold transition ${
+                  className={`flex items-center justify-center gap-1.5 rounded py-1.5 text-xs font-semibold transition ${
                     !esAgro
-                      ? "bg-[#003A5D] text-white shadow-2xs"
-                      : "text-slate-600 hover:bg-white"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#787774] hover:text-[#111111]"
                   }`}
                 >
                   <Building2 className="h-3.5 w-3.5" />
-                  <span>PYME</span>
+                  <span>Comercio / PYME</span>
                 </button>
               </div>
             </div>
 
-            <div className="md:col-span-3">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Actividad / Giro Económico (CIIU)
+            {/* Giro o Actividad Principal (sin códigos CIIU) */}
+            <div className="md:col-span-5">
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Actividad principal o cultivo
               </label>
               <select
                 value={giroCode}
@@ -2016,7 +1672,7 @@ function CopilotoClimaticoPage() {
                   setGiroCode(e.target.value);
                   marcarCambioInput();
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               >
                 {GIROS_CATALOG.filter((g) => g.ruta === rutaSeleccionada).map((g) => (
                   <option key={g.code} value={g.code}>
@@ -2026,9 +1682,10 @@ function CopilotoClimaticoPage() {
               </select>
             </div>
 
-            <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Destino del Crédito
+            {/* Destino del Crédito */}
+            <div className="md:col-span-4">
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Destino del crédito
               </label>
               <select
                 value={destino}
@@ -2036,60 +1693,22 @@ function CopilotoClimaticoPage() {
                   setDestino(e.target.value as DestinoCredito);
                   marcarCambioInput();
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               >
                 <option value="Capital de trabajo">Capital de trabajo</option>
                 <option value="Activo fijo">Activo fijo</option>
                 <option value="Agua y saneamiento">Agua y saneamiento</option>
-                <option value="Vivienda">Vivienda</option>
+                <option value="Vivienda">Mejora de vivienda</option>
               </select>
             </div>
 
-            {/* Fila 2: Datos del Cliente Anonimizado y Condiciones Crediticias */}
+            {/* Fila 2: Monto, Plazo, Tenencia, Antigüedad, Dependencia y Tamaño */}
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Dependencia de Ingresos
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Monto solicitado
               </label>
-              <select
-                value={dependenciaIngresos}
-                onChange={(e) => {
-                  setDependenciaIngresos(e.target.value as DependenciaIngresos);
-                  marcarCambioInput();
-                }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-800"
-              >
-                <option value="100% de esta actividad (Única fuente)">
-                  100% de esta actividad
-                </option>
-                <option value="Ingresos diversificados (Tiene 2da fuente)">
-                  Ingresos diversificados
-                </option>
-              </select>
-            </div>
-
-            <div className="md:col-span-2">
-              <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-bold text-slate-700">
-                  Monto Solicitado (S/)
-                </label>
-                <span
-                  className={`rounded px-1.5 py-0.2 text-[9px] font-extrabold ${
-                    !validacionMonto.esValido
-                      ? "bg-red-100 text-red-700"
-                      : validacionMonto.requiereChecklist
-                      ? "bg-amber-100 text-amber-900"
-                      : "bg-emerald-100 text-emerald-800"
-                  }`}
-                >
-                  {!validacionMonto.esValido
-                    ? "Fuera de rango"
-                    : validacionMonto.requiereChecklist
-                    ? "> S/ 5,000 (Con Checklist)"
-                    : "≤ S/ 5,000 (Solo Clima)"}
-                </span>
-              </div>
-              <div className="relative mt-1">
-                <span className="pointer-events-none absolute top-1.5 left-2.5 text-xs font-extrabold text-slate-500">
+              <div className="relative mt-1.5">
+                <span className="pointer-events-none absolute top-2 left-3 text-xs font-semibold text-[#787774]">
                   S/
                 </span>
                 <input
@@ -2097,65 +1716,52 @@ function CopilotoClimaticoPage() {
                   inputMode="numeric"
                   value={montoSoles > 0 ? montoSoles.toLocaleString("es-PE") : ""}
                   onChange={(e) => handleMontoChange(e.target.value)}
-                  placeholder="18,500"
-                  className={`w-full rounded-lg border py-1.5 pr-2.5 pl-7 font-mono text-xs font-extrabold ${
-                    !validacionMonto.esValido
-                      ? "border-red-500 bg-red-50 text-red-900"
-                      : "border-slate-300 bg-white text-[#003A5D]"
-                  }`}
+                  placeholder="Ej. 12,000"
+                  className="w-full rounded-md border border-[#EAEAEA] bg-white py-2 pr-3 pl-8 font-mono text-xs font-semibold text-[#111111] focus:border-[#111111] focus:outline-none"
                 />
               </div>
-              {!validacionMonto.esValido && validacionMonto.mensajeError && (
-                <p className="mt-1 text-[10px] font-bold text-red-600">
-                  {validacionMonto.mensajeError}
-                </p>
-              )}
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Plazo (Meses)
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Plazo (meses)
               </label>
               <input
                 type="number"
+                min={1}
                 value={plazoMeses}
                 onChange={(e) => {
-                  setPlazoMeses(Number(e.target.value) || 1);
+                  setPlazoMeses(Math.max(1, Number(e.target.value) || 1));
                   marcarCambioInput();
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Tenencia Local / Parcela
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Local o parcela
               </label>
               <select
                 value={tenenciaLocalParcela}
                 onChange={(e) => {
-                  setTenenciaLocalParcela(e.target.value as AnonymizedProfile["tenenciaLocalParcela"]);
+                  setTenenciaLocalParcela(
+                    e.target.value as "Propio" | "Alquilado" | "Comunal / Familiar"
+                  );
                   marcarCambioInput();
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               >
                 <option value="Propio">Propio</option>
                 <option value="Alquilado">Alquilado</option>
-                <option value="Comunal / Familiar">Comunal / Familiar</option>
+                <option value="Comunal / Familiar">Familiar / Comunal</option>
               </select>
             </div>
 
             <div className="md:col-span-2">
-              <div className="flex items-center justify-between">
-                <label className="block text-[11px] font-bold text-slate-700">
-                  Antigüedad Giro (Años)
-                </label>
-                {antiguedadActividadAnios < 3 && (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[9px] font-extrabold text-amber-900">
-                    &lt; 3a (Alerta exp.)
-                  </span>
-                )}
-              </div>
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Experiencia (años)
+              </label>
               <input
                 type="number"
                 min={0}
@@ -2164,42 +1770,53 @@ function CopilotoClimaticoPage() {
                   setAntiguedadActividadAnios(Math.max(0, Number(e.target.value) || 0));
                   marcarCambioInput();
                 }}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-3 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               />
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Escala SBS (EMIC / EPEQ)
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Ingresos del hogar
               </label>
               <select
-                value={tipoCarteraSbs}
+                value={dependenciaIngresos}
                 onChange={(e) => {
-                  setTipoCarteraSbs(e.target.value as AnonymizedProfile["tipoCarteraSbs"]);
+                  setDependenciaIngresos(e.target.value as DependenciaIngresos);
                   marcarCambioInput();
                 }}
-                title="Microempresa (EMIC): medidas prácticas de campo/local | Pequeña Empresa (EPEQ): exige flujo estresado, póliza e infraestructura formal"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
               >
-                <option value="Microempresa (EMIC)">Microempresa (EMIC)</option>
-                <option value="Pequeña Empresa (EPEQ)">Pequeña Empresa (EPEQ)</option>
+                <option value="100% de esta actividad (Única fuente)">
+                  Solo esta actividad
+                </option>
+                <option value="Ingresos diversificados (Tiene 2da fuente)">
+                  Tiene otros ingresos
+                </option>
+              </select>
+            </div>
+
+            <div className="md:col-span-2">
+              <label className="block text-xs font-medium text-[#2F3437]">
+                Tamaño del negocio
+              </label>
+              <select
+                value={escalaNegocio}
+                onChange={(e) => {
+                  setEscalaNegocio(e.target.value as EscalaNegocio);
+                  marcarCambioInput();
+                }}
+                className="mt-1.5 w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value="Microempresa">Microempresa</option>
+                <option value="Pequeña Empresa">Pequeña empresa</option>
               </select>
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-slate-600">
-                <Compass className="h-3.5 w-3.5 text-[#003A5D]" />
-                Referencia territorial: <strong className="text-slate-900">{localidadDetectada}</strong> ({altitudDetectada} m s. n. m.)
-              </span>
-              <span className="rounded bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
-                Cobertura habilitada: Puno, Ayacucho, Huancavelica, Junín, Huánuco, Cajamarca
-              </span>
-            </div>
-
+          {/* PIE DE LA SECCIÓN 1: FLUJO PROGRESIVO SEGÚN EL MONTO */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAEAEA] pt-4">
             <div className="flex items-center gap-2">
-              <label className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-700">
+              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-[#787774]">
                 <input
                   type="checkbox"
                   checked={enListaExclusion}
@@ -2207,233 +1824,88 @@ function CopilotoClimaticoPage() {
                     setEnListaExclusion(e.target.checked);
                     marcarCambioInput();
                   }}
-                  className="h-4 w-4 rounded border-slate-400 text-red-600"
+                  className="h-3.5 w-3.5 rounded border-[#EAEAEA] text-[#9F2F2D]"
                 />
-                <span>¿Actividad en Lista de Exclusión?</span>
+                <span>Actividad dentro de la lista de exclusión</span>
               </label>
               <button
                 type="button"
                 onClick={() => setShowModalExclusion(true)}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E63B8] text-[11px] font-bold text-white hover:bg-[#154a8a]"
-                title="Ver lista de exclusión"
+                className="inline-flex h-4 w-4 items-center justify-center rounded-full border border-[#EAEAEA] bg-[#F7F6F3] text-[10px] font-semibold text-[#787774] hover:text-[#111111]"
+                title="Ver actividades no financiables"
               >
                 i
               </button>
             </div>
-          </div>
-        </section>
 
-        {/* =================================================================== */}
-        {/* SECCIÓN 2: CHECKLIST SOCIOAMBIENTAL (5 VARIABLES) + BOTÓN EVALUAR   */}
-        {/* =================================================================== */}
-        <section className="rounded-xl border-2 border-[#E6B800] bg-white p-5 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E6B800] text-xs font-extrabold text-slate-900">
-                2
-              </span>
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Sección 2 — Checklist Socioambiental de 5 Variables ({esAgro ? "Ruta Agropecuaria AG-R01..05" : "Ruta PYME PY-R01..05"})
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Completa las 5 variables observadas en campo o negocio y luego presiona el botón <strong>&ldquo;Evaluar Riesgo, Alertas y Recomendaciones&rdquo;</strong>.
-                </p>
-              </div>
-            </div>
-            <span className="rounded-lg bg-slate-100 px-3 py-1 text-xs font-bold text-slate-700">
-              {validacionMonto.requiereChecklist ? (
-                <>
-                  Brechas marcadas: {evaluacionChecklist.mejorasOrdinarias} mejora(s) •{" "}
-                  {evaluacionChecklist.mejorasPrioritarias} prioritaria(s)
-                </>
-              ) : (
-                <span className="text-emerald-700">
-                  Exonerado por Monto ≤ S/ {UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")}
+            {/* ACCIÓN DINÁMICA SEGÚN EL MONTO INGRESADO */}
+            <div className="flex items-center gap-3">
+              {!validacionMonto.tieneMonto ? (
+                <span className="text-xs font-medium text-[#787774]">
+                  Ingresa el monto solicitado para continuar
                 </span>
-              )}
-            </span>
-          </div>
-
-          {!validacionMonto.requiereChecklist && validacionMonto.esValido ? (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
-              <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                <span>
-                  Candado de Umbral Activo ({validacionMonto.montoFormateado} ≤ S/{" "}
-                  {UMBRAL_CHECKLIST_SOLES.toLocaleString("es-PE")}): Operación exonerada del Checklist Socioambiental
-                </span>
-              </div>
-              <p className="mt-1 text-[11px] text-emerald-800">
-                De acuerdo con el Maestro V5.24, las solicitudes de hasta S/ 5,000 solo pasan por Evaluación Climática por coordenada. Haz clic directamente en el botón <strong>&ldquo;EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES&rdquo;</strong> abajo.
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-300 bg-[#EBF1F6] text-[11px] font-bold text-slate-700">
-                  <th className="py-2.5 pr-2 pl-3">Variable del Checklist (5 Dimensiones)</th>
-                  <th className="w-10 py-2.5 text-center">Guía</th>
-                  <th className="w-28 py-2.5 text-center">Cumple (0)</th>
-                  <th className="w-28 py-2.5 text-center">Mejorar (1)</th>
-                  <th className="w-36 py-2.5 text-center">Mejora prioritaria (3)</th>
-                  <th className="w-28 py-2.5 text-center">No aplica (0)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {evaluacionChecklist.filas.map((fila) => {
-                  const isTooltipOpen = activeTooltipId === fila.id;
-                  return (
-                    <tr
-                      key={fila.id}
-                      className={
-                        !fila.visiblePorDestino
-                          ? "bg-slate-100/80 text-slate-400"
-                          : "hover:bg-sky-50/40"
-                      }
-                    >
-                      <td className="py-2.5 pr-2 pl-3">
-                        <div className="font-semibold text-slate-800">
-                          {fila.numero}. {fila.pregunta}{" "}
-                          <span className="ml-1 font-mono text-[10px] text-slate-400">
-                            [{fila.id}]
-                          </span>
-                        </div>
-
-                        {!fila.visiblePorDestino && (
-                          <span className="mt-0.5 inline-block rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                            No aplica automáticamente para el destino &ldquo;{destino}&rdquo;
-                          </span>
-                        )}
-
-                        {isTooltipOpen && (
-                          <div className="mt-1.5 rounded-lg border border-[#5B9BD5] bg-[#D9EAF7] p-2.5 text-[11px] font-medium text-slate-800">
-                            <strong className="text-[#003A5D]">Guía de observación:</strong>{" "}
-                            {fila.observacionTooltip}
-                          </div>
-                        )}
-
-                        {fila.id === "AG-R03" && fila.visiblePorDestino && (
-                          <div className="mt-2 flex flex-wrap items-center gap-3 rounded border border-sky-200 bg-sky-50/70 px-2.5 py-1.5 text-[11px]">
-                            <span className="font-bold text-sky-950">
-                              Dato complementario (0 pts): ¿Cuenta con herramienta o equipo para extraer agua?
-                            </span>
-                            {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((op) => (
-                              <label
-                                key={op}
-                                className="flex cursor-pointer items-center gap-1 font-bold text-sky-900"
-                              >
-                                <input
-                                  type="radio"
-                                  name="ag-r03-extraccion"
-                                  checked={usaEquipoExtraccionAgua === op}
-                                  onChange={() => {
-                                    setUsaEquipoExtraccionAgua(op);
-                                    marcarCambioInput();
-                                  }}
-                                  className="h-3.5 w-3.5"
-                                />
-                                <span>{op}</span>
-                              </label>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="py-2.5 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setActiveTooltipId(isTooltipOpen ? null : fila.id)}
-                          className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E63B8] text-[11px] font-bold text-white hover:bg-[#144887]"
-                        >
-                          i
-                        </button>
-                      </td>
-
-                      {(
-                        [
-                          "Cumple",
-                          "Necesita mejora",
-                          "Mejora prioritaria",
-                          "No aplica",
-                        ] as RespuestaChecklist[]
-                      ).map((opcion) => (
-                        <td key={opcion} className="py-2.5 text-center">
-                          <input
-                            type="radio"
-                            name={`chk-${fila.id}`}
-                            disabled={!fila.visiblePorDestino}
-                            checked={fila.respuestaEfectiva === opcion}
-                            onChange={() => {
-                              setChecklistRespuestas((prev) => ({
-                                ...prev,
-                                [fila.id]: opcion,
-                              }));
-                              marcarCambioInput();
-                            }}
-                            className="h-4 w-4 cursor-pointer text-[#1E63B8] disabled:cursor-not-allowed"
-                          />
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          )}
-
-          {/* BOTÓN DE DISPARO: CLIC PARA EVALUAR Y MOSTRAR LA SECCIÓN 3 */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-            <div className="flex items-center gap-2 text-xs text-slate-600">
-              <ClipboardCheck className="h-4 w-4 text-[#003A5D]" />
-              <span>
-                {!validacionMonto.esValido
-                  ? `Candado de monto activo: ${validacionMonto.mensajeError}`
-                  : inputsModificadosPendientes
-                  ? "Has modificado datos de entrada o del checklist. Haz clic en Evaluar para actualizar el diagnóstico."
-                  : "Datos de coordenada y checklist listos."}
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleEjecutarEvaluacion}
-              disabled={isEvaluating || !validacionMonto.esValido}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#003A5D] px-6 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-md transition hover:bg-[#002842] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {isEvaluating ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <Zap className="h-4 w-4 text-amber-300" />
-              )}
-              <span>
-                {isEvaluating
-                  ? "Validando territorio, clima 14d y Gemini IA..."
-                  : "EVALUAR RIESGO, ALERTAS Y RECOMENDACIONES"}
-              </span>
-            </button>
-          </div>
-
-          {/* ALERTA DE BLOQUEO DEL FILTRO GEOGRÁFICO (SI ESTÁ FUERA DE PERÚ O FUERA DE LOS 6 DEPARTAMENTOS) */}
-          {geoValidationError && (
-            <div className="mt-4 rounded-xl border-2 border-red-600 bg-red-50 p-4 text-red-950 shadow-sm">
-              <div className="flex items-start gap-3">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
-                <div className="space-y-1.5 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded bg-red-600 px-2 py-0.5 text-[10px] font-extrabold uppercase text-white">
-                      Filtro Geográfico: {geoValidationError.codigoError}
+              ) : !validacionMonto.requiereChecklist ? (
+                /* Si el monto es <= S/ 5,000: NO aparece el Checklist y evalúa directo */
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="rounded-full bg-[#EDF3EC] px-3 py-1 text-[11px] font-medium text-[#346538]">
+                    Monto hasta S/ 5,000 · Evaluación directa sin checklist
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleEjecutarEvaluacion}
+                    disabled={isEvaluating}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98] disabled:opacity-50"
+                  >
+                    {isEvaluating ? (
+                      <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {isEvaluating
+                        ? "Evaluando ubicación..."
+                        : "Evaluar Riesgo y Recomendaciones"}
                     </span>
-                    <strong className="text-sm text-red-900">
-                      Coordenada bloqueada para evaluación
-                    </strong>
-                  </div>
-                  <p className="font-medium text-red-800">{geoValidationError.mensaje}</p>
-                  <p className="text-[11px] text-red-700">
-                    <strong>Departamentos habilitados en la plataforma:</strong> Puno, Ayacucho, Huancavelica, Junín, Huánuco y Cajamarca.
-                  </p>
+                  </button>
+                </div>
+              ) : !pasoChecklistAbierto ? (
+                /* Si el monto es > S/ 5,000: Muestra botón con flecha para abrir la Sección 2 (Checklist) */
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="rounded-full bg-[#FBF3DB] px-3 py-1 text-[11px] font-medium text-[#956400]">
+                    Monto mayor a S/ 5,000 · Requiere checklist de 5 condiciones
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasoChecklistAbierto(true);
+                      setTimeout(() => {
+                        document
+                          .getElementById("seccion-checklist-copiloto")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }, 60);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98]"
+                  >
+                    <span>Continuar al Checklist</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
+                <span className="rounded-full bg-[#EDF3EC] px-3 py-1 text-[11px] font-medium text-[#346538]">
+                  Paso 1 completado · Completa el checklist abajo
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* ALERTA DE BLOQUEO DEL FILTRO GEOGRÁFICO (CUANDO EVALÚA DIRECTO SIN CHECKLIST) */}
+          {geoValidationError && !validacionMonto.requiereChecklist && (
+            <div className="mt-4 rounded-lg border border-[#9F2F2D]/30 bg-[#FDEBEC] p-4 text-xs text-[#9F2F2D]">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <strong className="font-semibold">Ubicación fuera de cobertura: </strong>
+                  <span>{geoValidationError.mensaje}</span>
                 </div>
               </div>
             </div>
@@ -2441,126 +1913,281 @@ function CopilotoClimaticoPage() {
         </section>
 
         {/* =================================================================== */}
-        {/* SECCIÓN 3 (OUTPUT UNIFICADO): ALERTAS CLIMÁTICAS + RECOMENDACIONES  */}
-        {/* (POR ALERTA, POR CHECKLIST Y DEL COPILOTO IA EN UN SOLO BLOQUE)     */}
+        {/* SECCIÓN 2: CHECKLIST DE 5 CONDICIONES (SOLO APARECE SI MONTO > 5000 Y DIO CLIC EN CONTINUAR) */}
+        {/* =================================================================== */}
+        {validacionMonto.tieneMonto &&
+          validacionMonto.requiereChecklist &&
+          pasoChecklistAbierto && (
+            <section
+              id="seccion-checklist-copiloto"
+              className="rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7"
+            >
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
+                    Paso 2
+                  </span>
+                  <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                    Checklist de Condiciones del {esAgro ? "Campo / Parcela" : "Local / Negocio"} (5 Variables)
+                  </h2>
+                  <p className="mt-0.5 text-xs text-[#787774]">
+                    Marca lo observado en la visita. Haz clic en el icono <strong>(i)</strong> de cada fila si necesitas ver qué observar.
+                  </p>
+                </div>
+
+                <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
+                  {evaluacionChecklist.totalMejoras === 0
+                    ? "Todas las condiciones cumplen"
+                    : `${evaluacionChecklist.mejorasOrdinarias} por mejorar · ${evaluacionChecklist.mejorasPrioritarias} prioritaria(s)`}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#EAEAEA] bg-[#FBFBFA] text-[11px] font-semibold text-[#787774]">
+                      <th className="py-3 pr-3 pl-3">Condición observada</th>
+                      <th className="w-12 py-3 text-center">Guía</th>
+                      <th className="w-28 py-3 text-center">Cumple</th>
+                      <th className="w-28 py-3 text-center">Por mejorar</th>
+                      <th className="w-36 py-3 text-center">Mejora prioritaria</th>
+                      <th className="w-28 py-3 text-center">No aplica</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAEAEA]">
+                    {evaluacionChecklist.filas.map((fila) => {
+                      const isTooltipOpen = activeTooltipId === fila.id;
+                      return (
+                        <tr
+                          key={fila.id}
+                          className={
+                            !fila.visiblePorDestino
+                              ? "bg-[#FBFBFA] text-[#787774]/60"
+                              : "hover:bg-[#F7F6F3]/50"
+                          }
+                        >
+                          <td className="py-3.5 pr-3 pl-3">
+                            <div className="font-medium text-[#111111]">
+                              {fila.numero}. {fila.pregunta}
+                            </div>
+
+                            {!fila.visiblePorDestino && (
+                              <span className="mt-1 inline-block rounded bg-[#F7F6F3] px-2 py-0.5 text-[10px] font-medium text-[#787774]">
+                                No requerido para destino &ldquo;{destino}&rdquo;
+                              </span>
+                            )}
+
+                            {isTooltipOpen && (
+                              <div className="mt-2 rounded-md border border-[#1F6C9F]/20 bg-[#E1F3FE] p-3 text-xs text-[#1F6C9F]">
+                                <strong className="font-semibold">Qué observar: </strong>
+                                {fila.observacionTooltip}
+                              </div>
+                            )}
+
+                            {fila.id === "AG-R03" && fila.visiblePorDestino && (
+                              <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-md border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2 text-xs">
+                                <span className="font-medium text-[#2F3437]">
+                                  ¿El cliente utiliza algún equipo o motobomba para extraer agua?
+                                </span>
+                                {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((op) => (
+                                  <label
+                                    key={op}
+                                    className="flex cursor-pointer items-center gap-1.5 font-semibold text-[#111111]"
+                                  >
+                                    <input
+                                      type="radio"
+                                      name="ag-r03-extraccion"
+                                      checked={usaEquipoExtraccionAgua === op}
+                                      onChange={() => {
+                                        setUsaEquipoExtraccionAgua(op);
+                                        marcarCambioInput();
+                                      }}
+                                      className="h-3.5 w-3.5 accent-[#111111]"
+                                    />
+                                    <span>{op}</span>
+                                  </label>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="py-3.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setActiveTooltipId(isTooltipOpen ? null : fila.id)
+                              }
+                              className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-[#EAEAEA] bg-[#F7F6F3] text-[11px] font-semibold text-[#2F3437] hover:bg-[#EAEAEA]"
+                            >
+                              i
+                            </button>
+                          </td>
+
+                          {(
+                            [
+                              "Cumple",
+                              "Necesita mejora",
+                              "Mejora prioritaria",
+                              "No aplica",
+                            ] as RespuestaChecklist[]
+                          ).map((opcion) => (
+                            <td key={opcion} className="py-3.5 text-center">
+                              <input
+                                type="radio"
+                                name={`chk-${fila.id}`}
+                                disabled={!fila.visiblePorDestino}
+                                checked={fila.respuestaEfectiva === opcion}
+                                onChange={() => {
+                                  setChecklistRespuestas((prev) => ({
+                                    ...prev,
+                                    [fila.id]: opcion,
+                                  }));
+                                  marcarCambioInput();
+                                }}
+                                className="h-4 w-4 cursor-pointer accent-[#111111] disabled:cursor-not-allowed"
+                              />
+                            </td>
+                          ))}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* BOTÓN PARA EVALUAR DESDE LA SECCIÓN 2 */}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAEAEA] pt-4">
+                <span className="text-xs text-[#787774]">
+                  Al evaluar se cruzarán las alertas climáticas de la coordenada con las respuestas de este checklist.
+                </span>
+
+                <button
+                  type="button"
+                  onClick={handleEjecutarEvaluacion}
+                  disabled={isEvaluating}
+                  className="inline-flex items-center gap-2 rounded-md bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white transition hover:bg-[#333333] active:scale-[0.98] disabled:opacity-50"
+                >
+                  {isEvaluating ? (
+                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  )}
+                  <span>
+                    {isEvaluating
+                      ? "Evaluando ubicación y checklist..."
+                      : "Evaluar Riesgo, Alertas y Recomendaciones"}
+                  </span>
+                </button>
+              </div>
+
+              {geoValidationError && (
+                <div className="mt-4 rounded-lg border border-[#9F2F2D]/30 bg-[#FDEBEC] p-4 text-xs text-[#9F2F2D]">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <div>
+                      <strong className="font-semibold">Ubicación fuera de cobertura: </strong>
+                      <span>{geoValidationError.mensaje}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+
+        {/* =================================================================== */}
+        {/* SECCIÓN 3: RESULTADO DE EVALUACIÓN (ALERTAS + RECOMENDACIONES UNIFICADAS) */}
         {/* =================================================================== */}
         {evaluacionEjecutada && (
           <section
             id="seccion-resultados-copiloto"
-            className="space-y-5 rounded-2xl border-2 border-[#003A5D] bg-white p-6 shadow-md"
+            className="space-y-6 rounded-xl border border-[#EAEAEA] bg-white p-6 md:p-7"
           >
-            {/* Cabecera de la Sección 3 con el Semáforo de Riesgo Final */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-600 text-xs font-extrabold text-white">
-                  3
+            {/* Cabecera del Resultado */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#787774]">
+                  Resultado del Diagnóstico
                 </span>
-                <div>
-                  <h2 className="text-base font-bold text-slate-900">
-                    Sección 3 — Resultado de Evaluación: Alertas Climáticas y Recomendaciones del Copiloto
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Coordenada evaluada{" "}
-                    <strong className="font-mono">
-                      ({latInput}, {lngInput})
-                    </strong>{" "}
-                    • {localidadDetectada} ({altitudDetectada} m s. n. m.)
-                  </p>
-                </div>
+                <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                  Alertas Climáticas y Recomendaciones del Copiloto
+                </h2>
+                <p className="mt-0.5 text-xs text-[#787774]">
+                  {localidadDetectada} ({latInput}, {lngInput} · {altitudDetectada} m s. n. m.)
+                </p>
               </div>
 
-              {/* Tarjeta resumen de Riesgo Final */}
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">
-                  Clima:{" "}
-                  <strong className="text-[#003A5D]">
-                    {evaluacionClima.nivelClima.toUpperCase()} ({evaluacionClima.puntajeTotal}/
-                    {evaluacionClima.puntajeMaximo} pts)
-                  </strong>
+                <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
+                  Exposición climática: <strong>{evaluacionClima.nivelClima}</strong>
                 </span>
-                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700">
-                  Checklist:{" "}
-                  <strong className="text-[#003A5D]">
-                    {evaluacionChecklist.nivelChecklist.toUpperCase()}
-                  </strong>
-                </span>
+                {validacionMonto.requiereChecklist && (
+                  <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-1 text-xs font-medium text-[#2F3437]">
+                    Checklist: <strong>{evaluacionChecklist.nivelChecklist}</strong>
+                  </span>
+                )}
                 <span
-                  className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase text-white shadow-xs ${
-                    enListaExclusion
-                      ? "bg-red-600"
-                      : riesgoFinal === "Alto"
-                      ? "bg-[#F26522]"
+                  className={`rounded-full px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${
+                    enListaExclusion || riesgoFinal === "Alto"
+                      ? "bg-[#FDEBEC] text-[#9F2F2D]"
                       : riesgoFinal === "Medio"
-                      ? "bg-amber-500"
-                      : "bg-emerald-600"
+                      ? "bg-[#FBF3DB] text-[#956400]"
+                      : "bg-[#EDF3EC] text-[#346538]"
                   }`}
                 >
                   {enListaExclusion
-                    ? "NO FINANCIABLE POR EXCLUSIÓN"
-                    : `RIESGO INTEGRAL: ${riesgoFinal.toUpperCase()}`}
+                    ? "No financiable por exclusión"
+                    : `Riesgo Integral: ${riesgoFinal}`}
                 </span>
               </div>
             </div>
 
-            {/* SUB-BLOQUE 3A: ALERTAS CLIMÁTICAS EN LA COORDENADA (NORMALES + FEN + PRONÓSTICO 14D) */}
-            <div className="rounded-xl border border-emerald-300 bg-emerald-50/30 p-4">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* BLOQUE 3A: ALERTAS CLIMÁTICAS DETECTADAS EN LA COORDENADA */}
+            <div className="rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-5">
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
                 <div className="lg:col-span-8">
-                  <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
-                      3A. Alertas Climáticas Territoriales (Comportamiento Habitual)
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2F3437]">
+                      Alertas Climáticas de la Zona (Comportamiento Habitual)
                     </h3>
-                    <span className="text-[11px] text-slate-500">
-                      (Clic en cualquier semáforo para simular otro nivel)
-                    </span>
                   </div>
-                  <div className="flex flex-wrap items-center justify-around gap-3 rounded-lg bg-white p-3 shadow-2xs">
-                    {renderTrafficBox("Huayco", huayco, {
+
+                  <div className="flex flex-wrap items-center justify-around gap-3 rounded-lg border border-[#EAEAEA] bg-white p-4">
+                    {renderTrafficBox("Huaycos", huayco, {
                       onClickCycle: () => cycleNivelNormal(huayco, setHuayco),
-                      pointsBadge: `${evaluacionClima.p_huayco} pt`,
                     })}
                     {renderTrafficBox("Inundación", inundacion, {
                       onClickCycle: () => cycleNivelNormal(inundacion, setInundacion),
-                      pointsBadge: `${evaluacionClima.p_inundacion} pt`,
                     })}
-                    {renderTrafficBox("Sequía V3", evaluacionClima.nivelSequiaVisible, {
+                    {renderTrafficBox("Sequía", evaluacionClima.nivelSequiaVisible, {
                       hiddenByRoute: !esAgro,
                       onClickCycle: () =>
                         setSequiaV3Categoria((prev) =>
                           prev === "Alto (4.0)" ? "Bajo (2.0)" : "Alto (4.0)"
                         ),
-                      pointsBadge: `${evaluacionClima.p_sequia} pts`,
                     })}
                     {renderTrafficBox(
-                      "Alerta FEN",
-                      evaluacionClima.alertaFenActiva ? "Activa (1 pt)" : "Sin alerta",
-                      {
-                        pointsBadge: `Binaria: ${evaluacionClima.p_fen} pt`,
-                      }
+                      "Fenómeno El Niño",
+                      evaluacionClima.alertaFenActiva ? "Activa" : "Sin alerta"
                     )}
-                    {renderTrafficBox("Acceso rutas", accesoRutas, {
+                    {renderTrafficBox("Acceso a rutas", accesoRutas, {
                       onClickCycle: () => cycleAccesoRutas(accesoRutas, setAccesoRutas),
-                      pointsBadge: `${distanciaRedVialMetros}m (${evaluacionClima.p_acceso} pt)`,
+                      subLabel: `${distanciaRedVialMetros} m a vía`,
                     })}
                     {renderTrafficBox("Heladas", heladas, {
                       hiddenByRoute: !esAgro,
                       onClickCycle: () => cycleNivelNormal(heladas, setHeladas),
-                      pointsBadge: `${evaluacionClima.p_heladas} pt`,
                     })}
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-slate-200 bg-white p-3 shadow-2xs lg:col-span-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-xs font-bold text-[#003A5D]">
-                      Variables Fenómeno El Niño (FEN)
+                <div className="rounded-lg border border-[#EAEAEA] bg-white p-4 lg:col-span-4">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#2F3437]">
+                      Escenario Fenómeno El Niño
                     </h3>
-                    <span className="rounded bg-purple-100 px-1.5 py-0.5 text-[9px] font-bold text-purple-800">
-                      Máx. 1 pt binario
-                    </span>
                   </div>
-                  <div className="flex flex-wrap items-center justify-around gap-2 pt-1">
-                    {renderTrafficBox("Huayco", fenHuayco, {
+                  <div className="flex flex-wrap items-center justify-around gap-2">
+                    {renderTrafficBox("Huaycos", fenHuayco, {
                       isFen: true,
                       onClickCycle: () => cycleNivelNormal(fenHuayco, setFenHuayco),
                     })}
@@ -2577,98 +2204,83 @@ function CopilotoClimaticoPage() {
                 </div>
               </div>
 
-              {/* Telemetría meteorológica en vivo */}
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 shrink-0 text-indigo-700" />
-                  <span className="font-bold text-indigo-950">
-                    Ventana Meteorológica en Tiempo Real (14 días):
-                  </span>
-                  <span className="text-indigo-900">{tiempoReal.avisoMeteorologico}</span>
+              {/* Pronóstico meteorológico de los próximos 14 días */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-[#1F6C9F]/20 bg-[#E1F3FE] px-4 py-2.5 text-xs text-[#1F6C9F]">
+                <div>
+                  <strong className="font-semibold">Pronóstico próximos 14 días: </strong>
+                  <span>{tiempoReal.avisoMeteorologico}</span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
-                  <span className="rounded bg-white px-2 py-0.5 text-slate-800">
-                    Tmin 14d: {tiempoReal.tminPronostico14d} °C
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-semibold">
+                  <span className="rounded bg-white/90 px-2.5 py-0.5 text-[#111111]">
+                    Temp. mín: {tiempoReal.tminPronostico14d} °C
                   </span>
-                  <span className="rounded bg-white px-2 py-0.5 text-slate-800">
+                  <span className="rounded bg-white/90 px-2.5 py-0.5 text-[#111111]">
                     Lluvia 14d: {tiempoReal.pptAcumulada14dMm} mm
-                  </span>
-                  <span className="rounded bg-white px-2 py-0.5 text-slate-800">
-                    ERA5 30d:{" "}
-                    {tiempoReal.anomaliaEra5_30dPct > 0
-                      ? `+${tiempoReal.anomaliaEra5_30dPct}%`
-                      : `${tiempoReal.anomaliaEra5_30dPct}%`}
                   </span>
                 </div>
               </div>
             </div>
 
-            {/* SUB-BLOQUE 3B UNIFICADO: TODAS LAS RECOMENDACIONES (POR ALERTA + CHECKLIST + COPILOTO IA) */}
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
-              <div className="border-b border-slate-200 pb-3">
-                <h3 className="text-sm font-bold text-[#003A5D]">
-                  3B. Centro Unificado de Recomendaciones y Mitigación Crediticia
+            {/* BLOQUE 3B UNIFICADO: RECOMENDACIONES POR ALERTA, CHECKLIST Y COPILOTO CREDITICIO */}
+            <div className="space-y-6">
+              {/* Parte A: Recomendaciones operativas por alerta climática y mejoras del checklist */}
+              <div className="space-y-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                  Recomendaciones Operativas por Alerta Climática y Visita
                 </h3>
-                <p className="text-xs text-slate-600">
-                  Reúne en un solo lugar las recomendaciones por alerta climática, las pautas del checklist y las recomendaciones/preguntas del Copiloto IA para otorgar el crédito.
-                </p>
-              </div>
-
-              {/* 1. Recomendaciones por Variable Climática y Brechas del Checklist */}
-              <div className="space-y-2.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  A. Recomendaciones Operativas por Alerta Climática y Checklist ({planesClimaticos.length + evaluacionChecklist.totalMejoras})
-                </h4>
 
                 {planesClimaticos.map((item) => (
                   <div
-                    key={item.codigo}
-                    className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs"
+                    key={item.id}
+                    className="overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#FBFBFA]"
                   >
-                    <div className="flex items-center justify-between bg-[#DCE4EC] px-3 py-1.5">
-                      <span className="text-xs font-bold text-slate-800">{item.variable}</span>
-                      <span className="rounded bg-white/80 px-2 py-0.5 font-mono text-[10px] font-bold text-slate-600">
-                        {item.codigo}
-                      </span>
+                    <div className="border-b border-[#EAEAEA] bg-[#F7F6F3] px-4 py-2 text-xs font-semibold text-[#111111]">
+                      {item.variable}
                     </div>
 
-                    <div className="grid grid-cols-1 items-center gap-3 p-3 lg:grid-cols-12">
+                    <div className="grid grid-cols-1 items-center gap-4 p-4 lg:grid-cols-12">
                       {item.preguntaCampo ? (
                         <>
                           <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
-                            <span className="text-xs font-semibold text-slate-800">
+                            <span className="text-xs font-medium text-[#2F3437]">
                               {item.preguntaCampo.texto}
                             </span>
                             <div className="flex items-center gap-3">
                               {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((opcion) => (
                                 <label
                                   key={opcion}
-                                  className="flex cursor-pointer items-center gap-1 text-xs font-bold text-slate-800"
+                                  className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-[#111111]"
                                 >
                                   <input
                                     type="radio"
-                                    name={item.preguntaCampo!.codigo}
+                                    name={item.preguntaCampo!.id}
                                     checked={item.preguntaCampo!.valor === opcion}
                                     onChange={() => item.preguntaCampo!.onChange(opcion)}
-                                    className="h-3.5 w-3.5 text-[#1E63B8]"
+                                    className="h-3.5 w-3.5 accent-[#111111]"
                                   />
                                   <span>{opcion}</span>
                                 </label>
                               ))}
                             </div>
                           </div>
-                          <div className="rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 lg:col-span-7">
+                          <div className="rounded-md border border-[#EAEAEA] bg-white p-3 text-xs text-[#2F3437] lg:col-span-7">
                             {item.planesActivos.map((p, idx) => (
-                              <p key={idx} className={idx > 0 ? "mt-1 font-semibold text-[#003A5D]" : ""}>
+                              <p
+                                key={idx}
+                                className={idx > 0 ? "mt-1.5 font-semibold text-[#111111]" : ""}
+                              >
                                 {p}
                               </p>
                             ))}
                           </div>
                         </>
                       ) : (
-                        <div className="rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800 lg:col-span-12">
+                        <div className="rounded-md border border-[#EAEAEA] bg-white p-3 text-xs text-[#2F3437] lg:col-span-12">
                           {item.planesActivos.map((p, idx) => (
-                            <p key={idx} className={idx > 0 ? "mt-1 font-semibold text-[#003A5D]" : ""}>
+                            <p
+                              key={idx}
+                              className={idx > 0 ? "mt-1.5 font-semibold text-[#111111]" : ""}
+                            >
                               {p}
                             </p>
                           ))}
@@ -2678,109 +2290,98 @@ function CopilotoClimaticoPage() {
                   </div>
                 ))}
 
-                {/* Pautas activadas por el Checklist */}
                 {evaluacionChecklist.filas
                   .filter((f) => f.pautaActiva)
                   .map((f) => (
                     <div
                       key={f.id}
-                      className={`rounded-lg border p-3 text-xs ${
+                      className={`rounded-lg border p-4 text-xs ${
                         f.respuestaEfectiva === "Mejora prioritaria"
-                          ? "border-red-300 bg-red-50 text-red-950"
-                          : "border-amber-300 bg-amber-50 text-amber-950"
+                          ? "border-[#9F2F2D]/25 bg-[#FDEBEC] text-[#9F2F2D]"
+                          : "border-[#956400]/25 bg-[#FBF3DB] text-[#956400]"
                       }`}
                     >
-                      <div className="flex items-center justify-between font-bold">
-                        <span>
-                          RECOMENDACIÓN DE CHECKLIST [{f.id}] — {f.pregunta}
-                        </span>
-                        <span className="rounded bg-white/80 px-2 py-0.5 text-[10px]">
-                          {f.respuestaEfectiva.toUpperCase()}
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>Mejora requerida en el negocio o parcela: {f.pregunta}</span>
+                        <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-[10px] uppercase">
+                          {f.respuestaEfectiva}
                         </span>
                       </div>
-                      <p className="mt-1 font-medium">{f.pautaActiva}</p>
+                      <p className="mt-1.5">{f.pautaActiva}</p>
                     </div>
                   ))}
               </div>
 
-              {/* 2. Copiloto IA: Recomendaciones para Otorgar el Crédito y Preguntas de Mitigación */}
-              <div className="rounded-xl border border-indigo-500/40 bg-gradient-to-br from-indigo-950 via-[#0F294A] to-[#003A5D] p-5 text-white shadow-md">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="h-5 w-5 text-amber-300" />
-                    <h4 className="text-sm font-bold text-white">
-                      B. Recomendaciones y Preguntas del Copiloto IA para Aprobar / Mitigar el Crédito
-                    </h4>
+              {/* Parte B: Copiloto de Mitigación Crediticia (Preguntas para el cliente + Recomendaciones de otorgamiento) */}
+              <div className="rounded-xl border border-[#EAEAEA] bg-[#FBFBFA] p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#EAEAEA] pb-3">
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111111]">
+                      Recomendaciones y Preguntas del Copiloto para Evaluar el Crédito
+                    </h3>
+                    <p className="text-xs text-[#787774]">
+                      Guía para el asesor de negocios y el analista de riesgos antes de aprobar la operación.
+                    </p>
                   </div>
-                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-indigo-100">
-                    Para Comité de Riesgos y Asesor
-                  </span>
                 </div>
 
-                <div className="mb-4 rounded-lg border border-indigo-400/30 bg-white/10 p-3 text-xs leading-relaxed text-indigo-50">
-                  <strong className="text-amber-300">Diagnóstico Ejecutivo IA: </strong>
+                <div className="mb-5 rounded-lg border border-[#EAEAEA] bg-white p-4 text-xs leading-relaxed text-[#2F3437]">
+                  <strong className="font-semibold text-[#111111]">Síntesis de la operación: </strong>
                   {copilotoIa.resumenEjecutivoIa}
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                  {/* Preguntas clave para hacerle al cliente */}
-                  <div className="space-y-2.5 lg:col-span-7">
-                    <h5 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-300">
-                      <HelpCircle className="h-4 w-4" />
-                      <span>
-                        Preguntas Clave para Mitigar el Riesgo Crediticio ({copilotoIa.preguntasIndagacion.length})
-                      </span>
-                    </h5>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Columna izquierda: Preguntas para hacerle al cliente */}
+                  <div className="space-y-3 lg:col-span-7">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                      Preguntas sugeridas para hacerle al cliente ({copilotoIa.preguntasIndagacion.length})
+                    </h4>
 
                     {copilotoIa.preguntasIndagacion.map((q, i) => (
                       <div
                         key={q.id}
-                        className="rounded-lg border border-white/15 bg-white/95 p-3 text-slate-900"
+                        className="rounded-lg border border-[#EAEAEA] bg-white p-4"
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-bold text-[#003A5D]">
-                            Pregunta {i + 1} • {q.foco}
-                          </span>
-                          <span className="rounded bg-indigo-100 px-2 py-0.5 text-[10px] font-bold text-indigo-900">
-                            Indagación
-                          </span>
+                        <div className="text-[11px] font-semibold text-[#787774]">
+                          Pregunta {i + 1} · {q.foco}
                         </div>
-                        <p className="mt-1 text-xs font-bold text-slate-900">
+                        <p className="mt-1 text-xs font-semibold text-[#111111]">
                           &ldquo;{q.pregunta}&rdquo;
                         </p>
-                        <p className="mt-1 text-[11px] text-slate-600">
-                          <strong className="text-emerald-800">Criterio de validación:</strong>{" "}
+                        <p className="mt-1.5 text-xs text-[#787774]">
+                          <strong className="font-semibold text-[#346538]">Qué validar: </strong>
                           {q.queValidar}
                         </p>
                       </div>
                     ))}
                   </div>
 
-                  {/* Condiciones recomendadas para otorgar el crédito */}
-                  <div className="space-y-2.5 lg:col-span-5">
-                    <h5 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      <CalendarClock className="h-4 w-4" />
-                      <span>Recomendaciones para Otorgar el Crédito</span>
-                    </h5>
+                  {/* Columna derecha: Recomendaciones para otorgar el crédito */}
+                  <div className="space-y-3 lg:col-span-5">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-[#787774]">
+                      Recomendaciones para estructurar el crédito
+                    </h4>
 
                     {copilotoIa.recomendacionesOtorgamiento.map((rec, idx) => (
                       <div
                         key={idx}
-                        className="rounded-lg border border-white/15 bg-white/10 p-3 text-xs text-white"
+                        className="rounded-lg border border-[#EAEAEA] bg-white p-4"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-bold text-amber-200">{rec.titulo}</span>
+                          <span className="text-xs font-semibold text-[#111111]">
+                            {rec.titulo}
+                          </span>
                           <span
-                            className={`rounded px-1.5 py-0.5 text-[9px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${
                               rec.prioridad === "ALTA"
-                                ? "bg-orange-500 text-white"
-                                : "bg-emerald-500/30 text-emerald-200"
+                                ? "bg-[#FDEBEC] text-[#9F2F2D]"
+                                : "bg-[#EDF3EC] text-[#346538]"
                             }`}
                           >
                             {rec.prioridad}
                           </span>
                         </div>
-                        <p className="mt-1.5 text-[11px] leading-relaxed text-indigo-100">
+                        <p className="mt-2 text-xs leading-relaxed text-[#2F3437]">
                           {rec.detalle}
                         </p>
                       </div>
@@ -2791,36 +2392,33 @@ function CopilotoClimaticoPage() {
             </div>
           </section>
         )}
-      </div>
+      </main>
 
-      {/* MODAL DE MAPA INTERACTIVO BAJO DEMANDA (#4: No ensucia la pantalla principal, se abre solo cuando el usuario lo pide) */}
+      {/* MODAL DE MAPA INTERACTIVO BAJO DEMANDA */}
       {showMapPickerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-3xl rounded-xl border border-[#EAEAEA] bg-white p-6">
+            <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3">
               <div>
-                <h3 className="text-sm font-bold text-[#003A5D]">
-                  Verificación Visual de Coordenada en Mapa ({latInput}, {lngInput})
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  Ubicación en el Mapa ({latInput}, {lngInput})
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Verifica que el pin coincida con el lugar esperado ({livePreviewPlace.label}) o ajusta con las flechas / selector de distrito.
-                </p>
+                <p className="text-xs text-[#787774]">{livePreviewPlace.label}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMapPickerModal(false)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-md p-1.5 text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Visor de Mapa OpenStreetMap centrado exactamente en la coordenada + Controles de micro-ajuste */}
-            <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-12">
-              <div className="overflow-hidden rounded-xl border border-slate-300 bg-slate-100 md:col-span-8">
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12">
+              <div className="overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] md:col-span-8">
                 {(() => {
-                  const lat = parseFloat(latInput) || -14.8864;
-                  const lng = parseFloat(lngInput) || -70.5889;
+                  const lat = parseFloat(latInput) || -13.5568;
+                  const lng = parseFloat(lngInput) || -74.1955;
                   const delta = 0.025;
                   const bbox = `${(lng - delta).toFixed(5)},${(lat - delta).toFixed(5)},${(
                     lng + delta
@@ -2830,7 +2428,7 @@ function CopilotoClimaticoPage() {
                   )}&layer=mapnik&marker=${lat},${lng}`;
                   return (
                     <iframe
-                      title="Mapa de verificación de coordenada"
+                      title="Mapa de ubicación"
                       src={osmUrl}
                       className="h-80 w-full border-0"
                     />
@@ -2839,19 +2437,15 @@ function CopilotoClimaticoPage() {
               </div>
 
               <div className="flex flex-col justify-between space-y-3 md:col-span-4">
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
-                  <div className="font-bold text-[#003A5D]">Ubicación actual del Pin:</div>
-                  <div className="font-mono text-xs font-bold text-slate-900">
-                    Lat: {latInput} | Lng: {lngInput}
-                  </div>
-                  <div className="text-[11px] font-medium text-slate-600">
-                    {livePreviewPlace.label}
+                <div className="space-y-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 text-xs">
+                  <div className="font-semibold text-[#111111]">Coordenada seleccionada</div>
+                  <div className="font-mono text-xs text-[#2F3437]">
+                    {latInput}, {lngInput}
                   </div>
 
-                  {/* Micro-ajuste de posición (~500m por clic) por si el pin cayó en el cerro o río vecino */}
                   <div className="pt-2">
-                    <span className="block text-[10px] font-bold uppercase text-slate-500">
-                      Desplazar Pin (~500 m por clic):
+                    <span className="block text-[10px] font-semibold uppercase text-[#787774]">
+                      Ajustar posición (~500 m)
                     </span>
                     <div className="mt-1.5 grid grid-cols-3 gap-1 text-center">
                       <div />
@@ -2861,9 +2455,9 @@ function CopilotoClimaticoPage() {
                           setLatInput(String(Number((parseFloat(latInput) + 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
-                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                        className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
                       >
-                        ▲ Norte
+                        Norte
                       </button>
                       <div />
                       <button
@@ -2872,12 +2466,12 @@ function CopilotoClimaticoPage() {
                           setLngInput(String(Number((parseFloat(lngInput) - 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
-                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                        className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
                       >
-                        ◀ Oeste
+                        Oeste
                       </button>
-                      <span className="flex items-center justify-center text-[10px] font-bold text-slate-400">
-                        PIN
+                      <span className="flex items-center justify-center text-[10px] text-[#787774]">
+                        Pin
                       </span>
                       <button
                         type="button"
@@ -2885,9 +2479,9 @@ function CopilotoClimaticoPage() {
                           setLngInput(String(Number((parseFloat(lngInput) + 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
-                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                        className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
                       >
-                        Este ▶
+                        Este
                       </button>
                       <div />
                       <button
@@ -2896,30 +2490,31 @@ function CopilotoClimaticoPage() {
                           setLatInput(String(Number((parseFloat(latInput) - 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
-                        className="rounded border border-slate-300 bg-white py-1 text-xs font-bold hover:bg-slate-100"
+                        className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
                       >
-                        ▼ Sur
+                        Sur
                       </button>
                       <div />
                     </div>
                   </div>
                 </div>
 
-                {/* Acceso rápido por departamento dentro del modal */}
                 <div className="space-y-1.5">
-                  <span className="block text-[10px] font-bold uppercase text-slate-500">
-                    Saltar a localidad de la plataforma:
+                  <span className="block text-[10px] font-semibold uppercase text-[#787774]">
+                    Ir a distrito de referencia
                   </span>
                   <select
                     onChange={(e) => {
-                      const found = LOCALIDADES_CATALOGO_RAPIDO.find((l) => l.id === e.target.value);
+                      const found = LOCALIDADES_CATALOGO_RAPIDO.find(
+                        (l) => l.id === e.target.value
+                      );
                       if (found) handleSelectLocalidadCatalogo(found);
                     }}
                     defaultValue=""
-                    className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800"
+                    className="w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111]"
                   >
                     <option value="" disabled>
-                      Elegir distrito de los 6 departamentos...
+                      Elegir localidad...
                     </option>
                     {LOCALIDADES_CATALOGO_RAPIDO.map((l) => (
                       <option key={l.id} value={l.id}>
@@ -2932,9 +2527,9 @@ function CopilotoClimaticoPage() {
                 <button
                   type="button"
                   onClick={() => setShowMapPickerModal(false)}
-                  className="w-full rounded-xl bg-[#003A5D] py-2 text-xs font-bold text-white shadow-sm hover:bg-[#002842]"
+                  className="w-full rounded-md bg-[#111111] py-2 text-xs font-semibold text-white hover:bg-[#333333]"
                 >
-                  Confirmar este punto GPS
+                  Usar esta ubicación
                 </button>
               </div>
             </div>
@@ -2944,23 +2539,26 @@ function CopilotoClimaticoPage() {
 
       {/* MODAL DE LISTA DE EXCLUSIÓN */}
       {showModalExclusion && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="max-w-lg rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-[#003A5D]">
-                Lista de Exclusión Socioambiental
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
+          <div className="max-w-lg rounded-xl border border-[#EAEAEA] bg-white p-6">
+            <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3">
+              <h3 className="text-sm font-semibold text-[#111111]">
+                Actividades No Financiables (Lista de Exclusión)
               </h3>
               <button
                 type="button"
                 onClick={() => setShowModalExclusion(false)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                className="rounded-md p-1 text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <ul className="mt-3 space-y-1.5 text-xs text-slate-800">
+            <ul className="mt-3 space-y-1.5 text-xs text-[#2F3437]">
               {LISTA_EXCLUSION_ITEMS.map((item, idx) => (
-                <li key={idx} className="rounded bg-slate-50 px-2.5 py-1.5 font-medium">
+                <li
+                  key={idx}
+                  className="rounded-md border border-[#EAEAEA] bg-[#FBFBFA] px-3 py-2"
+                >
                   {item}
                 </li>
               ))}
@@ -2969,7 +2567,7 @@ function CopilotoClimaticoPage() {
               <button
                 type="button"
                 onClick={() => setShowModalExclusion(false)}
-                className="rounded-lg bg-[#003A5D] px-4 py-1.5 text-xs font-bold text-white hover:bg-[#002842]"
+                className="rounded-md bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#333333]"
               >
                 Cerrar
               </button>
