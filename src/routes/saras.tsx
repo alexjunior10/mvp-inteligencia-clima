@@ -451,20 +451,11 @@ function CopilotoClimaticoPage() {
   const [evaluacionEjecutada, setEvaluacionEjecutada] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
 
-  // Checklist Socioambiental (5 variables)
-  const [checklistRespuestas, setChecklistRespuestas] = useState<Record<string, RespuestaChecklist>>({
-    "AG-R01": "Cumple",
-    "AG-R02": "Cumple",
-    "AG-R03": "Cumple",
-    "AG-R04": "Cumple",
-    "AG-R05": "Cumple",
-    "PY-R01": "Cumple",
-    "PY-R02": "Cumple",
-    "PY-R03": "Cumple",
-    "PY-R04": "Cumple",
-    "PY-R05": "Cumple",
-  });
-  const [usaEquipoExtraccionAgua, setUsaEquipoExtraccionAgua] = useState<RespuestaCampo>("Sí");
+  // Checklist Socioambiental (5 variables): inicia sin respuestas pre-marcadas
+  const [checklistRespuestas, setChecklistRespuestas] = useState<
+    Record<string, RespuestaChecklist | undefined>
+  >({});
+  const [usaEquipoExtraccionAgua, setUsaEquipoExtraccionAgua] = useState<RespuestaCampo | null>(null);
   const [activeTooltipId, setActiveTooltipId] = useState<string | null>(null);
 
   // Datos territoriales y climáticos obtenidos al evaluar
@@ -726,42 +717,52 @@ function CopilotoClimaticoPage() {
     [giroCode, rutaSeleccionada]
   );
 
-  // Evaluación del Checklist de 5 condiciones
+  // Evaluación del Checklist de 5 condiciones (inicia sin selección hasta que el usuario marque cada fila)
   const evaluacionChecklist = useMemo(() => {
     const bancoPreguntas = esAgro ? CHECKLIST_AGRO : CHECKLIST_PYME;
 
     const filas = bancoPreguntas.map((q) => {
       const visiblePorDestino = q.destinosAplica.includes(destino);
-      const respuestaEfectiva: RespuestaChecklist = visiblePorDestino
-        ? checklistRespuestas[q.id] ?? "Cumple"
+      const respuestaSeleccionada: RespuestaChecklist | null = visiblePorDestino
+        ? checklistRespuestas[q.id] ?? null
         : "No aplica";
 
       const puntos =
-        respuestaEfectiva === "Mejora prioritaria"
+        respuestaSeleccionada === "Mejora prioritaria"
           ? 3
-          : respuestaEfectiva === "Necesita mejora"
+          : respuestaSeleccionada === "Necesita mejora"
           ? 1
           : 0;
 
       const pautaActiva =
-        respuestaEfectiva === "Mejora prioritaria"
+        respuestaSeleccionada === "Mejora prioritaria"
           ? q.pautaPrioritaria
-          : respuestaEfectiva === "Necesita mejora"
+          : respuestaSeleccionada === "Necesita mejora"
           ? q.pautaMejora
           : null;
 
       return {
         ...q,
         visiblePorDestino,
-        respuestaEfectiva,
+        respuestaSeleccionada,
+        respondida: !visiblePorDestino || respuestaSeleccionada !== null,
         puntos,
         pautaActiva,
       };
     });
 
+    const totalRequeridas = filas.filter((f) => f.visiblePorDestino).length;
+    const totalRespondidas = filas.filter((f) => f.visiblePorDestino && f.respuestaSeleccionada !== null).length;
+    const pendientesCount = totalRequeridas - totalRespondidas;
+    const checklistCompleto = pendientesCount === 0;
+
     if (!validacionMonto.requiereChecklist) {
       return {
         filas,
+        totalRequeridas,
+        totalRespondidas,
+        pendientesCount: 0,
+        checklistCompleto: true,
         mejorasOrdinarias: 0,
         mejorasPrioritarias: 0,
         totalMejoras: 0,
@@ -771,8 +772,8 @@ function CopilotoClimaticoPage() {
       };
     }
 
-    const mejorasOrdinarias = filas.filter((f) => f.respuestaEfectiva === "Necesita mejora").length;
-    const mejorasPrioritarias = filas.filter((f) => f.respuestaEfectiva === "Mejora prioritaria").length;
+    const mejorasOrdinarias = filas.filter((f) => f.respuestaSeleccionada === "Necesita mejora").length;
+    const mejorasPrioritarias = filas.filter((f) => f.respuestaSeleccionada === "Mejora prioritaria").length;
     const totalMejoras = mejorasOrdinarias + mejorasPrioritarias;
     const puntajeChecklist = filas.reduce((acc, f) => acc + f.puntos, 0);
 
@@ -785,6 +786,10 @@ function CopilotoClimaticoPage() {
 
     return {
       filas,
+      totalRequeridas,
+      totalRespondidas,
+      pendientesCount,
+      checklistCompleto,
       mejorasOrdinarias,
       mejorasPrioritarias,
       totalMejoras,
@@ -809,7 +814,7 @@ function CopilotoClimaticoPage() {
     try {
       const brechasTexto = evaluacionChecklist.filas
         .filter((f) => f.pautaActiva)
-        .map((f) => `${f.pregunta} (${f.respuestaEfectiva})`);
+        .map((f) => `${f.pregunta} (${f.respuestaSeleccionada})`);
 
       const res = await fetch("/api/v1/copiloto/evaluate", {
         method: "POST",
@@ -1935,6 +1940,7 @@ function CopilotoClimaticoPage() {
               id="seccion-checklist-copiloto"
               className="overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-[#E6B800] bg-white p-6 shadow-sm md:p-7"
             >
+              {/* Cabecera del Paso 2 con barra de progreso y contador visual */}
               <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
                 <div className="flex items-start gap-3">
                   <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#E6B800] text-xs font-extrabold text-slate-900">
@@ -1942,148 +1948,271 @@ function CopilotoClimaticoPage() {
                   </span>
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                      Paso 2
+                      Paso 2 · Evaluación en Visita
                     </span>
                     <h2 className="text-base font-bold text-slate-900">
-                      Checklist de Condiciones del {esAgro ? "Campo / Parcela" : "Local / Negocio"} (5 Variables)
+                      Condiciones Observadas en el {esAgro ? "Campo o Parcela" : "Local o Negocio"} (5 Puntos)
                     </h2>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Marca lo observado en la visita. Haz clic en el icono <strong>(i)</strong> de cada fila si necesitas ver qué observar.
+                    <p className="mt-0.5 text-xs text-slate-600">
+                      Selecciona una opción en cada fila según lo observado durante la visita. Debajo de cada punto tienes la guía de observación y verás al instante la recomendación si requiere mejora.
                     </p>
                   </div>
                 </div>
 
-                <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
-                  {evaluacionChecklist.totalMejoras === 0
-                    ? "Todas las condiciones cumplen"
-                    : `${evaluacionChecklist.mejorasOrdinarias} por mejorar · ${evaluacionChecklist.mejorasPrioritarias} prioritaria(s)`}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {/* Indicador de progreso de llenado */}
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${
+                      evaluacionChecklist.checklistCompleto
+                        ? "bg-emerald-50 text-emerald-800 ring-emerald-300"
+                        : "bg-slate-100 text-slate-700 ring-slate-300"
+                    }`}
+                  >
+                    {evaluacionChecklist.totalRespondidas} de {evaluacionChecklist.totalRequeridas} respondidas
+                  </span>
+
+                  {/* Resumen de hallazgos cuando ya hay respuestas */}
+                  {evaluacionChecklist.totalRespondidas > 0 && (
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold ring-1 ${
+                        evaluacionChecklist.mejorasPrioritarias > 0
+                          ? "bg-red-50 text-red-900 ring-red-300"
+                          : evaluacionChecklist.mejorasOrdinarias > 0
+                          ? "bg-amber-50 text-amber-900 ring-amber-300"
+                          : "bg-emerald-50 text-emerald-900 ring-emerald-300"
+                      }`}
+                    >
+                      {evaluacionChecklist.totalMejoras === 0
+                        ? "Todo adecuado hasta ahora"
+                        : `${evaluacionChecklist.mejorasOrdinarias} por mejorar · ${evaluacionChecklist.mejorasPrioritarias} urgente(s)`}
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-slate-200">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-200 bg-[#EBF1F6] text-[11px] font-bold text-slate-700">
-                      <th className="py-3 pr-3 pl-4">Condición observada</th>
-                      <th className="w-12 py-3 text-center">Guía</th>
-                      <th className="w-28 py-3 text-center">Cumple</th>
-                      <th className="w-28 py-3 text-center">Por mejorar</th>
-                      <th className="w-36 py-3 text-center">Mejora prioritaria</th>
-                      <th className="w-28 py-3 text-center">No aplica</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-200">
-                    {evaluacionChecklist.filas.map((fila) => {
-                      const isTooltipOpen = activeTooltipId === fila.id;
-                      return (
-                        <tr
-                          key={fila.id}
-                          className={
-                            !fila.visiblePorDestino
-                              ? "bg-slate-100/80 text-slate-400"
-                              : "hover:bg-sky-50/40"
-                          }
-                        >
-                          <td className="py-3.5 pr-3 pl-4">
-                            <div className="font-semibold text-slate-900">
-                              {fila.numero}. {fila.pregunta}
-                            </div>
+              {/* Lista de tarjetas del Checklist con píldoras de color interactivas y sugerencia visual de llenado */}
+              <div className="space-y-3.5">
+                {evaluacionChecklist.filas.map((fila) => {
+                  const sel = fila.respuestaSeleccionada;
+                  const opcionesPildora: Array<{
+                    valor: RespuestaChecklist;
+                    etiqueta: string;
+                    subtitulo: string;
+                    activeClass: string;
+                    idleClass: string;
+                  }> = [
+                    {
+                      valor: "Cumple",
+                      etiqueta: "Adecuado",
+                      subtitulo: "Cumple bien",
+                      activeClass:
+                        "border-emerald-600 bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-600/20",
+                      idleClass:
+                        "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/60 hover:text-emerald-900",
+                    },
+                    {
+                      valor: "Necesita mejora",
+                      etiqueta: "Por mejorar",
+                      subtitulo: "Mejora sencilla",
+                      activeClass:
+                        "border-amber-500 bg-amber-500 text-slate-950 shadow-xs ring-2 ring-amber-500/25",
+                      idleClass:
+                        "border-slate-300 bg-white text-slate-700 hover:border-amber-400 hover:bg-amber-50/70 hover:text-amber-950",
+                    },
+                    {
+                      valor: "Mejora prioritaria",
+                      etiqueta: "Atención urgente",
+                      subtitulo: "Riesgo alto",
+                      activeClass:
+                        "border-[#E0531A] bg-[#E0531A] text-white shadow-xs ring-2 ring-[#E0531A]/25",
+                      idleClass:
+                        "border-slate-300 bg-white text-slate-700 hover:border-orange-400 hover:bg-orange-50/70 hover:text-orange-950",
+                    },
+                    {
+                      valor: "No aplica",
+                      etiqueta: "No aplica",
+                      subtitulo: "Sin relación",
+                      activeClass:
+                        "border-slate-600 bg-slate-600 text-white shadow-xs ring-2 ring-slate-500/20",
+                      idleClass:
+                        "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-100",
+                    },
+                  ];
 
-                            {!fila.visiblePorDestino && (
-                              <span className="mt-1 inline-block rounded bg-slate-200 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                                No requerido para destino &ldquo;{destino}&rdquo;
-                              </span>
-                            )}
+                  // Estilo del contenedor de la fila según lo seleccionado
+                  const rowCardStyle = !fila.visiblePorDestino
+                    ? "border-slate-200 bg-slate-100/70 opacity-75"
+                    : sel === "Cumple"
+                    ? "border-emerald-300 bg-emerald-50/25"
+                    : sel === "Necesita mejora"
+                    ? "border-amber-300 bg-amber-50/30"
+                    : sel === "Mejora prioritaria"
+                    ? "border-orange-300 bg-orange-50/30"
+                    : sel === "No aplica"
+                    ? "border-slate-300 bg-slate-50"
+                    : "border-slate-200/90 bg-[#F8FAFC] hover:border-sky-300";
 
-                            {isTooltipOpen && (
-                              <div className="mt-2 rounded-lg border border-sky-300 bg-sky-50 p-3 text-xs text-sky-950">
-                                <strong className="font-bold text-[#003A5D]">Qué observar: </strong>
-                                {fila.observacionTooltip}
-                              </div>
-                            )}
-
-                            {fila.id === "AG-R03" && fila.visiblePorDestino && (
-                              <div className="mt-2.5 flex flex-wrap items-center gap-3 rounded-lg border border-sky-200 bg-sky-50/70 px-3 py-2 text-xs">
-                                <span className="font-semibold text-sky-950">
-                                  ¿El cliente utiliza algún equipo o motobomba para extraer agua?
-                                </span>
-                                {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((op) => (
-                                  <label
-                                    key={op}
-                                    className="flex cursor-pointer items-center gap-1.5 font-bold text-sky-900"
-                                  >
-                                    <input
-                                      type="radio"
-                                      name="ag-r03-extraccion"
-                                      checked={usaEquipoExtraccionAgua === op}
-                                      onChange={() => {
-                                        setUsaEquipoExtraccionAgua(op);
-                                        marcarCambioInput();
-                                      }}
-                                      className="h-3.5 w-3.5 accent-[#003A5D]"
-                                    />
-                                    <span>{op}</span>
-                                  </label>
-                                ))}
-                              </div>
-                            )}
-                          </td>
-
-                          <td className="py-3.5 text-center">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveTooltipId(isTooltipOpen ? null : fila.id)
-                              }
-                              className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#1E63B8] text-[11px] font-bold text-white hover:bg-[#144887]"
+                  return (
+                    <div
+                      key={fila.id}
+                      className={`rounded-xl border p-4 transition ${rowCardStyle}`}
+                    >
+                      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+                        {/* Columna izquierda: Pregunta + Guía visible de qué observar */}
+                        <div className="lg:col-span-6">
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                                sel === "Cumple"
+                                  ? "bg-emerald-600 text-white"
+                                  : sel === "Necesita mejora"
+                                  ? "bg-amber-500 text-slate-950"
+                                  : sel === "Mejora prioritaria"
+                                  ? "bg-[#E0531A] text-white"
+                                  : sel === "No aplica"
+                                  ? "bg-slate-500 text-white"
+                                  : "bg-[#003A5D] text-white"
+                              }`}
                             >
-                              i
-                            </button>
-                          </td>
+                              {fila.numero}
+                            </span>
+                            <div>
+                              <h3 className="text-xs font-bold text-slate-900 md:text-sm">
+                                {fila.pregunta}
+                              </h3>
+                              {/* Guía visual permanente de qué observar para facilitar el llenado */}
+                              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                                <strong className="font-semibold text-[#003A5D]">
+                                  Qué observar:{" "}
+                                </strong>
+                                {fila.observacionTooltip}
+                              </p>
 
-                          {(
-                            [
-                              "Cumple",
-                              "Necesita mejora",
-                              "Mejora prioritaria",
-                              "No aplica",
-                            ] as RespuestaChecklist[]
-                          ).map((opcion) => (
-                            <td key={opcion} className="py-3.5 text-center">
-                              <input
-                                type="radio"
-                                name={`chk-${fila.id}`}
-                                disabled={!fila.visiblePorDestino}
-                                checked={fila.respuestaEfectiva === opcion}
-                                onChange={() => {
-                                  setChecklistRespuestas((prev) => ({
-                                    ...prev,
-                                    [fila.id]: opcion,
-                                  }));
-                                  marcarCambioInput();
-                                }}
-                                className="h-4 w-4 cursor-pointer accent-[#003A5D] disabled:cursor-not-allowed"
-                              />
-                            </td>
-                          ))}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                              {!fila.visiblePorDestino && (
+                                <span className="mt-1.5 inline-block rounded-md bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
+                                  Marcado automáticamente como &ldquo;No aplica&rdquo; para destino {destino.toLowerCase()}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Columna derecha: Píldoras de color interactivas */}
+                        <div className="lg:col-span-6">
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                            {opcionesPildora.map((op) => {
+                              const isSelected = sel === op.valor;
+                              return (
+                                <button
+                                  key={op.valor}
+                                  type="button"
+                                  disabled={!fila.visiblePorDestino}
+                                  onClick={() => {
+                                    setChecklistRespuestas((prev) => ({
+                                      ...prev,
+                                      [fila.id]: op.valor,
+                                    }));
+                                    marcarCambioInput();
+                                  }}
+                                  className={`flex flex-col items-center justify-center rounded-lg border px-2.5 py-2 text-center transition active:scale-[0.98] disabled:cursor-not-allowed ${
+                                    isSelected ? op.activeClass : op.idleClass
+                                  }`}
+                                >
+                                  <span className="text-xs font-extrabold leading-tight">
+                                    {op.etiqueta}
+                                  </span>
+                                  <span
+                                    className={`mt-0.5 text-[10px] font-medium ${
+                                      isSelected ? "opacity-90" : "text-slate-500"
+                                    }`}
+                                  >
+                                    {op.subtitulo}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Sub-pregunta complementaria cuando es Uso del Agua en Agropecuario */}
+                      {fila.id === "AG-R03" && fila.visiblePorDestino && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50/80 px-3.5 py-2.5 text-xs">
+                          <span className="font-bold text-[#003A5D]">
+                            ¿El cliente utiliza motobomba o algún equipo para extraer agua de río, pozo o manantial?
+                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((op) => {
+                              const activeAgua = usaEquipoExtraccionAgua === op;
+                              return (
+                                <button
+                                  key={op}
+                                  type="button"
+                                  onClick={() => {
+                                    setUsaEquipoExtraccionAgua(op);
+                                    marcarCambioInput();
+                                  }}
+                                  className={`rounded-md border px-3 py-1 text-xs font-bold transition ${
+                                    activeAgua
+                                      ? "border-[#003A5D] bg-[#003A5D] text-white shadow-2xs"
+                                      : "border-sky-300 bg-white text-sky-950 hover:bg-sky-100"
+                                  }`}
+                                >
+                                  {op}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Sugerencia visual inmediata al marcar "Por mejorar" o "Atención urgente" */}
+                      {fila.pautaActiva && (
+                        <div
+                          className={`mt-3 flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 text-xs ${
+                            sel === "Mejora prioritaria"
+                              ? "border-orange-300 bg-orange-100/70 text-orange-950"
+                              : "border-amber-300 bg-amber-100/70 text-amber-950"
+                          }`}
+                        >
+                          <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#003A5D]" />
+                          <div>
+                            <strong className="font-bold">
+                              {sel === "Mejora prioritaria"
+                                ? "Acción prioritaria que se incluirá en la recomendación: "
+                                : "Sugerencia de mejora que se incluirá para el cliente: "}
+                            </strong>
+                            <span>{fila.pautaActiva}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
 
-              {/* BOTÓN PARA EVALUAR DESDE LA SECCIÓN 2 */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-                <span className="text-xs font-medium text-slate-600">
-                  Al evaluar se cruzarán las alertas climáticas de la coordenada con las respuestas de este checklist.
-                </span>
+              {/* PIE DEL PASO 2: VALIDACIÓN DE LLENADO + BOTÓN PARA EVALUAR */}
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-[#F0F6FC] px-4 py-3.5">
+                <div className="text-xs font-semibold text-slate-700">
+                  {!evaluacionChecklist.checklistCompleto ? (
+                    <span className="text-amber-900">
+                      Marca las{" "}
+                      <strong>{evaluacionChecklist.pendientesCount} condición(es) pendiente(s)</strong>{" "}
+                      arriba para habilitar la evaluación final.
+                    </span>
+                  ) : (
+                    <span className="text-emerald-900">
+                      Checklist completo ({evaluacionChecklist.totalRespondidas} de{" "}
+                      {evaluacionChecklist.totalRequeridas}). Haz clic en evaluar para ver las alertas climáticas y recomendaciones.
+                    </span>
+                  )}
+                </div>
 
                 <button
                   type="button"
                   onClick={handleEjecutarEvaluacion}
-                  disabled={isEvaluating}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:opacity-50"
+                  disabled={isEvaluating || !evaluacionChecklist.checklistCompleto}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-6 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
                 >
                   {isEvaluating ? (
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
@@ -2324,7 +2453,7 @@ function CopilotoClimaticoPage() {
                     <div
                       key={f.id}
                       className={`rounded-lg border p-4 text-xs ${
-                        f.respuestaEfectiva === "Mejora prioritaria"
+                        f.respuestaSeleccionada === "Mejora prioritaria"
                           ? "border-red-300 bg-red-50 text-red-950"
                           : "border-amber-300 bg-amber-50 text-amber-950"
                       }`}
@@ -2332,7 +2461,9 @@ function CopilotoClimaticoPage() {
                       <div className="flex items-center justify-between font-bold">
                         <span>Mejora requerida en el negocio o parcela: {f.pregunta}</span>
                         <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] uppercase">
-                          {f.respuestaEfectiva}
+                          {f.respuestaSeleccionada === "Mejora prioritaria"
+                            ? "Atención urgente"
+                            : "Por mejorar"}
                         </span>
                       </div>
                       <p className="mt-1.5 font-medium">{f.pautaActiva}</p>
