@@ -35,100 +35,55 @@ export const Route = createFileRoute("/saras")({
 
 type DepartamentoPlataforma =
   | "Puno"
+  | "Cusco"
   | "Ayacucho"
   | "Huancavelica"
   | "Junín"
   | "Huánuco"
   | "Cajamarca";
 
-interface LocalidadConocida {
+interface OficinaCatalogo {
   id: string;
-  nombre: string;
+  oficina: string;
   distrito: string;
   provincia: string;
   departamento: DepartamentoPlataforma;
-  lat: number;
-  lng: number;
+  refLat: number;
+  refLng: number;
   altitudMsnm: number;
 }
 
-const LOCALIDADES_CATALOGO_RAPIDO: LocalidadConocida[] = [
-  { id: "ayaviri", nombre: "Ayaviri (Melgar, Puno)", distrito: "Ayaviri", provincia: "Melgar", departamento: "Puno", lat: -14.8864, lng: -70.5889, altitudMsnm: 3915 },
-  { id: "azangaro", nombre: "Azángaro (Azángaro, Puno)", distrito: "Azángaro", provincia: "Azángaro", departamento: "Puno", lat: -14.9097, lng: -70.1972, altitudMsnm: 3859 },
-  { id: "asillo", nombre: "Asillo (Azángaro, Puno)", distrito: "Asillo", provincia: "Azángaro", departamento: "Puno", lat: -14.7928, lng: -70.3561, altitudMsnm: 3909 },
-  { id: "macusani", nombre: "Macusani (Carabaya, Puno)", distrito: "Macusani", provincia: "Carabaya", departamento: "Puno", lat: -14.0681, lng: -70.4312, altitudMsnm: 4380 },
-  { id: "juliaca", nombre: "Juliaca (San Román, Puno)", distrito: "Juliaca", provincia: "San Román", departamento: "Puno", lat: -15.4997, lng: -70.1333, altitudMsnm: 3824 },
-  { id: "puno_ciudad", nombre: "Puno Centro (Puno, Puno)", distrito: "Puno", provincia: "Puno", departamento: "Puno", lat: -15.8402, lng: -70.0219, altitudMsnm: 3827 },
-  { id: "los_morochucos", nombre: "Los Morochucos / Pampa Cangallo (Ayacucho)", distrito: "Los Morochucos", provincia: "Cangallo", departamento: "Ayacucho", lat: -13.5568, lng: -74.1955, altitudMsnm: 3320 },
-  { id: "huamanga", nombre: "Ayacucho / Huamanga (Ayacucho)", distrito: "Ayacucho", provincia: "Huamanga", departamento: "Ayacucho", lat: -13.1631, lng: -74.2236, altitudMsnm: 2761 },
-  { id: "huanta", nombre: "Huanta (Huanta, Ayacucho)", distrito: "Huanta", provincia: "Huanta", departamento: "Ayacucho", lat: -12.9386, lng: -74.2481, altitudMsnm: 2628 },
-  { id: "pampas", nombre: "Pampas (Tayacaja, Huancavelica)", distrito: "Pampas", provincia: "Tayacaja", departamento: "Huancavelica", lat: -12.3989, lng: -74.8667, altitudMsnm: 3276 },
-  { id: "huancavelica", nombre: "Huancavelica Centro (Huancavelica)", distrito: "Huancavelica", provincia: "Huancavelica", departamento: "Huancavelica", lat: -12.7861, lng: -74.9722, altitudMsnm: 3676 },
-  { id: "jauja", nombre: "Jauja (Jauja, Junín)", distrito: "Jauja", provincia: "Jauja", departamento: "Junín", lat: -11.7758, lng: -75.4966, altitudMsnm: 3389 },
-  { id: "tarma", nombre: "Tarma (Tarma, Junín)", distrito: "Tarma", provincia: "Tarma", departamento: "Junín", lat: -11.4189, lng: -75.6892, altitudMsnm: 3053 },
-  { id: "huancayo", nombre: "Huancayo (Huancayo, Junín)", distrito: "Huancayo", provincia: "Huancayo", departamento: "Junín", lat: -12.0651, lng: -75.2049, altitudMsnm: 3259 },
-  { id: "panao", nombre: "Panao (Pachitea, Huánuco)", distrito: "Panao", provincia: "Pachitea", departamento: "Huánuco", lat: -9.8975, lng: -75.9942, altitudMsnm: 2560 },
-  { id: "aucayacu", nombre: "Aucayacu (Leoncio Prado, Huánuco)", distrito: "José Crespo y Castillo", provincia: "Leoncio Prado", departamento: "Huánuco", lat: -8.9324, lng: -76.1051, altitudMsnm: 580 },
-  { id: "jaen", nombre: "Jaén (Jaén, Cajamarca)", distrito: "Jaén", provincia: "Jaén", departamento: "Cajamarca", lat: -5.7089, lng: -78.8078, altitudMsnm: 729 },
-  { id: "san_miguel", nombre: "San Miguel de Pallaques (Cajamarca)", distrito: "San Miguel", provincia: "San Miguel", departamento: "Cajamarca", lat: -6.9931, lng: -78.8356, altitudMsnm: 2620 },
-];
-
-const DEPARTAMENTOS_MACRO: Array<{
-  departamento: DepartamentoPlataforma;
-  label: string;
-  defaultLat: number;
-  defaultLng: number;
-  defaultAltitud: number;
-  referenciaRegion: string;
-}> = [
-  {
-    departamento: "Ayacucho",
-    label: "Ayacucho",
-    defaultLat: -13.5568,
-    defaultLng: -74.1955,
-    defaultAltitud: 3320,
-    referenciaRegion: "Distrito de Los Morochucos, Ayacucho",
-  },
-  {
-    departamento: "Puno",
-    label: "Puno",
-    defaultLat: -14.8864,
-    defaultLng: -70.5889,
-    defaultAltitud: 3915,
-    referenciaRegion: "Distrito de Ayaviri, Puno",
-  },
-  {
-    departamento: "Huancavelica",
-    label: "Huancavelica",
-    defaultLat: -12.3989,
-    defaultLng: -74.8667,
-    defaultAltitud: 3276,
-    referenciaRegion: "Distrito de Pampas, Huancavelica",
-  },
-  {
-    departamento: "Junín",
-    label: "Junín",
-    defaultLat: -11.4189,
-    defaultLng: -75.6892,
-    defaultAltitud: 3053,
-    referenciaRegion: "Distrito de Tarma, Junín",
-  },
-  {
-    departamento: "Huánuco",
-    label: "Huánuco",
-    defaultLat: -9.8975,
-    defaultLng: -75.9942,
-    defaultAltitud: 2560,
-    referenciaRegion: "Distrito de Panao, Huánuco",
-  },
-  {
-    departamento: "Cajamarca",
-    label: "Cajamarca",
-    defaultLat: -5.7089,
-    defaultLng: -78.8078,
-    defaultAltitud: 729,
-    referenciaRegion: "Distrito de Jaén, Cajamarca",
-  },
+const OFICINAS_PLATAFORMA: OficinaCatalogo[] = [
+  // Puno
+  { id: "ayaviri", oficina: "Oficina Ayaviri", distrito: "Ayaviri", provincia: "Melgar", departamento: "Puno", refLat: -14.8864, refLng: -70.5889, altitudMsnm: 3915 },
+  { id: "azangaro", oficina: "Oficina Azángaro", distrito: "Azángaro", provincia: "Azángaro", departamento: "Puno", refLat: -14.9097, refLng: -70.1972, altitudMsnm: 3859 },
+  { id: "asillo", oficina: "Oficina Asillo", distrito: "Asillo", provincia: "Azángaro", departamento: "Puno", refLat: -14.7928, refLng: -70.3561, altitudMsnm: 3909 },
+  { id: "macusani", oficina: "Oficina Macusani", distrito: "Macusani", provincia: "Carabaya", departamento: "Puno", refLat: -14.0681, refLng: -70.4312, altitudMsnm: 4380 },
+  { id: "coasa", oficina: "Oficina Coasa", distrito: "Coasa", provincia: "Carabaya", departamento: "Puno", refLat: -13.9722, refLng: -70.0175, altitudMsnm: 3820 },
+  { id: "huancane", oficina: "Oficina Huancané", distrito: "Huancané", provincia: "Huancané", departamento: "Puno", refLat: -15.2028, refLng: -69.7614, altitudMsnm: 3841 },
+  { id: "taraco", oficina: "Oficina Taraco", distrito: "Taraco", provincia: "Huancané", departamento: "Puno", refLat: -15.2975, refLng: -69.9839, altitudMsnm: 3819 },
+  { id: "moho", oficina: "Oficina Moho", distrito: "Moho", provincia: "Moho", departamento: "Puno", refLat: -15.3606, refLng: -69.4989, altitudMsnm: 3882 },
+  { id: "putina", oficina: "Oficina Putina", distrito: "Putina", provincia: "San Antonio de Putina", departamento: "Puno", refLat: -14.9136, refLng: -69.8692, altitudMsnm: 3874 },
+  { id: "sandia", oficina: "Oficina Sandia", distrito: "Sandia", provincia: "Sandia", departamento: "Puno", refLat: -14.2314, refLng: -69.4294, altitudMsnm: 2178 },
+  // Cusco
+  { id: "sicuani", oficina: "Oficina Sicuani", distrito: "Sicuani", provincia: "Canchis", departamento: "Cusco", refLat: -14.2694, refLng: -71.2261, altitudMsnm: 3552 },
+  { id: "santo_tomas", oficina: "Oficina Santo Tomás", distrito: "Santo Tomás", provincia: "Chumbivilcas", departamento: "Cusco", refLat: -14.4508, refLng: -72.0842, altitudMsnm: 3660 },
+  { id: "espinar", oficina: "Oficina Espinar", distrito: "Espinar", provincia: "Espinar", departamento: "Cusco", refLat: -14.7928, refLng: -71.4103, altitudMsnm: 3927 },
+  { id: "livitaca", oficina: "Oficina Livitaca", distrito: "Livitaca", provincia: "Chumbivilcas", departamento: "Cusco", refLat: -14.3161, refLng: -71.6908, altitudMsnm: 3741 },
+  { id: "ocongate", oficina: "Oficina Ocongate", distrito: "Ocongate", provincia: "Quispicanchi", departamento: "Cusco", refLat: -13.6261, refLng: -71.3831, altitudMsnm: 3533 },
+  // Ayacucho
+  { id: "los_morochucos", oficina: "Oficina Los Morochucos", distrito: "Los Morochucos", provincia: "Cangallo", departamento: "Ayacucho", refLat: -13.5568, refLng: -74.1955, altitudMsnm: 3320 },
+  // Huancavelica
+  { id: "pampas", oficina: "Oficina Pampas", distrito: "Pampas", provincia: "Tayacaja", departamento: "Huancavelica", refLat: -12.3989, refLng: -74.8667, altitudMsnm: 3276 },
+  // Junín
+  { id: "jauja", oficina: "Oficina Jauja", distrito: "Jauja", provincia: "Jauja", departamento: "Junín", refLat: -11.7758, refLng: -75.4966, altitudMsnm: 3389 },
+  { id: "tarma", oficina: "Oficina Tarma", distrito: "Tarma", provincia: "Tarma", departamento: "Junín", refLat: -11.4189, refLng: -75.6892, altitudMsnm: 3053 },
+  // Huánuco
+  { id: "panao", oficina: "Oficina Panao", distrito: "Panao", provincia: "Pachitea", departamento: "Huánuco", refLat: -9.8975, refLng: -75.9942, altitudMsnm: 2560 },
+  { id: "aucayacu", oficina: "Oficina Aucayacu", distrito: "José Crespo y Castillo", provincia: "Leoncio Prado", departamento: "Huánuco", refLat: -8.9324, refLng: -76.1051, altitudMsnm: 580 },
+  // Cajamarca
+  { id: "jaen", oficina: "Oficina Jaén", distrito: "Jaén", provincia: "Jaén", departamento: "Cajamarca", refLat: -5.7089, refLng: -78.8078, altitudMsnm: 729 },
+  { id: "san_miguel", oficina: "EOB San Miguel", distrito: "San Miguel", provincia: "San Miguel", departamento: "Cajamarca", refLat: -6.9931, refLng: -78.8356, altitudMsnm: 2620 },
 ];
 
 function parseAndAutoFixPeruCoordinates(rawText: string): {
@@ -425,10 +380,18 @@ const CHECKLIST_PYME: ChecklistQuestionDef[] = [
 // ============================================================================
 
 function CopilotoClimaticoPage() {
-  // 1. Estados de la Sección 1 (Ubicación + Operación)
-  const [departamentoMacro, setDepartamentoMacro] = useState<DepartamentoPlataforma>("Ayacucho");
-  const [latInput, setLatInput] = useState<string>("-13.5568");
-  const [lngInput, setLngInput] = useState<string>("-74.1955");
+  // 1. Estados de la Sección 1 (Oficina + Coordenada por llenar + Operación)
+  const [oficinaId, setOficinaId] = useState<string>("ayaviri");
+  const oficinaActual = useMemo(
+    () => OFICINAS_PLATAFORMA.find((o) => o.id === oficinaId) ?? OFICINAS_PLATAFORMA[0]!,
+    [oficinaId]
+  );
+  // El departamento macro se deriva internamente de la oficina seleccionada
+  const departamentoMacro = oficinaActual.departamento;
+
+  // Las coordenadas inician vacías para que el usuario las llene o pegue desde Maps
+  const [latInput, setLatInput] = useState<string>("");
+  const [lngInput, setLngInput] = useState<string>("");
   const [rutaSeleccionada, setRutaSeleccionada] = useState<RutaEvaluacion>("AGROPECUARIO");
   const [giroCode, setGiroCode] = useState<string>("0113");
   const [destino, setDestino] = useState<DestinoCredito>("Capital de trabajo");
@@ -501,9 +464,9 @@ function CopilotoClimaticoPage() {
     label: string;
     departamento?: string;
   }>({
-    status: "ok",
-    label: "Distrito de Los Morochucos — Coincide con Ayacucho",
-    departamento: "Ayacucho",
+    status: "idle",
+    label: "Ingresa o pega la latitud y longitud para verificar la ubicación",
+    departamento: "Puno",
   });
   const [showMapPickerModal, setShowMapPickerModal] = useState<boolean>(false);
 
@@ -529,14 +492,25 @@ function CopilotoClimaticoPage() {
     setGeoValidationError(null);
   };
 
-  // Pre-verificación en vivo de la coordenada contra el Departamento seleccionado
+  // Pre-verificación en vivo de la coordenada contra el Departamento de la Oficina seleccionada
   useEffect(() => {
-    const lat = parseFloat(latInput);
-    const lng = parseFloat(lngInput);
+    const cleanLat = latInput.trim();
+    const cleanLng = lngInput.trim();
+    if (!cleanLat || !cleanLng) {
+      setLivePreviewPlace({
+        status: "idle",
+        label: `Pendiente de coordenada · ${oficinaActual.oficina} (${oficinaActual.departamento})`,
+        departamento: oficinaActual.departamento,
+      });
+      return;
+    }
+
+    const lat = parseFloat(cleanLat);
+    const lng = parseFloat(cleanLng);
     if (isNaN(lat) || isNaN(lng)) {
       setLivePreviewPlace({
         status: "out_of_bounds",
-        label: "Ingrese una latitud y longitud válidas",
+        label: "Ingrese una latitud y longitud numéricas válidas",
       });
       return;
     }
@@ -582,28 +556,36 @@ function CopilotoClimaticoPage() {
               .replace(/[\u0300-\u036f]/g, "")
               .toLowerCase();
 
-          const dptosValidos = ["puno", "ayacucho", "huancavelica", "junin", "huanuco", "cajamarca"];
+          const dptosValidos = [
+            "puno",
+            "cusco",
+            "ayacucho",
+            "huancavelica",
+            "junin",
+            "huanuco",
+            "cajamarca",
+          ];
           const depOk = dptosValidos.some((d) => norm(dep).includes(d));
           const coincideConMacro = norm(dep).includes(norm(departamentoMacro));
 
           if (depOk && coincideConMacro) {
             setLivePreviewPlace({
               status: "ok",
-              label: `${city ? `${city} — ` : ""}Ubicado en ${departamentoMacro}`,
+              label: `${city ? `${city} — ` : ""}Coincide con ${oficinaActual.oficina} (${departamentoMacro})`,
               departamento: dep,
             });
             setLocalidadDetectada(`${city ? `${city}, ` : ""}${departamentoMacro}`);
           } else if (depOk && !coincideConMacro) {
             setLivePreviewPlace({
               status: "mismatch_dep",
-              label: `La coordenada corresponde a ${dep} (${city}), distinto a ${departamentoMacro}`,
+              label: `Coordenada en ${dep} (${city}), distinto al dpto. de ${oficinaActual.oficina} (${departamentoMacro})`,
               departamento: dep,
             });
             setLocalidadDetectada(`${city ? `${city}, ` : ""}${dep}`);
           } else {
             setLivePreviewPlace({
               status: "out_of_bounds",
-              label: `Ubicado en ${dep || "zona fuera de cobertura"} (Fuera de los 6 departamentos habilitados)`,
+              label: `Ubicado en ${dep || "zona fuera de cobertura"} (Fuera de las zonas habilitadas)`,
               departamento: dep,
             });
           }
@@ -614,25 +596,26 @@ function CopilotoClimaticoPage() {
     }, 350);
 
     return () => clearTimeout(timer);
-  }, [latInput, lngInput, departamentoMacro]);
+  }, [latInput, lngInput, departamentoMacro, oficinaActual]);
 
-  const handleSelectDepartamentoMacro = (nuevoDep: DepartamentoPlataforma) => {
-    setDepartamentoMacro(nuevoDep);
-    const info = DEPARTAMENTOS_MACRO.find((d) => d.departamento === nuevoDep);
+  const handleSelectOficina = (nuevoOficinaId: string) => {
+    setOficinaId(nuevoOficinaId);
+    const info = OFICINAS_PLATAFORMA.find((o) => o.id === nuevoOficinaId);
     if (info) {
-      setLatInput(String(info.defaultLat));
-      setLngInput(String(info.defaultLng));
-      setAltitudDetectada(info.defaultAltitud);
-      setLocalidadDetectada(info.referenciaRegion);
+      // Mantiene las coordenadas por llenar (vacías) cuando cambia de oficina
+      setLatInput("");
+      setLngInput("");
+      setAltitudDetectada(info.altitudMsnm);
+      setLocalidadDetectada(`${info.distrito}, ${info.provincia}, ${info.departamento}`);
       setAutoFixBanner(null);
       marcarCambioInput();
     }
   };
 
-  const handleSelectLocalidadCatalogo = (loc: LocalidadConocida) => {
-    setDepartamentoMacro(loc.departamento);
-    setLatInput(String(loc.lat));
-    setLngInput(String(loc.lng));
+  const handleUsarReferenciaOficinaEnMapa = (loc: OficinaCatalogo) => {
+    setOficinaId(loc.id);
+    setLatInput(String(loc.refLat));
+    setLngInput(String(loc.refLng));
     setLocalidadDetectada(`${loc.distrito}, ${loc.provincia}, ${loc.departamento}`);
     setAltitudDetectada(loc.altitudMsnm);
     marcarCambioInput();
@@ -690,15 +673,22 @@ function CopilotoClimaticoPage() {
 
   const validacionMonto = useMemo(() => {
     const tieneMonto = montoSoles > 0;
+    const tieneCoordenadas =
+      latInput.trim().length > 0 &&
+      lngInput.trim().length > 0 &&
+      !isNaN(parseFloat(latInput)) &&
+      !isNaN(parseFloat(lngInput));
     const requiereChecklist = montoSoles > UMBRAL_CHECKLIST_SOLES;
     const montoFormateado = tieneMonto ? `S/ ${montoSoles.toLocaleString("es-PE")}` : "";
 
     return {
       tieneMonto,
+      tieneCoordenadas,
+      listoParaAvanzar: tieneMonto && tieneCoordenadas,
       requiereChecklist,
       montoFormateado,
     };
-  }, [montoSoles]);
+  }, [montoSoles, latInput, lngInput]);
 
   const handleMontoChange = (rawVal: string) => {
     const soloDigitos = rawVal.replace(/[^\d]/g, "");
@@ -1534,40 +1524,61 @@ function CopilotoClimaticoPage() {
                   Ubicación del Cliente y Datos de la Operación
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Selecciona el departamento, verifica la coordenada del negocio o parcela e ingresa el monto solicitado.
+                  Selecciona la oficina, ingresa o pega la coordenada (latitud y longitud) del negocio o parcela e indica el monto solicitado.
                 </p>
               </div>
             </div>
 
             <span className="rounded-full bg-sky-50 px-3 py-1 text-[11px] font-semibold text-[#003A5D] ring-1 ring-sky-200">
-              Zonas habilitadas: Puno, Ayacucho, Huancavelica, Junín, Huánuco y Cajamarca
+              Oficina activa: {oficinaActual.oficina} · Dpto. {oficinaActual.departamento}
             </span>
           </div>
 
-          {/* BLOQUE A: UBICACIÓN GEOGRÁFICA (CONTRASTE AZUL SUAVE) */}
+          {/* BLOQUE A: UBICACIÓN GEOGRÁFICA (SELECTOR DE OFICINA + COORDENADAS POR LLENAR) */}
           <div className="mb-6 rounded-xl border border-sky-200/80 bg-[#F0F6FC] p-4">
             <div className="grid grid-cols-1 items-end gap-4 md:grid-cols-12">
-              {/* 1. Departamento */}
+              {/* 1. Nombre de la Oficina (delimita internamente por departamento) */}
               <div className="md:col-span-3">
-                <label className="block text-xs font-bold text-[#003A5D]">
-                  Departamento
-                </label>
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-[#003A5D]">
+                    Oficina
+                  </label>
+                  <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-bold text-[#003A5D]">
+                    Dpto. {oficinaActual.departamento}
+                  </span>
+                </div>
                 <select
-                  value={departamentoMacro}
-                  onChange={(e) =>
-                    handleSelectDepartamentoMacro(e.target.value as DepartamentoPlataforma)
-                  }
+                  value={oficinaId}
+                  onChange={(e) => handleSelectOficina(e.target.value)}
                   className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 >
-                  {DEPARTAMENTOS_MACRO.map((d) => (
-                    <option key={d.departamento} value={d.departamento}>
-                      {d.label}
-                    </option>
-                  ))}
+                  {(
+                    [
+                      "Puno",
+                      "Cusco",
+                      "Ayacucho",
+                      "Huancavelica",
+                      "Junín",
+                      "Huánuco",
+                      "Cajamarca",
+                    ] as DepartamentoPlataforma[]
+                  ).map((dep) => {
+                    const oficinasDep = OFICINAS_PLATAFORMA.filter((o) => o.departamento === dep);
+                    if (oficinasDep.length === 0) return null;
+                    return (
+                      <optgroup key={dep} label={`Departamento de ${dep}`}>
+                        {oficinasDep.map((o) => (
+                          <option key={o.id} value={o.id}>
+                            {o.oficina} ({o.distrito})
+                          </option>
+                        ))}
+                      </optgroup>
+                    );
+                  })}
                 </select>
               </div>
 
-              {/* 2. Latitud */}
+              {/* 2. Latitud (Inicia vacío para llenar) */}
               <div className="md:col-span-2">
                 <label className="block text-xs font-bold text-slate-700">
                   Latitud
@@ -1593,12 +1604,12 @@ function CopilotoClimaticoPage() {
                     setLatInput(e.target.value.replace(",", "."));
                     marcarCambioInput();
                   }}
-                  placeholder="-13.5568"
+                  placeholder={`Ej. ${oficinaActual.refLat}`}
                   className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 />
               </div>
 
-              {/* 3. Longitud */}
+              {/* 3. Longitud (Inicia vacío para llenar) */}
               <div className="md:col-span-2">
                 <label className="block text-xs font-bold text-slate-700">
                   Longitud
@@ -1606,11 +1617,25 @@ function CopilotoClimaticoPage() {
                 <input
                   type="text"
                   value={lngInput}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData("text");
+                    const parsed = parseAndAutoFixPeruCoordinates(pasted);
+                    if (parsed) {
+                      e.preventDefault();
+                      setLatInput(String(parsed.lat));
+                      setLngInput(String(parsed.lng));
+                      setAutoFixBanner(
+                        parsed.autoCorrectionNote ||
+                          `Coordenada pegada: ${parsed.lat}, ${parsed.lng}`
+                      );
+                      marcarCambioInput();
+                    }
+                  }}
                   onChange={(e) => {
                     setLngInput(e.target.value.replace(",", "."));
                     marcarCambioInput();
                   }}
-                  placeholder="-74.1955"
+                  placeholder={`Ej. ${oficinaActual.refLng}`}
                   className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs font-bold text-slate-900 shadow-2xs focus:border-[#003A5D] focus:outline-none"
                 />
               </div>
@@ -1900,9 +1925,13 @@ function CopilotoClimaticoPage() {
               </button>
             </div>
 
-            {/* ACCIÓN DINÁMICA SEGÚN EL MONTO INGRESADO */}
+            {/* ACCIÓN DINÁMICA SEGÚN COORDENADA Y MONTO INGRESADO */}
             <div className="flex items-center gap-3">
-              {!validacionMonto.tieneMonto ? (
+              {!validacionMonto.tieneCoordenadas ? (
+                <span className="rounded-lg bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
+                  Ingresa la latitud y longitud de la ubicación para continuar
+                </span>
+              ) : !validacionMonto.tieneMonto ? (
                 <span className="rounded-lg bg-amber-50 px-3.5 py-1.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200">
                   Ingresa el monto solicitado para habilitar el siguiente paso
                 </span>
@@ -2936,7 +2965,7 @@ function CopilotoClimaticoPage() {
             <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3">
               <div>
                 <h3 className="text-sm font-semibold text-[#111111]">
-                  Ubicación en el Mapa ({latInput}, {lngInput})
+                  Ubicación en el Mapa ({latInput || oficinaActual.refLat}, {lngInput || oficinaActual.refLng})
                 </h3>
                 <p className="text-xs text-[#787774]">{livePreviewPlace.label}</p>
               </div>
@@ -2952,8 +2981,8 @@ function CopilotoClimaticoPage() {
             <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-12">
               <div className="overflow-hidden rounded-lg border border-[#EAEAEA] bg-[#F7F6F3] md:col-span-8">
                 {(() => {
-                  const lat = parseFloat(latInput) || -13.5568;
-                  const lng = parseFloat(lngInput) || -74.1955;
+                  const lat = parseFloat(latInput) || oficinaActual.refLat;
+                  const lng = parseFloat(lngInput) || oficinaActual.refLng;
                   const delta = 0.025;
                   const bbox = `${(lng - delta).toFixed(5)},${(lat - delta).toFixed(5)},${(
                     lng + delta
@@ -2975,7 +3004,8 @@ function CopilotoClimaticoPage() {
                 <div className="space-y-2 rounded-lg border border-[#EAEAEA] bg-[#FBFBFA] p-3.5 text-xs">
                   <div className="font-semibold text-[#111111]">Coordenada seleccionada</div>
                   <div className="font-mono text-xs text-[#2F3437]">
-                    {latInput}, {lngInput}
+                    {latInput || `${oficinaActual.refLat} (Ref. ${oficinaActual.oficina})`},{" "}
+                    {lngInput || oficinaActual.refLng}
                   </div>
 
                   <div className="pt-2">
@@ -2987,7 +3017,10 @@ function CopilotoClimaticoPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setLatInput(String(Number((parseFloat(latInput) + 0.0045).toFixed(5))));
+                          const baseLat = parseFloat(latInput) || oficinaActual.refLat;
+                          const baseLng = parseFloat(lngInput) || oficinaActual.refLng;
+                          setLatInput(String(Number((baseLat + 0.0045).toFixed(5))));
+                          if (!lngInput) setLngInput(String(baseLng));
                           marcarCambioInput();
                         }}
                         className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
@@ -2998,7 +3031,10 @@ function CopilotoClimaticoPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setLngInput(String(Number((parseFloat(lngInput) - 0.0045).toFixed(5))));
+                          const baseLat = parseFloat(latInput) || oficinaActual.refLat;
+                          const baseLng = parseFloat(lngInput) || oficinaActual.refLng;
+                          if (!latInput) setLatInput(String(baseLat));
+                          setLngInput(String(Number((baseLng - 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
                         className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
@@ -3011,7 +3047,10 @@ function CopilotoClimaticoPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setLngInput(String(Number((parseFloat(lngInput) + 0.0045).toFixed(5))));
+                          const baseLat = parseFloat(latInput) || oficinaActual.refLat;
+                          const baseLng = parseFloat(lngInput) || oficinaActual.refLng;
+                          if (!latInput) setLatInput(String(baseLat));
+                          setLngInput(String(Number((baseLng + 0.0045).toFixed(5))));
                           marcarCambioInput();
                         }}
                         className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
@@ -3022,7 +3061,10 @@ function CopilotoClimaticoPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setLatInput(String(Number((parseFloat(latInput) - 0.0045).toFixed(5))));
+                          const baseLat = parseFloat(latInput) || oficinaActual.refLat;
+                          const baseLng = parseFloat(lngInput) || oficinaActual.refLng;
+                          setLatInput(String(Number((baseLat - 0.0045).toFixed(5))));
+                          if (!lngInput) setLngInput(String(baseLng));
                           marcarCambioInput();
                         }}
                         className="rounded border border-[#EAEAEA] bg-white py-1 text-xs font-medium hover:bg-[#F7F6F3]"
@@ -3036,24 +3078,22 @@ function CopilotoClimaticoPage() {
 
                 <div className="space-y-1.5">
                   <span className="block text-[10px] font-semibold uppercase text-[#787774]">
-                    Ir a distrito de referencia
+                    Cargar centro de oficina de referencia
                   </span>
                   <select
                     onChange={(e) => {
-                      const found = LOCALIDADES_CATALOGO_RAPIDO.find(
-                        (l) => l.id === e.target.value
-                      );
-                      if (found) handleSelectLocalidadCatalogo(found);
+                      const found = OFICINAS_PLATAFORMA.find((l) => l.id === e.target.value);
+                      if (found) handleUsarReferenciaOficinaEnMapa(found);
                     }}
                     defaultValue=""
                     className="w-full rounded-md border border-[#EAEAEA] bg-white px-2.5 py-2 text-xs font-medium text-[#111111]"
                   >
                     <option value="" disabled>
-                      Elegir localidad...
+                      Elegir oficina...
                     </option>
-                    {LOCALIDADES_CATALOGO_RAPIDO.map((l) => (
+                    {OFICINAS_PLATAFORMA.map((l) => (
                       <option key={l.id} value={l.id}>
-                        {l.nombre}
+                        {l.oficina} ({l.departamento})
                       </option>
                     ))}
                   </select>
@@ -3061,8 +3101,14 @@ function CopilotoClimaticoPage() {
 
                 <button
                   type="button"
-                  onClick={() => setShowMapPickerModal(false)}
-                  className="w-full rounded-md bg-[#111111] py-2 text-xs font-semibold text-white hover:bg-[#333333]"
+                  onClick={() => {
+                    if (!latInput.trim() || !lngInput.trim()) {
+                      setLatInput(String(oficinaActual.refLat));
+                      setLngInput(String(oficinaActual.refLng));
+                    }
+                    setShowMapPickerModal(false);
+                  }}
+                  className="w-full rounded-md bg-[#003A5D] py-2 text-xs font-semibold text-white hover:bg-[#002842]"
                 >
                   Usar esta ubicación
                 </button>

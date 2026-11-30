@@ -17,6 +17,7 @@ import { LOCALIDADES } from '../../../lib/climate-data';
 
 export const DEPARTAMENTOS_PLATAFORMA = [
   'Puno',
+  'Cusco',
   'Ayacucho',
   'Huancavelica',
   'Junín',
