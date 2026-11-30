@@ -378,8 +378,8 @@ DATOS TERRITORIALES Y METEOROLÓGICOS EN TIEMPO REAL:
 DATOS DEL CLIENTE ANONIMIZADO Y DEL CHECKLIST:
 - Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel} | Destino: ${params.req.destino}
 - Monto solicitado: S/ ${params.req.montoSoles} | Plazo: ${params.req.plazoMeses} meses
-- Tenencia local/parcela: ${params.req.tenenciaLocalParcela} | Antigüedad en el giro: ${params.req.antiguedadActividadAnios} años
-- Dependencia de ingresos: ${params.req.dependenciaIngresos} | Género titular: ${params.req.sexoTitular === 'F' ? 'Mujer' : 'Hombre'} | Cartera SBS: ${params.req.tipoCarteraSbs}
+- Tenencia local/parcela: ${params.req.tenenciaLocalParcela} | Antigüedad en el giro: ${params.req.antiguedadActividadAnios} años ${params.req.antiguedadActividadAnios < 3 ? '(ALERTA: Negocio joven < 3 años sin historial comprobado frente a eventos climáticos extremos)' : '(Negocio con experiencia previa en campañas climáticas)'}
+- Dependencia de ingresos: ${params.req.dependenciaIngresos} | Escala Cartera SBS: ${params.req.tipoCarteraSbs}
 - Resultado Checklist Socioambiental: Nivel ${params.req.checklistSummary.nivelChecklist} (${params.req.checklistSummary.totalMejoras} mejoras, ${params.req.checklistSummary.mejorasPrioritarias} prioritarias). Brechas: ${params.req.checklistSummary.brechasTexto.join('; ') || 'Ninguna'}.
 
 REGLA OBLIGATORIA DE DIFERENCIACIÓN POR TIPO DE CARTERA SBS (EMIC vs EPEQ):

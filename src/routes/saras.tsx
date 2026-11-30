@@ -1542,6 +1542,19 @@ function CopilotoClimaticoPage() {
       });
     }
 
+    // Regla activa de Antigüedad en el Giro (< 3 años = Sin experiencia previa en eventos climáticos extremos)
+    if (antiguedadActividadAnios < 3) {
+      preguntasIndagacion.push({
+        id: "IA-ANT",
+        foco: `Baja Experiencia Climática en el Giro (${antiguedadActividadAnios} año(s) de antigüedad < 3 años)`,
+        pregunta: esAgro
+          ? `Al tener solo ${antiguedadActividadAnios} año(s) en ${giroActual.actividadCorta} (sin haber enfrentado una campaña previa completa de El Niño / helada severa), ¿cuenta con asistencia técnica o guía de productores experimentados de la zona para manejar esta campaña?`
+          : `Al tener solo ${antiguedadActividadAnios} año(s) operando este local de ${giroActual.actividadCorta}, ¿conoce hasta qué nivel subió el agua o cómo afectaron las lluvias intensas a esta cuadra/sector en años anteriores?`,
+        queValidar:
+          "Negocio joven (< 3 años): no tiene historial de resiliencia climática comprobado. Validar capital de respaldo adicional o reducir exposición en primera campaña.",
+      });
+    }
+
     const recomendacionesOtorgamiento: {
       titulo: string;
       detalle: string;
@@ -1553,9 +1566,9 @@ function CopilotoClimaticoPage() {
           riesgoFinal === "Alto"
             ? esEpeq
               ? `Exigencia EPEQ con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Requerir flujo de caja estresado al 25% por impacto climático (${tiempoReal.tminPronostico14d} °C / ${tiempoReal.pptAcumulada14dMm} mm a 14d), cronograma escalonado o gracia parcial en los ${plazoMeses} meses y cobertura de seguro sobre el activo/capital financiado.`
-              : `Exigencia EMIC con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Para proteger al micro-productor/comerciante (${antiguedadActividadAnios} años en el giro, ${dependenciaIngresos}), alinear las fechas de cuota a la salida de cosecha/venta y otorgar gracia parcial en meses críticos.`
-            : `Riesgo controlado para cartera ${esEpeq ? "EPEQ" : "EMIC"} por S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
-        prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
+              : `Exigencia EMIC con Riesgo ALTO (${evaluacionClima.puntajeTotal}/${evaluacionClima.puntajeMaximo} pts): Para proteger al micro-productor/comerciante (${antiguedadActividadAnios} año(s) en el giro${antiguedadActividadAnios < 3 ? " — baja experiencia climática" : ""}, ${dependenciaIngresos}), alinear las fechas de cuota a la salida de cosecha/venta y otorgar gracia parcial en meses críticos.`
+            : `Riesgo controlado para cartera ${esEpeq ? "EPEQ" : "EMIC"} por S/ ${montoSoles.toLocaleString("es-PE")} (${plazoMeses} meses, ${antiguedadActividadAnios} año(s) de antigüedad, ${dependenciaIngresos}). Aplicar cronograma regular dejando registrado el canal alternativo de pago.`,
+        prioridad: riesgoFinal === "Alto" || antiguedadActividadAnios < 3 ? "ALTA" : "PREVENTIVA",
       },
       {
         titulo: `2. Blindaje Climático según Escala (${esEpeq ? "EPEQ" : "EMIC"}) y Tenencia (${tenenciaLocalParcela})`,
@@ -1581,15 +1594,20 @@ function CopilotoClimaticoPage() {
         prioridad: riesgoFinal === "Alto" ? "ALTA" : "PREVENTIVA",
       },
       {
-        titulo: "3. Compromiso Socioambiental y Etiquetado Sostenible (Género / SBS)",
+        titulo: `3. Compromiso Socioambiental y Seguimiento (${esEpeq ? "Escala EPEQ" : "Escala EMIC"})`,
         detalle: `${
           evaluacionChecklist.requiereVisitaPostDesembolso
             ? "OBLIGATORIO: Realizar visita post-desembolso de verificación a los 30 días por Mejora Prioritaria. "
             : `Incorporar las ${planesClimaticos.length} recomendación(es) climática(s) y ${evaluacionChecklist.totalMejoras} pauta(s) del checklist al expediente. `
-        }Pre-etiquetado automático: ${
-          sexoTitular === "F" ? "SOC-01 Mujer Emprendedora (ODS 5) + " : ""
-        }${esEpeq ? "SOC-03 MIPYME Productiva (Escala Pequeña Empresa EPEQ)" : "SOC-03 / SOC-04 Inclusión Microempresa (EMIC)"}.`,
-        prioridad: evaluacionChecklist.requiereVisitaPostDesembolso ? "ALTA" : "PREVENTIVA",
+        }${
+          antiguedadActividadAnios < 3
+            ? "Por tener menos de 3 años de antigüedad en el giro, realizar seguimiento preventivo en la primera ventana climática crítica. "
+            : ""
+        }Clasificación SBS: ${esEpeq ? "Pequeña Empresa (EPEQ)" : "Microempresa (EMIC)"}.`,
+        prioridad:
+          evaluacionChecklist.requiereVisitaPostDesembolso || antiguedadActividadAnios < 3
+            ? "ALTA"
+            : "PREVENTIVA",
       },
     ];
 
@@ -1600,9 +1618,9 @@ function CopilotoClimaticoPage() {
     return {
       modeloUtilizado: "Motor Híbrido Copiloto + Reglas V5.24",
       generadoConIaReal: false,
-      resumenEjecutivoIa: `Perfil evaluado (${tipoCarteraSbs}, titular ${
-        sexoTitular === "F" ? "Mujer" : "Hombre"
-      }, ${antiguedadActividadAnios} años en el giro, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${dependenciaIngresos}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
+      resumenEjecutivoIa: `Perfil evaluado (${tipoCarteraSbs}, ${antiguedadActividadAnios} año(s) en el giro${
+        antiguedadActividadAnios < 3 ? " [Alerta: Baja experiencia climática < 3 años]" : ""
+      }, local/parcela ${tenenciaLocalParcela.toLowerCase()}, ${dependenciaIngresos}): En la coordenada (${latInput}, ${lngInput}) a ${altitudDetectada} m s. n. m. (${localidadDetectada}), para "${
         giroActual.actividadCorta
       }" por S/ ${montoSoles.toLocaleString("es-PE")} a ${plazoMeses} meses (${destino}), se detecta ${tiempoReal.avisoMeteorologico}. Riesgo Integral: ${riesgoFinal.toUpperCase()}.`,
       preguntasIndagacion,
@@ -2128,14 +2146,22 @@ function CopilotoClimaticoPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-[11px] font-bold text-slate-700">
-                Antigüedad Giro (Años)
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block text-[11px] font-bold text-slate-700">
+                  Antigüedad Giro (Años)
+                </label>
+                {antiguedadActividadAnios < 3 && (
+                  <span className="rounded bg-amber-100 px-1.5 py-0.2 text-[9px] font-extrabold text-amber-900">
+                    &lt; 3a (Alerta exp.)
+                  </span>
+                )}
+              </div>
               <input
                 type="number"
+                min={0}
                 value={antiguedadActividadAnios}
                 onChange={(e) => {
-                  setAntiguedadActividadAnios(Number(e.target.value) || 0);
+                  setAntiguedadActividadAnios(Math.max(0, Number(e.target.value) || 0));
                   marcarCambioInput();
                 }}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800"
@@ -2144,30 +2170,20 @@ function CopilotoClimaticoPage() {
 
             <div className="md:col-span-2">
               <label className="block text-[11px] font-bold text-slate-700">
-                Género Titular / SBS
+                Escala SBS (EMIC / EPEQ)
               </label>
-              <div className="mt-1 flex gap-1">
-                <select
-                  value={sexoTitular}
-                  onChange={(e) => setSexoTitular(e.target.value as "F" | "M")}
-                  className="w-1/2 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-semibold"
-                >
-                  <option value="F">Mujer</option>
-                  <option value="M">Hombre</option>
-                </select>
-                <select
-                  value={tipoCarteraSbs}
-                  onChange={(e) => {
-                    setTipoCarteraSbs(e.target.value as AnonymizedProfile["tipoCarteraSbs"]);
-                    marcarCambioInput();
-                  }}
-                  title="Microempresa (EMIC): medidas prácticas de campo/local | Pequeña Empresa (EPEQ): exige flujo estresado, póliza e infraestructura formal"
-                  className="w-1/2 rounded-lg border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-semibold"
-                >
-                  <option value="Microempresa (EMIC)">Micro (EMIC)</option>
-                  <option value="Pequeña Empresa (EPEQ)">Pequeña (EPEQ)</option>
-                </select>
-              </div>
+              <select
+                value={tipoCarteraSbs}
+                onChange={(e) => {
+                  setTipoCarteraSbs(e.target.value as AnonymizedProfile["tipoCarteraSbs"]);
+                  marcarCambioInput();
+                }}
+                title="Microempresa (EMIC): medidas prácticas de campo/local | Pequeña Empresa (EPEQ): exige flujo estresado, póliza e infraestructura formal"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-800"
+              >
+                <option value="Microempresa (EMIC)">Microempresa (EMIC)</option>
+                <option value="Pequeña Empresa (EPEQ)">Pequeña Empresa (EPEQ)</option>
+              </select>
             </div>
           </div>
 
