@@ -22,6 +22,7 @@ import {
   Snowflake,
   CloudRain,
   Layers,
+  Building2,
 } from "lucide-react";
 import { USUARIO, ULTIMA_ACTUALIZACION, type RolInstitucional } from "@/lib/climate-data";
 
@@ -40,6 +41,7 @@ const FENOMENOS_NAV = [
 
 const BOTTOM_NAV = [
   { to: "/boletines", label: "Boletines", icon: Newspaper },
+  { to: "/boletin-oficinas?app=1", label: "Boletines por Oficina", icon: Building2 },
   { to: "/saras", label: "Copiloto Climático", icon: ShieldCheck },
 ] as const;
 
@@ -54,9 +56,10 @@ const ADMIN_SUBNAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   const routerState = useRouterState();
   const currentPath = routerState.location.pathname;
+  const searchStr = routerState.location.searchStr || "";
 
-  // Portal independiente ligero para las 37 oficinas (sin menú lateral interno)
-  if (currentPath.startsWith("/boletin-oficinas")) {
+  // Portal independiente ligero para las 37 oficinas cuando se abre el link directo (sin ?app=1)
+  if (currentPath.startsWith("/boletin-oficinas") && !searchStr.includes("app=1")) {
     return <>{children}</>;
   }
 

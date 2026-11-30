@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Sparkles,
   Calendar,
+  Link2,
 } from "lucide-react";
 import {
   REGIONES_OFICIALES,
@@ -47,6 +48,7 @@ function PortalBoletinOficinasPage() {
   const [boletin, setBoletin] = useState<BoletinOficinaPayload | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
 
   const cargarBoletin = async (targetId: string, forceRefresh = false) => {
     setIsLoading(true);
@@ -116,15 +118,31 @@ function PortalBoletinOficinasPage() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleDescargarPdf}
-              disabled={isLoading || !boletin}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#003A5D] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:opacity-50"
-            >
-              <Download className="h-4 w-4 text-amber-300" />
-              <span>Descargar Boletín PDF</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const standaloneUrl = `${window.location.origin}/boletin-oficinas`;
+                  navigator.clipboard.writeText(standaloneUrl);
+                  setCopiedLink(true);
+                  setTimeout(() => setCopiedLink(false), 2500);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+              >
+                <Link2 className="h-3.5 w-3.5 text-[#003A5D]" />
+                <span>{copiedLink ? "¡Link copiado!" : "Copiar link oficinas"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDescargarPdf}
+                disabled={isLoading || !boletin}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#003A5D] px-5 py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98] disabled:opacity-50"
+              >
+                <Download className="h-4 w-4 text-amber-300" />
+                <span>Descargar Boletín PDF</span>
+              </button>
+            </div>
           </div>
 
           {/* Barra de Filtros: Región (7) -> Oficina (37) + EOBs cubiertos */}
