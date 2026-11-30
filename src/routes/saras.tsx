@@ -450,6 +450,7 @@ function CopilotoClimaticoPage() {
   const [pasoChecklistAbierto, setPasoChecklistAbierto] = useState<boolean>(false);
   const [evaluacionEjecutada, setEvaluacionEjecutada] = useState<boolean>(false);
   const [isEvaluating, setIsEvaluating] = useState<boolean>(false);
+  const [activeResultTab, setActiveResultTab] = useState<"resumen" | "alertas" | "ia">("resumen");
 
   // Checklist Socioambiental (5 variables): inicia sin respuestas pre-marcadas
   const [checklistRespuestas, setChecklistRespuestas] = useState<
@@ -891,6 +892,7 @@ function CopilotoClimaticoPage() {
         setGeminiLiveOverride(null);
       }
 
+      setActiveResultTab("resumen");
       setEvaluacionEjecutada(true);
       setTimeout(() => {
         document.getElementById("seccion-resultados-copiloto")?.scrollIntoView({
@@ -899,6 +901,7 @@ function CopilotoClimaticoPage() {
         });
       }, 80);
     } catch {
+      setActiveResultTab("resumen");
       setEvaluacionEjecutada(true);
     } finally {
       setIsEvaluating(false);
@@ -1345,7 +1348,7 @@ function CopilotoClimaticoPage() {
     setTimeout(() => setCopiedSummary(false), 2500);
   };
 
-  // Semáforos con alto contraste y colores semánticos vivos
+  // Tarjetas de Semáforo Climático ordenadas, con mejor tamaño, jerarquía y colores de alto contraste
   const renderTrafficBox = (
     label: string,
     value: string,
@@ -1358,47 +1361,88 @@ function CopilotoClimaticoPage() {
   ) => {
     if (options?.hiddenByRoute) {
       return (
-        <div className="flex flex-col items-center opacity-45">
-          {options.isFen && (
-            <span className="mb-1 rounded bg-slate-200 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
-              El Niño
-            </span>
-          )}
-          <span className="mb-1.5 text-[11px] font-semibold text-slate-500">{label}</span>
-          <div className="flex h-12 w-28 flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-100 px-2 text-center text-[10px] font-medium text-slate-500">
-            No aplica
-            <span className="text-[9px] font-normal">a comercio/servicios</span>
+        <div className="flex flex-col justify-between rounded-xl border border-dashed border-slate-300 bg-slate-100/80 p-3 text-left opacity-60">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="text-xs font-bold text-slate-600">{label}</span>
+            {options.isFen && (
+              <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600">
+                El Niño
+              </span>
+            )}
           </div>
+          <div className="mt-2.5 flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-slate-400" />
+            <span className="text-xs font-bold text-slate-600">No aplica</span>
+          </div>
+          <span className="mt-0.5 text-[10px] text-slate-500">Excluido para comercio/PYME</span>
         </div>
       );
     }
 
-    let boxStyle = "bg-emerald-600 text-white border-emerald-700 shadow-xs";
-    if (value === "Crítica" || value === "Crítico") {
-      boxStyle = "bg-[#E0531A] text-white border-[#B94010] shadow-xs";
-    } else if (value === "Alta" || value === "Activa") {
-      boxStyle = "bg-amber-100 text-amber-950 border-amber-400 font-bold shadow-xs";
-    }
+    const isCrit = value === "Crítica" || value === "Crítico";
+    const isAlta = value === "Alta" || value === "Activa";
+
+    const cardColors = isCrit
+      ? "border-red-300 bg-red-50/90 hover:bg-red-100/80 text-red-950 ring-1 ring-red-200"
+      : isAlta
+      ? "border-amber-300 bg-amber-50/90 hover:bg-amber-100/80 text-amber-950 ring-1 ring-amber-200"
+      : "border-emerald-300 bg-emerald-50/80 hover:bg-emerald-100/70 text-emerald-950";
+
+    const badgeColors = isCrit
+      ? "bg-[#D9381E] text-white"
+      : isAlta
+      ? "bg-amber-500 text-slate-950"
+      : "bg-emerald-600 text-white";
+
+    const dotColor = isCrit
+      ? "bg-[#D9381E]"
+      : isAlta
+      ? "bg-amber-500"
+      : "bg-emerald-600";
+
+    const displayLevel = isCrit
+      ? "Muy Alto / Crítico"
+      : isAlta
+      ? value === "Activa"
+        ? "Alerta Activa"
+        : "Riesgo Alto"
+      : "Bajo / Sin alerta";
 
     return (
-      <div className="flex flex-col items-center">
-        {options?.isFen && (
-          <span className="mb-1 rounded bg-purple-700 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
-            El Niño
-          </span>
-        )}
-        <span className="mb-1.5 text-[11px] font-bold text-slate-800">{label}</span>
-        <button
-          type="button"
-          onClick={options?.onClickCycle}
-          className={`flex h-12 w-28 flex-col items-center justify-center rounded-lg border px-2 text-center text-xs font-bold transition hover:scale-[1.02] active:scale-[0.98] ${boxStyle}`}
-        >
-          <span>{value}</span>
-          {options?.subLabel && (
-            <span className="mt-0.5 text-[10px] font-medium opacity-90">{options.subLabel}</span>
+      <button
+        type="button"
+        onClick={options?.onClickCycle}
+        className={`flex w-full flex-col justify-between rounded-xl border p-3.5 text-left shadow-2xs transition active:scale-[0.99] ${cardColors}`}
+      >
+        <div className="flex w-full items-center justify-between gap-1.5">
+          <span className="text-xs font-extrabold text-slate-900">{label}</span>
+          {options?.isFen && (
+            <span className="rounded bg-purple-700 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+              El Niño
+            </span>
           )}
-        </button>
-      </div>
+        </div>
+
+        <div className="mt-2.5 flex items-center justify-between gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold tracking-tight shadow-2xs ${badgeColors}`}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-current opacity-85" />
+            {displayLevel}
+          </span>
+          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} />
+        </div>
+
+        <span className="mt-1.5 text-[11px] font-medium text-slate-600">
+          {options?.subLabel
+            ? options.subLabel
+            : isCrit
+            ? "Requiere medida obligatoria"
+            : isAlta
+            ? "Requiere medida preventiva"
+            : "Exposición controlada"}
+        </span>
+      </button>
     );
   };
 
@@ -2221,315 +2265,665 @@ function CopilotoClimaticoPage() {
           )}
 
         {/* =================================================================== */}
-        {/* SECCIÓN 3: RESULTADO DE EVALUACIÓN (ALERTAS + RECOMENDACIONES UNIFICADAS) */}
+        {/* SECCIÓN 3: TARJETA MACRO DEL DIAGNÓSTICO CON 3 SUBPESTAÑAS ORDENADAS */}
         {/* =================================================================== */}
         {evaluacionEjecutada && (
           <section
             id="seccion-resultados-copiloto"
-            className="space-y-6 overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white p-6 shadow-sm md:p-7"
+            className="overflow-hidden rounded-xl border border-slate-200/90 border-t-4 border-t-emerald-600 bg-white shadow-sm"
           >
-            {/* Cabecera del Resultado */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white">
-                  3
-                </span>
-                <div>
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                    Resultado del Diagnóstico
+            {/* CABECERA MACRO DEL DIAGNÓSTICO */}
+            <div className="border-b border-slate-200 bg-white px-6 pt-6 pb-4 md:px-7">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-xs font-extrabold text-white">
+                    3
                   </span>
-                  <h2 className="text-base font-bold text-slate-900">
-                    Alertas Climáticas y Recomendaciones del Copiloto
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {localidadDetectada} ({latInput}, {lngInput} · {altitudDetectada} m s. n. m.)
-                  </p>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                      Paso 3 · Resultado del Diagnóstico
+                    </span>
+                    <h2 className="text-base font-bold text-slate-900">
+                      Evaluación Climática y Recomendaciones de la Operación
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {localidadDetectada} ({latInput}, {lngInput} · {altitudDetectada} m s. n. m.) ·{" "}
+                      {giroActual.actividadCorta} · S/ {montoSoles.toLocaleString("es-PE")} ({plazoMeses} meses)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Indicadores resumen en la cabecera */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                    Clima: <strong className="text-[#003A5D]">{evaluacionClima.nivelClima}</strong>
+                  </span>
+                  {validacionMonto.requiereChecklist && (
+                    <span className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                      Checklist: <strong className="text-[#003A5D]">{evaluacionChecklist.nivelChecklist}</strong>
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs ${
+                      enListaExclusion
+                        ? "bg-red-600"
+                        : riesgoFinal === "Alto"
+                        ? "bg-[#D9381E]"
+                        : riesgoFinal === "Medio"
+                        ? "bg-amber-500 text-slate-950"
+                        : "bg-emerald-600"
+                    }`}
+                  >
+                    {enListaExclusion
+                      ? "No financiable por exclusión"
+                      : `Riesgo Integral: ${riesgoFinal}`}
+                  </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                  Exposición climática: <strong className="text-[#003A5D]">{evaluacionClima.nivelClima}</strong>
-                </span>
-                {validacionMonto.requiereChecklist && (
-                  <span className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
-                    Checklist: <strong className="text-[#003A5D]">{evaluacionChecklist.nivelChecklist}</strong>
-                  </span>
-                )}
-                <span
-                  className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-white shadow-xs ${
-                    enListaExclusion
-                      ? "bg-red-600"
-                      : riesgoFinal === "Alto"
-                      ? "bg-[#E0531A]"
-                      : riesgoFinal === "Medio"
-                      ? "bg-amber-500"
-                      : "bg-emerald-600"
+              {/* BARRA DE 3 SUBPESTAÑAS DENTRO DE LA TARJETA MACRO */}
+              <div className="mt-5 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-[#EBF1F6] p-1.5 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveResultTab("resumen")}
+                  className={`flex items-center justify-between rounded-lg px-4 py-2.5 text-left text-xs font-bold transition ${
+                    activeResultTab === "resumen"
+                      ? "bg-[#003A5D] text-white shadow-xs"
+                      : "bg-transparent text-slate-700 hover:bg-white/70"
                   }`}
                 >
-                  {enListaExclusion
-                    ? "No financiable por exclusión"
-                    : `Riesgo Integral: ${riesgoFinal}`}
-                </span>
-              </div>
-            </div>
-
-            {/* BLOQUE 3A: ALERTAS CLIMÁTICAS DETECTADAS EN LA COORDENADA */}
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-5">
-              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-                <div className="lg:col-span-8">
-                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
-                      Alertas Climáticas de la Zona (Comportamiento Habitual)
-                    </h3>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-around gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
-                    {renderTrafficBox("Huaycos", huayco, {
-                      onClickCycle: () => cycleNivelNormal(huayco, setHuayco),
-                    })}
-                    {renderTrafficBox("Inundación", inundacion, {
-                      onClickCycle: () => cycleNivelNormal(inundacion, setInundacion),
-                    })}
-                    {renderTrafficBox("Sequía", evaluacionClima.nivelSequiaVisible, {
-                      hiddenByRoute: !esAgro,
-                      onClickCycle: () =>
-                        setSequiaV3Categoria((prev) =>
-                          prev === "Alto (4.0)" ? "Bajo (2.0)" : "Alto (4.0)"
-                        ),
-                    })}
-                    {renderTrafficBox(
-                      "Fenómeno El Niño",
-                      evaluacionClima.alertaFenActiva ? "Activa" : "Sin alerta"
-                    )}
-                    {renderTrafficBox("Acceso a rutas", accesoRutas, {
-                      onClickCycle: () => cycleAccesoRutas(accesoRutas, setAccesoRutas),
-                      subLabel: `${distanciaRedVialMetros} m a vía`,
-                    })}
-                    {renderTrafficBox("Heladas", heladas, {
-                      hiddenByRoute: !esAgro,
-                      onClickCycle: () => cycleNivelNormal(heladas, setHeladas),
-                    })}
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
-                      Escenario Fenómeno El Niño
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-around gap-2">
-                    {renderTrafficBox("Huaycos", fenHuayco, {
-                      isFen: true,
-                      onClickCycle: () => cycleNivelNormal(fenHuayco, setFenHuayco),
-                    })}
-                    {renderTrafficBox("Inundación", fenInundacion, {
-                      isFen: true,
-                      onClickCycle: () => cycleNivelNormal(fenInundacion, setFenInundacion),
-                    })}
-                    {renderTrafficBox("Sequía", fenSequia, {
-                      isFen: true,
-                      hiddenByRoute: !esAgro,
-                      onClickCycle: () => cycleNivelNormal(fenSequia, setFenSequia),
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Pronóstico meteorológico de los próximos 14 días */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs text-indigo-950">
-                <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 shrink-0 text-indigo-700" />
-                  <div>
-                    <strong className="font-bold">Pronóstico próximos 14 días: </strong>
-                    <span>{tiempoReal.avisoMeteorologico}</span>
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] font-bold">
-                  <span className="rounded bg-white px-2.5 py-0.5 text-slate-900 shadow-2xs">
-                    Temp. mín: {tiempoReal.tminPronostico14d} °C
-                  </span>
-                  <span className="rounded bg-white px-2.5 py-0.5 text-slate-900 shadow-2xs">
-                    Lluvia 14d: {tiempoReal.pptAcumulada14dMm} mm
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* BLOQUE 3B UNIFICADO: RECOMENDACIONES POR ALERTA, CHECKLIST Y COPILOTO CREDITICIO */}
-            <div className="space-y-6">
-              {/* Parte A: Recomendaciones operativas por alerta climática y mejoras del checklist */}
-              <div className="space-y-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#003A5D]">
-                  Recomendaciones Operativas por Alerta Climática y Visita
-                </h3>
-
-                {planesClimaticos.map((item) => (
-                  <div
-                    key={item.id}
-                    className="overflow-hidden rounded-lg border border-slate-200 bg-[#F4F7FA]"
-                  >
-                    <div className="border-b border-slate-200 bg-[#DCE5EF] px-4 py-2 text-xs font-bold text-slate-900">
-                      {item.variable}
-                    </div>
-
-                    <div className="grid grid-cols-1 items-center gap-4 p-4 lg:grid-cols-12">
-                      {item.preguntaCampo ? (
-                        <>
-                          <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-5">
-                            <span className="text-xs font-semibold text-slate-800">
-                              {item.preguntaCampo.texto}
-                            </span>
-                            <div className="flex items-center gap-3">
-                              {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((opcion) => (
-                                <label
-                                  key={opcion}
-                                  className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-slate-900"
-                                >
-                                  <input
-                                    type="radio"
-                                    name={item.preguntaCampo!.id}
-                                    checked={item.preguntaCampo!.valor === opcion}
-                                    onChange={() => item.preguntaCampo!.onChange(opcion)}
-                                    className="h-3.5 w-3.5 accent-[#003A5D]"
-                                  />
-                                  <span>{opcion}</span>
-                                </label>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 shadow-2xs lg:col-span-7">
-                            {item.planesActivos.map((p, idx) => (
-                              <p
-                                key={idx}
-                                className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : ""}
-                              >
-                                {p}
-                              </p>
-                            ))}
-                          </div>
-                        </>
-                      ) : (
-                        <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-800 shadow-2xs lg:col-span-12">
-                          {item.planesActivos.map((p, idx) => (
-                            <p
-                              key={idx}
-                              className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : ""}
-                            >
-                              {p}
-                            </p>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-
-                {evaluacionChecklist.filas
-                  .filter((f) => f.pautaActiva)
-                  .map((f) => (
-                    <div
-                      key={f.id}
-                      className={`rounded-lg border p-4 text-xs ${
-                        f.respuestaSeleccionada === "Mejora prioritaria"
-                          ? "border-red-300 bg-red-50 text-red-950"
-                          : "border-amber-300 bg-amber-50 text-amber-950"
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                        activeResultTab === "resumen"
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-slate-300 text-slate-800"
                       }`}
                     >
-                      <div className="flex items-center justify-between font-bold">
-                        <span>Mejora requerida en el negocio o parcela: {f.pregunta}</span>
-                        <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] uppercase">
-                          {f.respuestaSeleccionada === "Mejora prioritaria"
-                            ? "Atención urgente"
-                            : "Por mejorar"}
+                      1
+                    </span>
+                    <span>Resultado y Alertas de la Zona</span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      activeResultTab === "resumen"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {riesgoFinal}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveResultTab("alertas")}
+                  className={`flex items-center justify-between rounded-lg px-4 py-2.5 text-left text-xs font-bold transition ${
+                    activeResultTab === "alertas"
+                      ? "bg-[#003A5D] text-white shadow-xs"
+                      : "bg-transparent text-slate-700 hover:bg-white/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                        activeResultTab === "alertas"
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-slate-300 text-slate-800"
+                      }`}
+                    >
+                      2
+                    </span>
+                    <span>Evaluación y Acciones por Alerta</span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      activeResultTab === "alertas"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200 text-slate-700"
+                    }`}
+                  >
+                    {planesClimaticos.length +
+                      evaluacionChecklist.filas.filter((f) => f.pautaActiva).length}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveResultTab("ia")}
+                  className={`flex items-center justify-between rounded-lg px-4 py-2.5 text-left text-xs font-bold transition ${
+                    activeResultTab === "ia"
+                      ? "bg-[#003A5D] text-white shadow-xs"
+                      : "bg-transparent text-slate-700 hover:bg-white/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-extrabold ${
+                        activeResultTab === "ia"
+                          ? "bg-amber-400 text-slate-950"
+                          : "bg-slate-300 text-slate-800"
+                      }`}
+                    >
+                      3
+                    </span>
+                    <span>Recomendaciones Copiloto IA</span>
+                  </div>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      activeResultTab === "ia"
+                        ? "bg-amber-400 text-slate-950"
+                        : "bg-amber-100 text-amber-900"
+                    }`}
+                  >
+                    IA · {copilotoIa.preguntasIndagacion.length}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* CUERPO DE LA SUBPESTAÑA ACTIVA */}
+            <div className="p-6 md:p-7">
+              {/* =============================================================== */}
+              {/* SUBPESTAÑA 1: RESULTADO GENERAL, SEMÁFORO DE ALERTAS Y LEYENDA */}
+              {/* =============================================================== */}
+              {activeResultTab === "resumen" && (
+                <div className="space-y-5">
+                  {/* Tarjetas resumen de la decisión (Clima + Checklist + Resultado Final) */}
+                  <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        1. Exposición Climática de la Coordenada
+                      </span>
+                      <div className="mt-1.5 flex items-center justify-between">
+                        <span className="text-lg font-extrabold text-[#003A5D]">
+                          Riesgo {evaluacionClima.nivelClima}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-xs font-extrabold ${
+                            evaluacionClima.nivelClima === "Alto"
+                              ? "bg-red-100 text-red-900"
+                              : evaluacionClima.nivelClima === "Medio"
+                              ? "bg-amber-100 text-amber-900"
+                              : "bg-emerald-100 text-emerald-900"
+                          }`}
+                        >
+                          {evaluacionClima.alertasCriticasCount} crítica(s)
                         </span>
                       </div>
-                      <p className="mt-1.5 font-medium">{f.pautaActiva}</p>
+                      <p className="mt-1 text-xs text-slate-600">
+                        Segun amenazas de la zona, escenario El Niño y distancia vial ({distanciaRedVialMetros} m).
+                      </p>
                     </div>
-                  ))}
-              </div>
 
-              {/* Parte B: Copiloto de Mitigación Crediticia (Tarjeta con identidad visual fuerte Azul Marino) */}
-              <div className="rounded-xl border border-indigo-500/30 bg-[#0A2540] p-6 text-white shadow-md">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <Sparkles className="h-5 w-5 text-amber-300" />
-                    <div>
-                      <h3 className="text-sm font-bold text-white">
-                        Recomendaciones y Preguntas del Copiloto para Evaluar el Crédito
-                      </h3>
-                      <p className="text-xs text-sky-200">
-                        Guía para el asesor de negocios y el analista de riesgos antes de aprobar la operación.
+                    <div className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-4">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                        2. Condiciones del {esAgro ? "Campo / Parcela" : "Local / Negocio"}
+                      </span>
+                      <div className="mt-1.5 flex items-center justify-between">
+                        <span className="text-lg font-extrabold text-[#003A5D]">
+                          {validacionMonto.requiereChecklist
+                            ? `Riesgo ${evaluacionChecklist.nivelChecklist}`
+                            : "Exonerado (≤ S/ 5,000)"}
+                        </span>
+                        <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-800">
+                          {validacionMonto.requiereChecklist
+                            ? `${evaluacionChecklist.totalMejoras} hallazgo(s)`
+                            : "Evaluación directa"}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-slate-600">
+                        {validacionMonto.requiereChecklist
+                          ? `${evaluacionChecklist.mejorasOrdinarias} por mejorar y ${evaluacionChecklist.mejorasPrioritarias} de atención urgente.`
+                          : "Por monto hasta S/ 5,000 se evalúa directamente con el riesgo climático."}
+                      </p>
+                    </div>
+
+                    <div
+                      className={`rounded-xl border p-4 ${
+                        riesgoFinal === "Alto"
+                          ? "border-red-300 bg-red-50/70"
+                          : riesgoFinal === "Medio"
+                          ? "border-amber-300 bg-amber-50/70"
+                          : "border-emerald-300 bg-emerald-50/70"
+                      }`}
+                    >
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                        3. Resultado Integral de la Operación
+                      </span>
+                      <div className="mt-1.5 flex items-center justify-between">
+                        <span
+                          className={`text-lg font-extrabold ${
+                            riesgoFinal === "Alto"
+                              ? "text-[#D9381E]"
+                              : riesgoFinal === "Medio"
+                              ? "text-amber-900"
+                              : "text-emerald-800"
+                          }`}
+                        >
+                          Criticidad {riesgoFinal}
+                        </span>
+                        <span
+                          className={`rounded-md px-2.5 py-0.5 text-xs font-extrabold text-white ${
+                            riesgoFinal === "Alto"
+                              ? "bg-[#D9381E]"
+                              : riesgoFinal === "Medio"
+                              ? "bg-amber-500 text-slate-950"
+                              : "bg-emerald-600"
+                          }`}
+                        >
+                          {planesClimaticos.length} alerta(s) activa(s)
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs font-medium text-slate-700">
+                        {riesgoFinal === "Alto"
+                          ? "Requiere aplicar medidas de mitigación y validar respaldo con el cliente antes del desembolso."
+                          : riesgoFinal === "Medio"
+                          ? "Requiere acordar recomendaciones preventivas con el cliente durante la evaluación."
+                          : "Condiciones favorables; mantener seguimiento habitual de la operación."}
                       </p>
                     </div>
                   </div>
-                </div>
 
-                <div className="mb-5 rounded-lg border border-sky-400/30 bg-white/10 p-4 text-xs leading-relaxed text-sky-50">
-                  <strong className="font-bold text-amber-300">Síntesis de la operación: </strong>
-                  {copilotoIa.resumenEjecutivoIa}
-                </div>
-
-                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                  {/* Columna izquierda: Preguntas para hacerle al cliente */}
-                  <div className="space-y-3 lg:col-span-7">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-sky-300">
-                      Preguntas sugeridas para hacerle al cliente ({copilotoIa.preguntasIndagacion.length})
-                    </h4>
-
-                    {copilotoIa.preguntasIndagacion.map((q, i) => (
-                      <div
-                        key={q.id}
-                        className="rounded-lg border border-white/15 bg-white p-4 text-slate-900 shadow-2xs"
-                      >
-                        <div className="text-[11px] font-bold text-[#003A5D]">
-                          Pregunta {i + 1} · {q.foco}
+                  {/* LEYENDA CLARA DE NIVELES DE ALERTA (QUÉ SIGNIFICA BAJO, ALTO Y MUY ALTO / CRÍTICO) */}
+                  <div className="rounded-xl border border-slate-200 bg-[#F0F6FC] p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                        Leyenda de Niveles de Alerta:
+                      </span>
+                      <div className="flex flex-wrap items-center gap-4 text-xs">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-block h-3 w-3 rounded-full bg-emerald-600" />
+                          <span>
+                            <strong className="font-bold text-emerald-900">Bajo / Sin alerta:</strong>{" "}
+                            Exposición normal, no requiere acción adicional.
+                          </span>
                         </div>
-                        <p className="mt-1 text-xs font-bold text-slate-900">
-                          &ldquo;{q.pregunta}&rdquo;
-                        </p>
-                        <p className="mt-1.5 text-xs text-slate-600">
-                          <strong className="font-bold text-emerald-800">Qué validar: </strong>
-                          {q.queValidar}
-                        </p>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-block h-3 w-3 rounded-full bg-amber-500" />
+                          <span>
+                            <strong className="font-bold text-amber-900">Riesgo Alto:</strong>{" "}
+                            Amenaza frecuente; requiere medida preventiva con el cliente.
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="inline-block h-3 w-3 rounded-full bg-[#D9381E]" />
+                          <span>
+                            <strong className="font-bold text-red-900">Muy Alto / Crítico:</strong>{" "}
+                            Peligro severo; exige acción de protección y verificación en evaluación.
+                          </span>
+                        </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
 
-                  {/* Columna derecha: Recomendaciones para otorgar el crédito */}
-                  <div className="space-y-3 lg:col-span-5">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
-                      Recomendaciones para estructurar el crédito
-                    </h4>
+                  {/* GRILLA ORDENADA DE ALERTAS CLIMÁTICAS (HABITUAL vs FENÓMENO EL NIÑO) */}
+                  <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                    {/* Comportamiento Habitual (6 tarjetas ordenadas en 3x2) */}
+                    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-8">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                        <div>
+                          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                            Alertas Climáticas de la Zona (Comportamiento Habitual)
+                          </h3>
+                          <p className="text-[11px] text-slate-500">
+                            Amenazas evaluadas en la coordenada para el sector {esAgro ? "Agropecuario" : "Comercio / PYME"}.
+                          </p>
+                        </div>
+                      </div>
 
-                    {copilotoIa.recomendacionesOtorgamiento.map((rec, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-white/15 bg-white/10 p-4 text-white"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-amber-200">
-                            {rec.titulo}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                              rec.prioridad === "ALTA"
-                                ? "bg-[#E0531A] text-white"
-                                : "bg-emerald-500/30 text-emerald-200"
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
+                        {renderTrafficBox("1. Deslizamientos / Huaycos", huayco, {
+                          onClickCycle: () => cycleNivelNormal(huayco, setHuayco),
+                        })}
+                        {renderTrafficBox("2. Inundación", inundacion, {
+                          onClickCycle: () => cycleNivelNormal(inundacion, setInundacion),
+                        })}
+                        {renderTrafficBox("3. Acceso a Rutas Viales", accesoRutas, {
+                          onClickCycle: () => cycleAccesoRutas(accesoRutas, setAccesoRutas),
+                          subLabel: `Vía más cercana a ${distanciaRedVialMetros} m`,
+                        })}
+                        {renderTrafficBox("4. Heladas / Frío Intenso", heladas, {
+                          hiddenByRoute: !esAgro,
+                          onClickCycle: () => cycleNivelNormal(heladas, setHeladas),
+                        })}
+                        {renderTrafficBox("5. Sequía / Déficit de Agua", evaluacionClima.nivelSequiaVisible, {
+                          hiddenByRoute: !esAgro,
+                          onClickCycle: () =>
+                            setSequiaV3Categoria((prev) =>
+                              prev === "Alto (4.0)" ? "Bajo (2.0)" : "Alto (4.0)"
+                            ),
+                        })}
+                        {renderTrafficBox(
+                          "6. Alerta General El Niño",
+                          evaluacionClima.alertaFenActiva ? "Activa" : "Sin alerta"
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Escenario Fenómeno El Niño (3 tarjetas apiladas limpiamente) */}
+                    <div className="rounded-xl border border-purple-200 bg-purple-50/35 p-4 shadow-2xs lg:col-span-4">
+                      <div className="mb-3 border-b border-purple-200/70 pb-2.5">
+                        <h3 className="text-xs font-extrabold uppercase tracking-wider text-purple-950">
+                          Escenario Fenómeno El Niño
+                        </h3>
+                        <p className="text-[11px] text-purple-900/75">
+                          Comportamiento proyectado cuando se activa un evento El Niño.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-2.5">
+                        {renderTrafficBox("Huaycos (El Niño)", fenHuayco, {
+                          isFen: true,
+                          onClickCycle: () => cycleNivelNormal(fenHuayco, setFenHuayco),
+                        })}
+                        {renderTrafficBox("Inundación (El Niño)", fenInundacion, {
+                          isFen: true,
+                          onClickCycle: () => cycleNivelNormal(fenInundacion, setFenInundacion),
+                        })}
+                        {renderTrafficBox("Sequía (El Niño)", fenSequia, {
+                          isFen: true,
+                          hiddenByRoute: !esAgro,
+                          onClickCycle: () => cycleNivelNormal(fenSequia, setFenSequia),
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Pronóstico meteorológico de los próximos 14 días */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-xs text-indigo-950">
+                    <div className="flex items-center gap-2.5">
+                      <Zap className="h-4 w-4 shrink-0 text-indigo-700" />
+                      <div>
+                        <strong className="font-bold">Pronóstico próximos 14 días en esta coordenada: </strong>
+                        <span>{tiempoReal.avisoMeteorologico}</span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-xs font-bold">
+                      <span className="rounded-md border border-indigo-200 bg-white px-3 py-1 text-slate-900 shadow-2xs">
+                        Temp. mín: {tiempoReal.tminPronostico14d} °C
+                      </span>
+                      <span className="rounded-md border border-indigo-200 bg-white px-3 py-1 text-slate-900 shadow-2xs">
+                        Lluvia 14d: {tiempoReal.pptAcumulada14dMm} mm
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* CALL TO ACTION (CTA) PARA PASAR A LA SUBPESTAÑA 2 */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#003A5D]/20 bg-[#F0F6FC] p-4">
+                    <div>
+                      <span className="text-xs font-extrabold text-[#003A5D]">
+                        Siguiente paso del diagnóstico:
+                      </span>
+                      <p className="text-xs text-slate-600">
+                        Revisa las acciones operativas para las{" "}
+                        <strong>{planesClimaticos.length} alerta(s) climática(s)</strong>{" "}
+                        {validacionMonto.requiereChecklist
+                          ? `y las ${evaluacionChecklist.totalMejoras} mejora(s) del checklist.`
+                          : "detectadas en esta ubicación."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveResultTab("alertas")}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98]"
+                    >
+                      <span>Ver Evaluación y Acciones por Alerta</span>
+                      <ArrowRight className="h-4 w-4 text-amber-300" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* =============================================================== */}
+              {/* SUBPESTAÑA 2: EVALUACIÓN Y ACCIONES OPERATIVAS POR ALERTA + CHECKLIST */}
+              {/* =============================================================== */}
+              {activeResultTab === "alertas" && (
+                <div className="space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#003A5D]">
+                        Evaluación y Acciones Operativas por Alerta Climática y Visita
+                      </h3>
+                      <p className="text-xs text-slate-600">
+                        Confirma las condiciones de cercanía a ríos o fuentes de agua cuando aplique y revisa las medidas para el cliente.
+                      </p>
+                    </div>
+                  </div>
+
+                  {planesClimaticos.length === 0 ? (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
+                      No se detectaron alertas climáticas altas o críticas en esta coordenada.
+                    </div>
+                  ) : (
+                    <div className="space-y-3.5">
+                      {planesClimaticos.map((item) => (
+                        <div
+                          key={item.id}
+                          className="overflow-hidden rounded-xl border border-slate-200 bg-[#F4F7FA] shadow-2xs"
+                        >
+                          <div className="border-b border-slate-200 bg-[#DCE5EF] px-4 py-2.5 text-xs font-extrabold text-[#003A5D]">
+                            {item.variable}
+                          </div>
+
+                          <div className="grid grid-cols-1 items-center gap-4 p-4 lg:grid-cols-12">
+                            {item.preguntaCampo ? (
+                              <>
+                                <div className="flex flex-col gap-2.5 lg:col-span-5">
+                                  <span className="text-xs font-bold text-slate-800">
+                                    {item.preguntaCampo.texto}
+                                  </span>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    {(["Sí", "No", "No aplica"] as RespuestaCampo[]).map((opcion) => {
+                                      const active = item.preguntaCampo!.valor === opcion;
+                                      return (
+                                        <button
+                                          key={opcion}
+                                          type="button"
+                                          onClick={() => item.preguntaCampo!.onChange(opcion)}
+                                          className={`rounded-lg border px-3.5 py-1.5 text-xs font-bold transition ${
+                                            active
+                                              ? "border-[#003A5D] bg-[#003A5D] text-white shadow-2xs"
+                                              : "border-slate-300 bg-white text-slate-700 hover:bg-sky-50"
+                                          }`}
+                                        >
+                                          {opcion}
+                                        </button>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                                <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-800 shadow-2xs lg:col-span-7">
+                                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                                    Medida recomendada:
+                                  </span>
+                                  {item.planesActivos.map((p, idx) => (
+                                    <p
+                                      key={idx}
+                                      className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : "font-medium"}
+                                    >
+                                      {p}
+                                    </p>
+                                  ))}
+                                </div>
+                              </>
+                            ) : (
+                              <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-800 shadow-2xs lg:col-span-12">
+                                <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                                  Medida recomendada:
+                                </span>
+                                {item.planesActivos.map((p, idx) => (
+                                  <p
+                                    key={idx}
+                                    className={idx > 0 ? "mt-1.5 font-bold text-[#003A5D]" : "font-medium"}
+                                  >
+                                    {p}
+                                  </p>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Acciones derivadas del Checklist de Visita (Paso 2) */}
+                  {evaluacionChecklist.filas.filter((f) => f.pautaActiva).length > 0 && (
+                    <div className="space-y-3 pt-2">
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                        Acciones requeridas según lo observado en el Checklist de Visita
+                      </h4>
+                      {evaluacionChecklist.filas
+                        .filter((f) => f.pautaActiva)
+                        .map((f) => (
+                          <div
+                            key={f.id}
+                            className={`rounded-xl border p-4 text-xs ${
+                              f.respuestaSeleccionada === "Mejora prioritaria"
+                                ? "border-red-300 bg-red-50 text-red-950"
+                                : "border-amber-300 bg-amber-50 text-amber-950"
                             }`}
                           >
-                            {rec.prioridad}
-                          </span>
-                        </div>
-                        <p className="mt-2 text-xs leading-relaxed text-sky-100">
-                          {rec.detalle}
-                        </p>
-                      </div>
-                    ))}
+                            <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                              <span>
+                                Punto {f.numero}: {f.pregunta}
+                              </span>
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+                                  f.respuestaSeleccionada === "Mejora prioritaria"
+                                    ? "bg-[#D9381E] text-white"
+                                    : "bg-amber-500 text-slate-950"
+                                }`}
+                              >
+                                {f.respuestaSeleccionada === "Mejora prioritaria"
+                                  ? "Atención urgente"
+                                  : "Por mejorar"}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 font-medium">{f.pautaActiva}</p>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+
+                  {/* CALL TO ACTION (CTA) PARA PASAR A LA SUBPESTAÑA 3 (COPILOTO IA) */}
+                  <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#003A5D]/20 bg-[#F0F6FC] p-4">
+                    <button
+                      type="button"
+                      onClick={() => setActiveResultTab("resumen")}
+                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      ← Volver al Resumen de Alertas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveResultTab("ia")}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#003A5D] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#002842] active:scale-[0.98]"
+                    >
+                      <Sparkles className="h-4 w-4 text-amber-300" />
+                      <span>Continuar a Recomendaciones del Copiloto IA</span>
+                      <ArrowRight className="h-4 w-4 text-amber-300" />
+                    </button>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* =============================================================== */}
+              {/* SUBPESTAÑA 3: RECOMENDACIONES Y PREGUNTAS DEL COPILOTO IA */}
+              {/* =============================================================== */}
+              {activeResultTab === "ia" && (
+                <div className="space-y-5">
+                  <div className="rounded-xl border border-indigo-500/30 bg-[#0A2540] p-6 text-white shadow-md">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <Sparkles className="h-5 w-5 text-amber-300" />
+                        <div>
+                          <h3 className="text-sm font-bold text-white">
+                            Recomendaciones y Preguntas del Copiloto para Evaluar el Crédito
+                          </h3>
+                          <p className="text-xs text-sky-200">
+                            Guía para el asesor de negocios y el analista de riesgos antes de aprobar la operación.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mb-5 rounded-lg border border-sky-400/30 bg-white/10 p-4 text-xs leading-relaxed text-sky-50">
+                      <strong className="font-bold text-amber-300">Síntesis de la operación: </strong>
+                      {copilotoIa.resumenEjecutivoIa}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                      {/* Columna izquierda: Preguntas para hacerle al cliente */}
+                      <div className="space-y-3 lg:col-span-7">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-sky-300">
+                          Preguntas sugeridas para hacerle al cliente ({copilotoIa.preguntasIndagacion.length})
+                        </h4>
+
+                        {copilotoIa.preguntasIndagacion.map((q, i) => (
+                          <div
+                            key={q.id}
+                            className="rounded-lg border border-white/15 bg-white p-4 text-slate-900 shadow-2xs"
+                          >
+                            <div className="text-[11px] font-bold text-[#003A5D]">
+                              Pregunta {i + 1} · {q.foco}
+                            </div>
+                            <p className="mt-1 text-xs font-bold text-slate-900">
+                              &ldquo;{q.pregunta}&rdquo;
+                            </p>
+                            <p className="mt-1.5 text-xs text-slate-600">
+                              <strong className="font-bold text-emerald-800">Qué validar: </strong>
+                              {q.queValidar}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Columna derecha: Recomendaciones para otorgar el crédito */}
+                      <div className="space-y-3 lg:col-span-5">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                          Recomendaciones para estructurar el crédito
+                        </h4>
+
+                        {copilotoIa.recomendacionesOtorgamiento.map((rec, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-lg border border-white/15 bg-white/10 p-4 text-white"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-amber-200">
+                                {rec.titulo}
+                              </span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                  rec.prioridad === "ALTA"
+                                    ? "bg-[#E0531A] text-white"
+                                    : "bg-emerald-500/30 text-emerald-200"
+                                }`}
+                              >
+                                {rec.prioridad}
+                              </span>
+                            </div>
+                            <p className="mt-2 text-xs leading-relaxed text-sky-100">
+                              {rec.detalle}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setActiveResultTab("alertas")}
+                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      ← Volver a Evaluación por Alerta
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         )}
