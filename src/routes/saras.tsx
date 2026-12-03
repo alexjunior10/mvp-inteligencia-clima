@@ -212,13 +212,13 @@ function CopilotoClimaticoLightPage() {
   const [resultado, setResultado] = useState<CopilotoResponsePayload | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Estado interactivo del mapa (zoom, pan, capa Topo/Satélite y respaldo Overpass desde navegador)
-  const [mapZoom, setMapZoom] = useState<number>(15);
+  // Estado interactivo del mapa (zoom, pan, capa Ríos/Topo/Satélite y respaldo Overpass desde navegador)
+  const [mapZoom, setMapZoom] = useState<number>(14);
   const [mapPanOffset, setMapPanOffset] = useState<{ dLat: number; dLng: number }>({
     dLat: 0,
     dLng: 0,
   });
-  const [mapLayer, setMapLayer] = useState<"topo" | "sat">("topo");
+  const [mapLayer, setMapLayer] = useState<"rios" | "sat" | "topo">("rios");
   const [dragState, setDragState] = useState<{ x: number; y: number } | null>(null);
   const [clientWaterways, setClientWaterways] = useState<
     Array<{
@@ -395,7 +395,7 @@ function CopilotoClimaticoLightPage() {
   // Evaluación automática inicial y al cambiar de distrito (en modo distrito)
   useEffect(() => {
     setMapPanOffset({ dLat: 0, dLng: 0 });
-    setMapZoom(15);
+    setMapZoom(14);
     if (!usarCoordenadaExacta) {
       evaluarRiesgo();
     }
@@ -429,12 +429,8 @@ function CopilotoClimaticoLightPage() {
       return 2 * R * Math.asin(Math.sqrt(a));
     };
 
-    const q = `[out:json][timeout:8];way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});out geom 40;`;
-    fetch("https://overpass-api.de/api/interpreter", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `data=${encodeURIComponent(q)}`,
-    })
+    const q = `[out:json][timeout:8];(way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});way["natural"="water"](around:3500,${latEval},${lngEval}););out geom 40;`;
+    fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: any) => {
         if (cancelled || !data?.elements) {
@@ -1041,13 +1037,39 @@ function CopilotoClimaticoLightPage() {
                       <Waves className="h-4 w-4 text-[#D9381E]" />
                       <span>Mapa Interactivo de Quebradas, SIGRID y Puentes</span>
                     </h3>
-                    <div className="flex items-center gap-1 print:hidden">
+                    <div className="flex flex-wrap items-center gap-1 print:hidden">
                       <button
                         type="button"
-                        onClick={() => setMapLayer(mapLayer === "topo" ? "sat" : "topo")}
-                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-[#003A5D] hover:bg-sky-50"
+                        onClick={() => setMapLayer("rios")}
+                        className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                          mapLayer === "rios"
+                            ? "border-[#003A5D] bg-[#003A5D] text-white"
+                            : "border-slate-300 bg-white text-[#003A5D] hover:bg-sky-50"
+                        }`}
                       >
-                        {mapLayer === "topo" ? "Ver Satélite" : "Ver Mapa Topo"}
+                        Ríos y Relieve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapLayer("sat")}
+                        className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                          mapLayer === "sat"
+                            ? "border-[#003A5D] bg-[#003A5D] text-white"
+                            : "border-slate-300 bg-white text-[#003A5D] hover:bg-sky-50"
+                        }`}
+                      >
+                        Satélite + Ríos
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapLayer("topo")}
+                        className={`rounded border px-2 py-0.5 text-[10px] font-bold ${
+                          mapLayer === "topo"
+                            ? "border-[#003A5D] bg-[#003A5D] text-white"
+                            : "border-slate-300 bg-white text-[#003A5D] hover:bg-sky-50"
+                        }`}
+                      >
+                        Calles
                       </button>
                       <button
                         type="button"
@@ -1059,7 +1081,7 @@ function CopilotoClimaticoLightPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setMapZoom((z) => Math.max(13, z - 1))}
+                        onClick={() => setMapZoom((z) => Math.max(12, z - 1))}
                         title="Alejar"
                         className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
                       >
@@ -1068,7 +1090,7 @@ function CopilotoClimaticoLightPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setMapZoom(15);
+                          setMapZoom(14);
                           setMapPanOffset({ dLat: 0, dLng: 0 });
                         }}
                         title="Centrar mapa"
@@ -1133,10 +1155,15 @@ function CopilotoClimaticoLightPage() {
 
                     const ptEvalX = toSvgX(centerLng);
                     const ptEvalY = toSvgY(centerLat);
-                    const tileBaseUrl =
-                      mapLayer === "sat"
-                        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile"
-                        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile";
+                    const getTileHref = (z: number, tx: number, ty: number) => {
+                      if (mapLayer === "rios") {
+                        return `https://a.tile.opentopomap.org/${z}/${tx}/${ty}.png`;
+                      }
+                      if (mapLayer === "sat") {
+                        return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
+                      }
+                      return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${ty}/${tx}`;
+                    };
 
                     const closestSeg = segmentos[0];
                     const closestSegPt =
@@ -1169,11 +1196,11 @@ function CopilotoClimaticoLightPage() {
                         }}
                         className="h-64 w-full cursor-grab select-none rounded-xl border border-slate-300 bg-[#E6EDF5] active:cursor-grabbing print:h-52"
                       >
-                        {/* Mapa topográfico o satelital real por distrito */}
+                        {/* Mapa hidrográfico/topográfico o satelital real por distrito */}
                         {tiles.map((t) => (
                           <image
                             key={`${mapLayer}-${zoom}-${t.tx}-${t.ty}`}
-                            href={`${tileBaseUrl}/${zoom}/${t.ty}/${t.tx}`}
+                            href={getTileHref(zoom, t.tx, t.ty)}
                             x={t.x}
                             y={t.y}
                             width={256}
@@ -1181,6 +1208,20 @@ function CopilotoClimaticoLightPage() {
                             preserveAspectRatio="none"
                           />
                         ))}
+
+                        {/* En modo Satélite, superponer nombres de ríos, quebradas y vías oficiales */}
+                        {mapLayer === "sat" &&
+                          tiles.map((t) => (
+                            <image
+                              key={`ref-${zoom}-${t.tx}-${t.ty}`}
+                              href={`https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Reference_Overlay/MapServer/tile/${zoom}/${t.ty}/${t.tx}`}
+                              x={t.x}
+                              y={t.y}
+                              width={256}
+                              height={256}
+                              preserveAspectRatio="none"
+                            />
+                          ))}
 
                         {/* Velo sutil para que resalten las capas de riesgo */}
                         <rect
@@ -1238,7 +1279,7 @@ function CopilotoClimaticoLightPage() {
                           );
                         })}
 
-                        {/* Quebradas / Ríos reales OSM */}
+                        {/* Quebradas / Ríos reales OSM (con halo blanco para resaltar sobre satélite y topo) */}
                         {segmentos.map((seg) => {
                           const d = seg.points
                             .map((p, i) => `${i === 0 ? "M" : "L"} ${toSvgX(p.lng).toFixed(1)} ${toSvgY(p.lat).toFixed(1)}`)
@@ -1249,15 +1290,15 @@ function CopilotoClimaticoLightPage() {
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={isDanger ? "rgba(220,38,38,0.42)" : "rgba(14,165,233,0.32)"}
-                                strokeWidth="11"
+                                stroke={isDanger ? "rgba(220,38,38,0.45)" : "rgba(255,255,255,0.75)"}
+                                strokeWidth="10"
                                 strokeLinecap="round"
                               />
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={seg.intermitente ? "#EA580C" : "#0284C7"}
-                                strokeWidth="3"
+                                stroke={seg.intermitente ? "#FF5722" : "#00B4D8"}
+                                strokeWidth="4"
                                 strokeLinecap="round"
                               />
                             </g>
