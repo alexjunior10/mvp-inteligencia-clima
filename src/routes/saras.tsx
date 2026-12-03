@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
   BadgeCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   UBIGEO_COPILOTO_CATALOG,
@@ -81,6 +82,11 @@ interface CopilotoResponsePayload {
     inundacion: string;
     huayco: string;
     heladas: string;
+    sequiaV3Categoria?: string;
+    deficitEstructuralAgua?: boolean;
+    fenInundacion?: string;
+    fenHuayco?: string;
+    fenSequia?: string;
     accesoRutas: string;
     distanciaRedVialMetros: number;
     rutasDentro500m: number;
@@ -216,6 +222,7 @@ function CopilotoClimaticoLightPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [resultado, setResultado] = useState<CopilotoResponsePayload | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [mostrarSemaforo, setMostrarSemaforo] = useState(false);
 
   // Estado interactivo del mapa (zoom, pan, capa Ríos/Topo/Satélite y respaldo Overpass desde navegador)
   const [mapZoom, setMapZoom] = useState<number>(14);
@@ -582,7 +589,7 @@ function CopilotoClimaticoLightPage() {
         foco: `Riesgo Hídrico / Quebrada (${tc.distanciaRioMetros ? `a ${tc.distanciaRioMetros} m` : "zona de lluvias"})`,
         pregunta:
           actividad === "PYME"
-            ? `Con ${tel.pptAcumulada14dMm} mm de lluvia prevista en 14 días, ¿la mercadería está sobre parihuelas o estanterías elevadas (> 40 cm) y lejos del cauce?`
+            ? "¿La mercadería está sobre parihuelas o estanterías elevadas y protegida de filtraciones ante las lluvias previstas?"
             : `¿La parcela o corral tiene drenajes limpios y distancia prudente frente a ${tc.nombreRioMasCercano || "la quebrada cercana"}?`,
         queValidar: "Adjuntar fotografía fechada de campo mostrando drenajes, defensas o ubicación respecto a la quebrada.",
       });
@@ -973,20 +980,160 @@ function CopilotoClimaticoLightPage() {
                   </p>
                 </div>
 
-                <div className="flex flex-col items-end gap-1">
-                  <span
-                    className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-xs ${badgeRiesgoStyle(
-                      nivelIntegral
-                    )}`}
-                  >
-                    Riesgo Climático Integral: {nivelIntegral}
-                  </span>
+                <div className="flex flex-col items-end gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <span
+                      className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-xs ${badgeRiesgoStyle(
+                        nivelIntegral
+                      )}`}
+                    >
+                      Riesgo Climático Integral: {nivelIntegral}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMostrarSemaforo((v) => !v)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-sky-300/60 bg-white/15 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-white/25 print:hidden"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" />
+                      <span>{mostrarSemaforo ? "Ocultar semáforo" : "Ver semáforo"}</span>
+                    </button>
+                  </div>
                   <span className="font-mono text-[10px] text-sky-200">
                     Ref. {centerLat.toFixed(4)}, {centerLng.toFixed(4)}
                   </span>
                 </div>
               </div>
             </div>
+
+            {mostrarSemaforo && (
+              <div className="border-b border-slate-200 bg-slate-50 px-6 py-4 print:hidden">
+                {(() => {
+                  const semaforoItems = [
+                    {
+                      nombre: "Lluvias e Inundación",
+                      nivel: tc.inundacion,
+                      motivo:
+                        tc.inundacion === "Crítica" || tc.inundacion === "Alta"
+                          ? "Zona con historial o pronóstico fuerte de lluvias intensas e inundación."
+                          : "Sin alerta crítica de inundación en la zona.",
+                    },
+                    {
+                      nombre: "Huaycos / Deslizamientos",
+                      nivel: tc.huayco,
+                      motivo:
+                        tc.huayco === "Crítica" || tc.huayco === "Alta"
+                          ? "Zona con exposición a huaycos o deslizamientos cuando llueve fuerte."
+                          : "Sin alerta crítica de huayco registrada.",
+                    },
+                    {
+                      nombre: "Heladas / Frío Extremo",
+                      nivel: tc.heladas,
+                      motivo:
+                        tc.heladas === "Crítica" || tc.heladas === "Alta"
+                          ? "Se prevén noches con heladas o descenso fuerte de temperatura."
+                          : "Noches templadas o sin riesgo severo de heladas.",
+                    },
+                    {
+                      nombre: "Accesibilidad / Caminos",
+                      nivel: tc.accesoRutas,
+                      motivo:
+                        tc.accesoRutas === "Crítico"
+                          ? "Acceso alejado de carretera principal; riesgo de corte en lluvias."
+                          : tc.accesoRutas === "Moderado"
+                          ? "Camino rural a distancia media de la vía principal."
+                          : "Vía o carretera cercana para acceso y cobranza.",
+                    },
+                    {
+                      nombre: "Fenómeno El Niño",
+                      nivel:
+                        tc.fenInundacion && tc.fenInundacion !== "Sin alerta"
+                          ? tc.fenInundacion
+                          : tc.fenHuayco && tc.fenHuayco !== "Sin alerta"
+                          ? tc.fenHuayco
+                          : "Sin alerta",
+                      motivo:
+                        (tc.fenInundacion && tc.fenInundacion !== "Sin alerta") ||
+                        (tc.fenHuayco && tc.fenHuayco !== "Sin alerta")
+                          ? "Zona sensible cuando se activa el Fenómeno El Niño (lluvias/huaycos)."
+                          : "Sin activación crítica adicional por El Niño.",
+                    },
+                  ];
+
+                  const criticas = semaforoItems
+                    .filter((i) => i.nivel === "Crítica" || i.nivel === "Crítico" || i.nivel === "Alta")
+                    .map((i) => i.nombre);
+
+                  const dotColor = (lvl: string) => {
+                    if (lvl === "Crítica" || lvl === "Crítico") return "bg-red-600";
+                    if (lvl === "Alta" || lvl === "Moderado" || lvl === "Moderada") return "bg-amber-500";
+                    return "bg-emerald-500";
+                  };
+
+                  const pillColor = (lvl: string) => {
+                    if (lvl === "Crítica" || lvl === "Crítico") return "bg-red-100 text-red-800 border-red-200";
+                    if (lvl === "Alta" || lvl === "Moderado" || lvl === "Moderada")
+                      return "bg-amber-100 text-amber-900 border-amber-200";
+                    return "bg-emerald-100 text-emerald-800 border-emerald-200";
+                  };
+
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                            Semáforo de Alertas Climáticas — ¿Por qué sale {nivelIntegral}?
+                          </h3>
+                          <p className="mt-0.5 text-xs text-slate-700">
+                            {criticas.length > 0
+                              ? `El resultado es ${nivelIntegral} principalmente por alerta en: ${criticas.join(", ")}.`
+                              : "Todas las variables principales están en nivel bajo o sin alerta."}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Crítico
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Alto / Moderado
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Sin alerta
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+                        {semaforoItems.map((item) => (
+                          <div
+                            key={item.nombre}
+                            className="rounded-lg border border-slate-200 bg-white p-2.5"
+                          >
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(item.nivel)}`} />
+                                {item.nombre}
+                              </span>
+                            </div>
+                            <div className="mt-1.5">
+                              <span
+                                className={`inline-block rounded border px-2 py-0.5 text-[10px] font-extrabold uppercase ${pillColor(
+                                  item.nivel
+                                )}`}
+                              >
+                                {item.nivel === "Sin alerta" ? "Normal / Sin alerta" : item.nivel}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
+                              {item.motivo}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
 
             <div className="space-y-4 p-5 print:space-y-3 print:p-4">
               {/* 2. SÍNTESIS + DETECTOR DE CONTRADICCIÓN EN VISITA (LLUVIA RECIENTE) */}
