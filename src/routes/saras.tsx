@@ -212,6 +212,30 @@ function CopilotoClimaticoLightPage() {
   const [resultado, setResultado] = useState<CopilotoResponsePayload | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  // Estado interactivo del mapa (zoom, pan, capa Topo/Satélite y respaldo Overpass desde navegador)
+  const [mapZoom, setMapZoom] = useState<number>(15);
+  const [mapPanOffset, setMapPanOffset] = useState<{ dLat: number; dLng: number }>({
+    dLat: 0,
+    dLng: 0,
+  });
+  const [mapLayer, setMapLayer] = useState<"topo" | "sat">("topo");
+  const [dragState, setDragState] = useState<{ x: number; y: number } | null>(null);
+  const [clientWaterways, setClientWaterways] = useState<
+    Array<{
+      id: string;
+      nombre: string;
+      tipo: "rio" | "quebrada_intermitente" | "canal";
+      intermitente: boolean;
+      distanciaMinimaMetros: number;
+      points: Array<{ lat: number; lng: number }>;
+    }>
+  >([]);
+  const [clientRiverInfo, setClientRiverInfo] = useState<{
+    distM: number | null;
+    nombre: string | null;
+    loading: boolean;
+  }>({ distM: null, nombre: null, loading: false });
+
   const distritosPiloto = useMemo(
     () => UBIGEO_COPILOTO_CATALOG.filter((d) => d.piloto),
     []
@@ -370,11 +394,104 @@ function CopilotoClimaticoLightPage() {
 
   // Evaluación automática inicial y al cambiar de distrito (en modo distrito)
   useEffect(() => {
+    setMapPanOffset({ dLat: 0, dLng: 0 });
+    setMapZoom(15);
     if (!usarCoordenadaExacta) {
       evaluarRiesgo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [distritoId]);
+
+  // Respaldo directo desde el navegador hacia Overpass (3.5 km) cuando el servidor Vercel fue limitado por tasa
+  useEffect(() => {
+    const tcData = resultado?.territorioYClima;
+    const latEval = resultado?.validacionGeografica?.latEvaluada;
+    const lngEval = resultado?.validacionGeografica?.lngEvaluada;
+    if (!tcData || typeof latEval !== "number" || typeof lngEval !== "number") return;
+
+    if (tcData.trazosQuebradasRios && tcData.trazosQuebradasRios.length > 0) {
+      setClientWaterways([]);
+      setClientRiverInfo({ distM: null, nombre: null, loading: false });
+      return;
+    }
+
+    let cancelled = false;
+    setClientRiverInfo({ distM: null, nombre: null, loading: true });
+
+    const haversine = (aLat: number, aLng: number, bLat: number, bLng: number) => {
+      const R = 6371000;
+      const toR = (d: number) => (d * Math.PI) / 180;
+      const dLat = toR(bLat - aLat);
+      const dLon = toR(bLng - aLng);
+      const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toR(aLat)) * Math.cos(toR(bLat)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    };
+
+    const q = `[out:json][timeout:8];way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});out geom 40;`;
+    fetch("https://overpass-api.de/api/interpreter", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `data=${encodeURIComponent(q)}`,
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: any) => {
+        if (cancelled || !data?.elements) {
+          if (!cancelled) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+          return;
+        }
+        const segs: typeof clientWaterways = [];
+        for (const el of data.elements) {
+          if (!Array.isArray(el.geometry) || el.geometry.length < 2) continue;
+          let minD = Infinity;
+          for (const pt of el.geometry) {
+            if (typeof pt.lat === "number" && typeof pt.lon === "number") {
+              const d = Math.round(haversine(latEval, lngEval, pt.lat, pt.lon));
+              if (d < minD) minD = d;
+            }
+          }
+          if (!Number.isFinite(minD)) continue;
+          const wType = String(el.tags?.waterway || "stream");
+          const isInterm =
+            el.tags?.intermittent === "yes" ||
+            el.tags?.seasonal === "yes" ||
+            wType === "stream" ||
+            wType === "drain";
+          segs.push({
+            id: String(el.id || segs.length),
+            nombre:
+              el.tags?.name ||
+              (wType === "river" ? "Río principal" : "Quebrada / Cauce estacional"),
+            tipo:
+              wType === "river"
+                ? "rio"
+                : wType === "canal" || wType === "ditch"
+                ? "canal"
+                : "quebrada_intermitente",
+            intermitente: isInterm,
+            distanciaMinimaMetros: minD,
+            points: el.geometry
+              .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
+              .map((p: any) => ({ lat: p.lat, lng: p.lon })),
+          });
+        }
+        segs.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
+        setClientWaterways(segs.slice(0, 12));
+        setClientRiverInfo({
+          distM: segs[0]?.distanciaMinimaMetros ?? null,
+          nombre: segs[0]?.nombre ?? null,
+          loading: false,
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resultado]);
 
   // Cálculos derivados para la vista unificada
   const tc = resultado?.territorioYClima;
@@ -866,7 +983,11 @@ function CopilotoClimaticoLightPage() {
                         <Waves className="h-3 w-3 text-amber-700" /> Quebrada
                       </span>
                       <div className="mt-0.5 font-mono text-xs font-extrabold text-[#003A5D]">
-                        {tc.distanciaRioMetros !== null ? `${tc.distanciaRioMetros} m` : ">1.5 km"}
+                        {(tc.distanciaRioMetros ?? clientRiverInfo.distM) !== null
+                          ? `${tc.distanciaRioMetros ?? clientRiverInfo.distM} m`
+                          : clientRiverInfo.loading
+                          ? "..."
+                          : ">3.5 km"}
                       </div>
                     </div>
                     <div className="rounded-lg bg-white p-2">
@@ -915,19 +1036,53 @@ function CopilotoClimaticoLightPage() {
               {/* 3. MAPA VISUAL INTEGRADO: QUEBRADAS OSM + PUNTOS OFICIALES CENEPRED/SIGRID + PUENTES + TOPOGRAFÍA */}
               <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:p-3 print:break-inside-avoid">
                 <div className="md:col-span-7 print:col-span-7">
-                  <div className="mb-2 flex items-center justify-between">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       <Waves className="h-4 w-4 text-[#D9381E]" />
-                      <span>Mapa de Quebradas, Puntos Oficiales SIGRID y Puentes</span>
+                      <span>Mapa Interactivo de Quebradas, SIGRID y Puentes</span>
                     </h3>
-                    <span className="text-[10px] font-semibold text-slate-500">
-                      Radio ~1 km
-                    </span>
+                    <div className="flex items-center gap-1 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => setMapLayer(mapLayer === "topo" ? "sat" : "topo")}
+                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-[#003A5D] hover:bg-sky-50"
+                      >
+                        {mapLayer === "topo" ? "Ver Satélite" : "Ver Mapa Topo"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapZoom((z) => Math.min(17, z + 1))}
+                        title="Acercar"
+                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                      >
+                        +
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMapZoom((z) => Math.max(13, z - 1))}
+                        title="Alejar"
+                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
+                      >
+                        −
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMapZoom(15);
+                          setMapPanOffset({ dLat: 0, dLng: 0 });
+                        }}
+                        title="Centrar mapa"
+                        className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[10px] font-bold text-slate-700 hover:bg-slate-100"
+                      >
+                        Centrar
+                      </button>
+                    </div>
                   </div>
 
                   {(() => {
-                    // Proyección Web Mercator exacta a zoom 15 para alinear mapa base ESRI Topo + capas OSM/SIGRID
-                    const zoom = 15;
+                    const zoom = mapZoom;
+                    const viewLat = centerLat + mapPanOffset.dLat;
+                    const viewLng = centerLng + mapPanOffset.dLng;
                     const scalePx = Math.pow(2, zoom) * 256;
                     const toWorldX = (lng: number) => ((lng + 180) / 360) * scalePx;
                     const toWorldY = (lat: number) => {
@@ -938,13 +1093,13 @@ function CopilotoClimaticoLightPage() {
                       );
                     };
 
-                    const cWX = toWorldX(centerLng);
-                    const cWY = toWorldY(centerLat);
-                    const toSvgX = (lng: number) => 250 + (toWorldX(lng) - cWX);
-                    const toSvgY = (lat: number) => 140 + (toWorldY(lat) - cWY);
+                    const vWX = toWorldX(viewLng);
+                    const vWY = toWorldY(viewLat);
+                    const toSvgX = (lng: number) => 250 + (toWorldX(lng) - vWX);
+                    const toSvgY = (lat: number) => 140 + (toWorldY(lat) - vWY);
 
-                    const baseTileX = Math.floor(cWX / 256);
-                    const baseTileY = Math.floor(cWY / 256);
+                    const baseTileX = Math.floor(vWX / 256);
+                    const baseTileY = Math.floor(vWY / 256);
                     const tiles: Array<{ tx: number; ty: number; x: number; y: number }> = [];
                     for (let dx = -1; dx <= 1; dx++) {
                       for (let dy = -1; dy <= 1; dy++) {
@@ -953,34 +1108,72 @@ function CopilotoClimaticoLightPage() {
                         tiles.push({
                           tx,
                           ty,
-                          x: tx * 256 - cWX + 250,
-                          y: ty * 256 - cWY + 140,
+                          x: tx * 256 - vWX + 250,
+                          y: ty * 256 - vWY + 140,
                         });
                       }
                     }
 
-                    // 1 px a zoom 15 en Perú (~-10° lat) ≈ 4.7 m -> 380 m ≈ 80 px, 750 m ≈ 158 px
-                    const pxPerMeter = 1 / (4.77 * Math.cos((centerLat * Math.PI) / 180));
+                    // Resolución aproximada en metros/px según zoom Web Mercator
+                    const metersPerPx =
+                      (156543.03392 * Math.cos((centerLat * Math.PI) / 180)) / Math.pow(2, zoom);
+                    const pxPerMeter = 1 / metersPerPx;
                     const r380 = Math.round(380 * pxPerMeter);
                     const r750 = Math.round(750 * pxPerMeter);
 
-                    const segmentos = tc.trazosQuebradasRios || [];
+                    const segmentos =
+                      tc.trazosQuebradasRios && tc.trazosQuebradasRios.length > 0
+                        ? tc.trazosQuebradasRios
+                        : clientWaterways;
                     const vias = tc.trazosVias || [];
                     const puentes = tc.puentesCercanos || [];
                     const sigridPts = (tc.sigridOficial?.puntosCriticos || []).filter(
                       (p) => typeof p.lat === "number" && typeof p.lng === "number"
                     );
 
+                    const ptEvalX = toSvgX(centerLng);
+                    const ptEvalY = toSvgY(centerLat);
+                    const tileBaseUrl =
+                      mapLayer === "sat"
+                        ? "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile"
+                        : "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile";
+
+                    const closestSeg = segmentos[0];
+                    const closestSegPt =
+                      closestSeg?.points[Math.floor(closestSeg.points.length / 2)] || null;
+
                     return (
                       <svg
                         viewBox="0 0 500 280"
-                        className="h-60 w-full rounded-xl border border-slate-300 bg-[#E6EDF5] print:h-52"
+                        onPointerDown={(e) => setDragState({ x: e.clientX, y: e.clientY })}
+                        onPointerMove={(e) => {
+                          if (!dragState) return;
+                          const dxPx = e.clientX - dragState.x;
+                          const dyPx = e.clientY - dragState.y;
+                          setDragState({ x: e.clientX, y: e.clientY });
+                          const degPerPxLng = 360 / scalePx;
+                          const degPerPxLat =
+                            (360 / scalePx) * Math.cos((viewLat * Math.PI) / 180);
+                          setMapPanOffset((prev) => ({
+                            dLng: prev.dLng - dxPx * degPerPxLng,
+                            dLat: prev.dLat + dyPx * degPerPxLat,
+                          }));
+                        }}
+                        onPointerUp={() => setDragState(null)}
+                        onPointerLeave={() => setDragState(null)}
+                        onWheel={(e) => {
+                          e.preventDefault();
+                          setMapZoom((z) =>
+                            e.deltaY < 0 ? Math.min(17, z + 1) : Math.max(13, z - 1)
+                          );
+                        }}
+                        className="h-64 w-full cursor-grab select-none rounded-xl border border-slate-300 bg-[#E6EDF5] active:cursor-grabbing print:h-52"
                       >
-                        {/* Mapa topográfico/vial real por distrito (ESRI World Topo Map) */}
+                        {/* Mapa topográfico o satelital real por distrito */}
                         {tiles.map((t) => (
                           <image
-                            key={`${t.tx}-${t.ty}`}
-                            href={`https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${t.ty}/${t.tx}`}
+                            key={`${mapLayer}-${zoom}-${t.tx}-${t.ty}`}
+                            href={`${tileBaseUrl}/${zoom}/${t.ty}/${t.tx}`}
                             x={t.x}
                             y={t.y}
                             width={256}
@@ -990,12 +1183,16 @@ function CopilotoClimaticoLightPage() {
                         ))}
 
                         {/* Velo sutil para que resalten las capas de riesgo */}
-                        <rect width="500" height="280" fill="rgba(15, 23, 42, 0.16)" />
+                        <rect
+                          width="500"
+                          height="280"
+                          fill={mapLayer === "sat" ? "rgba(15, 23, 42, 0.22)" : "rgba(15, 23, 42, 0.14)"}
+                        />
 
-                        {/* Círculos reales de distancia */}
+                        {/* Círculos reales de distancia centrados en el punto evaluado */}
                         <circle
-                          cx="250"
-                          cy="140"
+                          cx={ptEvalX}
+                          cy={ptEvalY}
                           r={r750}
                           fill="rgba(245, 158, 11, 0.06)"
                           stroke="#D97706"
@@ -1003,8 +1200,8 @@ function CopilotoClimaticoLightPage() {
                           strokeWidth="1.2"
                         />
                         <circle
-                          cx="250"
-                          cy="140"
+                          cx={ptEvalX}
+                          cy={ptEvalY}
                           r={r380}
                           fill="rgba(217, 56, 30, 0.14)"
                           stroke="#DC2626"
@@ -1012,8 +1209,8 @@ function CopilotoClimaticoLightPage() {
                           strokeWidth="1.5"
                         />
                         <text
-                          x="255"
-                          y={Math.max(16, 140 - r380 + 12)}
+                          x={ptEvalX + 5}
+                          y={Math.max(16, ptEvalY - r380 + 12)}
                           fill="#991B1B"
                           fontSize="9"
                           fontWeight="bold"
@@ -1052,7 +1249,7 @@ function CopilotoClimaticoLightPage() {
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={isDanger ? "rgba(220,38,38,0.38)" : "rgba(14,165,233,0.28)"}
+                                stroke={isDanger ? "rgba(220,38,38,0.42)" : "rgba(14,165,233,0.32)"}
                                 strokeWidth="11"
                                 strokeLinecap="round"
                               />
@@ -1067,11 +1264,40 @@ function CopilotoClimaticoLightPage() {
                           );
                         })}
 
+                        {/* Señalizador con el nombre y distancia de la quebrada/río más cercano */}
+                        {closestSeg && closestSegPt && (
+                          <g>
+                            <line
+                              x1={ptEvalX}
+                              y1={ptEvalY}
+                              x2={toSvgX(closestSegPt.lng)}
+                              y2={toSvgY(closestSegPt.lat)}
+                              stroke="#F97316"
+                              strokeWidth="1.5"
+                              strokeDasharray="3 3"
+                            />
+                            <text
+                              x={toSvgX(closestSegPt.lng) + 6}
+                              y={toSvgY(closestSegPt.lat) - 4}
+                              fill="#9A3412"
+                              fontSize="9"
+                              fontWeight="bold"
+                              stroke="#FFFFFF"
+                              strokeWidth="2.8"
+                              paintOrder="stroke"
+                            >
+                              {closestSeg.nombre} ({closestSeg.distanciaMinimaMetros} m)
+                            </text>
+                          </g>
+                        )}
+
                         {segmentos.length === 0 && (
                           <g transform="translate(12, 10)">
-                            <rect width="236" height="20" rx="5" fill="rgba(15,23,42,0.78)" />
+                            <rect width="262" height="20" rx="5" fill="rgba(15,23,42,0.8)" />
                             <text x="10" y="13.5" fill="#E2E8F0" fontSize="9" fontWeight="bold">
-                              Sin quebrada/río principal OSM a &lt; 1.5 km
+                              {clientRiverInfo.loading
+                                ? "Buscando ríos y quebradas cercanas (3.5 km)..."
+                                : "Sin quebrada/río principal OSM a < 3.5 km"}
                             </text>
                           </g>
                         )}
@@ -1104,10 +1330,10 @@ function CopilotoClimaticoLightPage() {
                         })}
 
                         {/* Punto evaluado */}
-                        <circle cx="250" cy="140" r="7.5" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3" />
+                        <circle cx={ptEvalX} cy={ptEvalY} r="7.5" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3" />
                         <text
-                          x="261"
-                          y="144"
+                          x={ptEvalX + 11}
+                          y={ptEvalY + 4}
                           fill="#003A5D"
                           fontSize="10"
                           fontWeight="bold"
