@@ -42,7 +42,7 @@ const FENOMENOS_NAV = [
 const BOTTOM_NAV = [
   { to: "/boletines", label: "Boletín General", icon: Newspaper },
   { to: "/boletin-oficinas?app=1", label: "Boletín por Oficina", icon: Building2, badge: "PILOTO" },
-  { to: "/saras", label: "Copiloto Climático", icon: ShieldCheck },
+  { to: "/saras?app=1", label: "Copiloto Climático", icon: ShieldCheck, badge: "PILOTO" },
 ] as const;
 
 const ADMIN_SUBNAV = [
@@ -58,8 +58,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const currentPath = routerState.location.pathname;
   const searchStr = routerState.location.searchStr || "";
 
-  // Portal independiente ligero para las 37 oficinas cuando se abre el link directo (sin ?app=1)
-  if (currentPath.startsWith("/boletin-oficinas") && !searchStr.includes("app=1")) {
+  // Portal independiente ligero para las 37 oficinas o Copiloto Light cuando se abre el link directo (sin ?app=1)
+  if (
+    (currentPath.startsWith("/boletin-oficinas") || currentPath.startsWith("/saras")) &&
+    !searchStr.includes("app=1")
+  ) {
     return <>{children}</>;
   }
 

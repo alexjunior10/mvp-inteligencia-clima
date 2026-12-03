@@ -31,6 +31,18 @@ export const Route = createFileRoute("/lluvias")({
   component: LluviasModuleComponent,
 });
 
+function formatDiaFechaEs(isoDate: string, idx?: number): string {
+  const d = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return isoDate.slice(5);
+  const fechaCorta = d
+    .toLocaleDateString("es-PE", { day: "2-digit", month: "short" })
+    .replace(".", "");
+  if (idx === 0) return `Hoy · ${fechaCorta}`;
+  const diaSemana = d.toLocaleDateString("es-PE", { weekday: "short" }).replace(".", "");
+  const cap = diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1);
+  return `${cap} ${fechaCorta}`;
+}
+
 function describeRainIntensity(mm: number | null | undefined): {
   label: string;
   badgeClass: string;
@@ -458,7 +470,7 @@ export function LluviasModuleComponent() {
           </div>
           <p className="text-xs text-muted-foreground">
             {maxRainDay && maxRainDay.precipitacion !== null
-              ? `${describeRainIntensity(maxRainDay.precipitacion).label} · Previsto el ${maxRainDay.fecha.slice(5)} (1 mm = 1 L/m²)`
+              ? `${describeRainIntensity(maxRainDay.precipitacion).label} · Previsto el ${formatDiaFechaEs(maxRainDay.fecha)} (1 mm = 1 L/m²)`
               : "Dato no disponible en Open-Meteo"}
           </p>
         </div>
@@ -554,7 +566,7 @@ export function LluviasModuleComponent() {
                   }`}
                 >
                   <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                    <span>{idx === 0 ? "Hoy" : day.fecha.slice(5)}</span>
+                    <span>{formatDiaFechaEs(day.fecha, idx)}</span>
                     {isPeakRain && (
                       <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-blue-600 text-white">
                         Pico 7d

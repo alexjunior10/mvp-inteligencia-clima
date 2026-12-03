@@ -30,20 +30,24 @@ type NivelAccesoRutas = 'Sin alerta' | 'Alta' | 'Crítico';
 type RespuestaCampo = 'Sí' | 'No' | 'No aplica';
 
 export interface CopilotoEvaluateRequest {
-  lat: number;
-  lng: number;
+  lat?: number;
+  lng?: number;
+  modoUbicacion?: 'distrito' | 'gps' | 'coordenada';
+  departamentoSeleccionado?: string;
+  provinciaSeleccionada?: string;
+  distritoSeleccionado?: string;
   ruta: 'AGROPECUARIO' | 'PYME';
   giroLabel: string;
   subtipoAgro?: 'AGRICOLA' | 'PECUARIO';
-  destino: string;
-  montoSoles: number;
-  plazoMeses: number;
-  tenenciaLocalParcela: string;
-  antiguedadActividadAnios: number;
-  dependenciaIngresos: string;
-  sexoTitular: 'F' | 'M';
-  tipoCarteraSbs: string;
-  checklistSummary: {
+  destino?: string;
+  montoSoles?: number;
+  plazoMeses?: number;
+  tenenciaLocalParcela?: string;
+  antiguedadActividadAnios?: number;
+  dependenciaIngresos?: string;
+  sexoTitular?: 'F' | 'M';
+  tipoCarteraSbs?: string;
+  checklistSummary?: {
     nivelChecklist: string;
     totalMejoras: number;
     mejorasPrioritarias: number;
@@ -181,8 +185,56 @@ function dentroBoundingBoxBoxCheck(lat: number, lng: number): boolean {
   return lat >= -18.45 && lat <= -0.01 && lng >= -81.45 && lng <= -68.6;
 }
 
+async function resolveDistrictCoordinate(
+  distrito: string,
+  provincia: string,
+  departamento: string
+): Promise<{ lat: number; lng: number } | null> {
+  const q = [distrito, provincia, departamento, 'Peru'].filter(Boolean).join(', ');
+  try {
+    const omUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+      distrito
+    )}&count=5&language=es&format=json&countryCode=PE`;
+    const res = await fetch(omUrl, { signal: AbortSignal.timeout(3500) });
+    if (res.ok) {
+      const j: any = await res.json();
+      const results: any[] = j?.results || [];
+      const depNorm = normalizarSinTildes(departamento);
+      const match =
+        results.find((r) => normalizarSinTildes(r.admin1 || '').includes(depNorm)) || results[0];
+      if (match && typeof match.latitude === 'number' && typeof match.longitude === 'number') {
+        return { lat: Number(match.latitude.toFixed(5)), lng: Number(match.longitude.toFixed(5)) };
+      }
+    }
+  } catch {
+    // fallback Nominatim
+  }
+
+  try {
+    const nomUrl = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+      q
+    )}&format=json&limit=1&countrycodes=pe`;
+    const res = await fetch(nomUrl, {
+      headers: { 'User-Agent': 'AndesClima-CajaLosAndes/1.0' },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (res.ok) {
+      const arr: any[] = await res.json();
+      if (arr[0]?.lat && arr[0]?.lon) {
+        return {
+          lat: Number(Number(arr[0].lat).toFixed(5)),
+          lng: Number(Number(arr[0].lon).toFixed(5)),
+        };
+      }
+    }
+  } catch {
+    // sin resultado
+  }
+  return null;
+}
+
 /**
- * 2. Consulta en vivo a Open-Meteo (Pronóstico 14 días + Histórico ERA5 30 días)
+ * 2. Consulta en vivo a Open-Meteo (Pronóstico 14 días + Histórico ERA5 30 días + últimos 7/14 días)
  */
 async function fetchOpenMeteoTelemetry(lat: number, lng: number): Promise<{
   altitudMsnm: number;
@@ -191,6 +243,8 @@ async function fetchOpenMeteoTelemetry(lat: number, lng: number): Promise<{
   ppt14dMm: number;
   diasHelada14d: number;
   maxPptDiaria14dMm: number;
+  pptUltimos7dMm: number;
+  pptUltimos14dMm: number;
   pptUltimos30dMm: number;
   anomaliaEra5_30dPct: number;
 }> {
@@ -207,6 +261,8 @@ async function fetchOpenMeteoTelemetry(lat: number, lng: number): Promise<{
 
   // Los primeros 30 días son past_days=30 (histórico reciente), los últimos 14 son el pronóstico 14d
   const pptsPast30 = pptsAll.slice(0, 30);
+  const pptsPast14 = pptsPast30.slice(-14);
+  const pptsPast7 = pptsPast30.slice(-7);
   const tminsForecast14 = tminsAll.slice(-14);
   const tmaxsForecast14 = tmaxsAll.slice(-14);
   const pptsForecast14 = pptsAll.slice(-14);
@@ -222,6 +278,12 @@ async function fetchOpenMeteoTelemetry(lat: number, lng: number): Promise<{
     pptsForecast14.length > 0 ? Number(Math.max(...pptsForecast14).toFixed(1)) : 0;
   const diasHelada14d = tminsForecast14.filter((t) => Number(t) <= 0).length;
 
+  const pptUltimos7dMm = Number(
+    pptsPast7.reduce((acc, v) => acc + (Number(v) || 0), 0).toFixed(1)
+  );
+  const pptUltimos14dMm = Number(
+    pptsPast14.reduce((acc, v) => acc + (Number(v) || 0), 0).toFixed(1)
+  );
   const pptUltimos30dMm = Number(
     pptsPast30.reduce((acc, v) => acc + (Number(v) || 0), 0).toFixed(1)
   );
@@ -240,8 +302,84 @@ async function fetchOpenMeteoTelemetry(lat: number, lng: number): Promise<{
     ppt14dMm,
     diasHelada14d,
     maxPptDiaria14dMm,
+    pptUltimos7dMm,
+    pptUltimos14dMm,
     pptUltimos30dMm,
     anomaliaEra5_30dPct: Math.max(-85, Math.min(250, anomaliaEra5_30dPct)),
+  };
+}
+
+/**
+ * 2B. Perfil topográfico local (~350 m alrededor) para detectar si está en fondo de quebrada/depresión o zona alta
+ */
+async function fetchTopographyProfile(
+  lat: number,
+  lng: number,
+  altitudCentro: number
+): Promise<{
+  posicionRelativa: 'fondo_quebrada' | 'zona_alta' | 'terreno_medio';
+  diferenciaMetros: number;
+  etiqueta: string;
+  detalle: string;
+}> {
+  const delta = 0.0032; // ~350 m
+  const lats = [
+    (lat + delta).toFixed(5),
+    (lat - delta).toFixed(5),
+    lat.toFixed(5),
+    lat.toFixed(5),
+  ].join(',');
+  const lngs = [
+    lng.toFixed(5),
+    lng.toFixed(5),
+    (lng + delta).toFixed(5),
+    (lng - delta).toFixed(5),
+  ].join(',');
+
+  try {
+    const res = await fetch(
+      `https://api.open-meteo.com/v1/elevation?latitude=${lats}&longitude=${lngs}`,
+      { signal: AbortSignal.timeout(2500) }
+    );
+    if (res.ok) {
+      const d: any = await res.json();
+      const elevs: number[] = Array.isArray(d?.elevation) ? d.elevation.map(Number) : [];
+      if (elevs.length === 4 && elevs.every((n) => Number.isFinite(n))) {
+        const avg = elevs.reduce((a, b) => a + b, 0) / 4;
+        const diff = Math.round(altitudCentro - avg);
+        if (diff <= -8) {
+          return {
+            posicionRelativa: 'fondo_quebrada',
+            diferenciaMetros: diff,
+            etiqueta: `Zona baja / encajonada (${diff} m respecto al entorno)`,
+            detalle: `El punto está ${Math.abs(diff)} m por debajo del terreno circundante (~350 m): mayor riesgo de empozamiento o escorrentía en lluvias fuertes.`,
+          };
+        }
+        if (diff >= 10) {
+          return {
+            posicionRelativa: 'zona_alta',
+            diferenciaMetros: diff,
+            etiqueta: `Ladera / zona elevada (+${diff} m respecto al entorno)`,
+            detalle: `Ubicado ${diff} m por encima del entorno cercano: menor riesgo de anegamiento directo, pero más expuesto a viento o frío nocturno.`,
+          };
+        }
+        return {
+          posicionRelativa: 'terreno_medio',
+          diferenciaMetros: diff,
+          etiqueta: 'Terreno plano / ladera media',
+          detalle: 'Elevación similar al entorno inmediato (~350 m), sin encajonamiento pronunciado.',
+        };
+      }
+    }
+  } catch {
+    // fallback silencioso
+  }
+
+  return {
+    posicionRelativa: 'terreno_medio',
+    diferenciaMetros: 0,
+    etiqueta: 'Referencia altitudinal estándar',
+    detalle: `Altitud referencial de ${altitudCentro} m s. n. m.`,
   };
 }
 
@@ -257,6 +395,21 @@ export interface OsmWaterwaySegment {
   points: Array<{ lat: number; lng: number }>;
 }
 
+export interface OsmBridgeItem {
+  id: string;
+  nombre: string;
+  distanciaMetros: number;
+  lat: number;
+  lng: number;
+}
+
+export interface OsmRoadSegment {
+  id: string;
+  nombre: string;
+  distanciaMinimaMetros: number;
+  points: Array<{ lat: number; lng: number }>;
+}
+
 async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<{
   distanciaRedVialMetros: number;
   rutasDentro500m: number;
@@ -265,6 +418,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
   nombreViaMasCercana?: string;
   nombreRioMasCercano?: string;
   trazosQuebradasRios: OsmWaterwaySegment[];
+  puentesCercanos: OsmBridgeItem[];
+  trazosVias: OsmRoadSegment[];
 }> {
   try {
     const query = `[out:json][timeout:5];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:2500,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:1500,${lat},${lng}););out geom 60;`;
@@ -286,6 +441,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       let minWaterDist: number | null = null;
       let closestWaterName: string | undefined;
       const trazosQuebradasRios: OsmWaterwaySegment[] = [];
+      const puentesCercanos: OsmBridgeItem[] = [];
+      const trazosVias: OsmRoadSegment[] = [];
 
       for (const el of elements) {
         const geom: Array<{ lat: number; lon: number }> = Array.isArray(el.geometry)
@@ -298,19 +455,48 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
 
         // Calcular la distancia mínima real desde la casa/parcela a cualquier vértice de la vía o quebrada
         let minElDist = Infinity;
+        let closestPt = geom[0];
         for (const pt of geom) {
           if (typeof pt.lat !== 'number' || typeof pt.lon !== 'number') continue;
           const d = Math.round(haversineMeters(lat, lng, pt.lat, pt.lon));
-          if (d < minElDist) minElDist = d;
+          if (d < minElDist) {
+            minElDist = d;
+            closestPt = pt;
+          }
         }
         if (!Number.isFinite(minElDist)) continue;
 
         if (el.tags?.highway) {
+          const roadName = el.tags.name || el.tags.ref || el.tags.highway;
           if (minElDist < minRoadDist) {
             minRoadDist = minElDist;
-            closestRoadName = el.tags.name || el.tags.ref || el.tags.highway;
+            closestRoadName = roadName;
           }
           if (minElDist <= 500) roadsWithin500++;
+
+          if (el.tags?.bridge === 'yes' || el.tags?.ford) {
+            const midPt = geom[Math.floor(geom.length / 2)] || closestPt;
+            if (midPt && typeof midPt.lat === 'number' && typeof midPt.lon === 'number') {
+              puentesCercanos.push({
+                id: String(el.id || puentesCercanos.length),
+                nombre: el.tags.name || (el.tags.ford ? 'Baden / cruce de río' : 'Puente vehicular/rural'),
+                distanciaMetros: minElDist,
+                lat: midPt.lat,
+                lng: midPt.lon,
+              });
+            }
+          }
+
+          if (geom.length >= 2 && trazosVias.length < 6) {
+            trazosVias.push({
+              id: String(el.id || trazosVias.length),
+              nombre: String(roadName),
+              distanciaMinimaMetros: minElDist,
+              points: geom
+                .filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number')
+                .map((p) => ({ lat: p.lat, lng: p.lon })),
+            });
+          }
         }
 
         if (el.tags?.waterway) {
@@ -356,6 +542,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       }
 
       trazosQuebradasRios.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
+      puentesCercanos.sort((a, b) => a.distanciaMetros - b.distanciaMetros);
+      trazosVias.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
 
       return {
         distanciaRedVialMetros: minRoadDist,
@@ -365,6 +553,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
         ...(closestRoadName ? { nombreViaMasCercana: closestRoadName } : {}),
         ...(closestWaterName ? { nombreRioMasCercano: closestWaterName } : {}),
         trazosQuebradasRios: trazosQuebradasRios.slice(0, 12),
+        puentesCercanos: puentesCercanos.slice(0, 4),
+        trazosVias: trazosVias.slice(0, 3),
       };
     }
   } catch {
@@ -379,6 +569,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
     cercaRioQuebrada: true,
     distanciaRioMetros: fallbackDist,
     nombreRioMasCercano: 'Quebrada estacional altoandina',
+    puentesCercanos: [],
+    trazosVias: [],
     trazosQuebradasRios: [
       {
         id: 'quebrada-estacional-1',
@@ -405,6 +597,8 @@ export interface SigridCriticalPoint {
   distrito: string;
   peligro: string;
   nivelPeligro: string;
+  lat?: number;
+  lng?: number;
 }
 
 /**
@@ -420,7 +614,7 @@ async function fetchCenepredSigridOfficial(
 }> {
   const base =
     'https://sigrid.cenepred.gob.pe/arcgis/rest/services/sectores/COEN_FEN_2027/MapServer';
-  const queryParams = `geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=5000&units=esriSRUnit_Meter&outFields=cuenca,fuente,nombre,distrito,peligro,niv_peligr&returnGeometry=false&f=json`;
+  const queryParams = `geometry=${lng},${lat}&geometryType=esriGeometryPoint&inSR=4326&spatialRel=esriSpatialRelIntersects&distance=5000&units=esriSRUnit_Meter&outFields=cuenca,fuente,nombre,distrito,peligro,niv_peligr&returnGeometry=true&outSR=4326&f=json`;
 
   try {
     const [resPuntos, resTramos] = await Promise.all([
@@ -451,11 +645,22 @@ async function fetchCenepredSigridOfficial(
 
     for (const f of rawFeatures) {
       const a = f?.attributes || {};
+      const g = f?.geometry || {};
       const nombre = String(a.nombre || a.cuenca || 'Punto crítico ANA').trim();
       const peligro = String(a.peligro || 'Inundación / Flujo de detritos').trim();
       const key = `${nombre}-${peligro}`;
       if (seen.has(key)) continue;
       seen.add(key);
+
+      let ptLat: number | undefined;
+      let ptLng: number | undefined;
+      if (typeof g.y === 'number' && typeof g.x === 'number') {
+        ptLat = g.y;
+        ptLng = g.x;
+      } else if (Array.isArray(g.paths) && Array.isArray(g.paths[0]?.[0])) {
+        ptLng = Number(g.paths[0][0][0]);
+        ptLat = Number(g.paths[0][0][1]);
+      }
 
       puntosCriticos.push({
         fuenteOficial: 'CENEPRED / SIGRID · ANA',
@@ -465,6 +670,8 @@ async function fetchCenepredSigridOfficial(
         distrito: String(a.distrito || '').trim(),
         peligro,
         nivelPeligro: String(a.niv_peligr || 'Alto').trim(),
+        ...(typeof ptLat === 'number' && Number.isFinite(ptLat) ? { lat: ptLat } : {}),
+        ...(typeof ptLng === 'number' && Number.isFinite(ptLng) ? { lng: ptLng } : {}),
       });
       if (puntosCriticos.length >= 4) break;
     }
@@ -563,55 +770,52 @@ async function generateCopilotoAiWithGemini(params: {
     ? 'Consultado en vivo contra CENEPRED/SIGRID (ANA): sin ficha de punto crítico registrado a ≤ 5 km; se complementa con detección hidrográfica satelital/OSM y pronóstico Open-Meteo.'
     : 'Servidor SIGRID no respondió dentro de la ventana de 3.5 s; evaluación respaldada por OpenStreetMap Overpass y Open-Meteo.';
 
-  const prompt = `Eres el Copiloto Climático y de Riesgo Crediticio de Caja Los Andes (Perú).
-Analiza la siguiente solicitud de crédito georreferenciada y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
-IMPORTANTE: El analista de riesgos o jefe de agencia que lee tu respuesta muchas veces NO conoce físicamente la zona. Por ello, debes mencionar explícitamente en tu síntesis y recomendaciones los hallazgos geográficos detectados automáticamente en la coordenada (distancia exacta a ríos/quebradas/acequias, nombre del río o vía si existe, hallazgos oficiales de CENEPRED/SIGRID ANA si existen, altitud y pronóstico de lluvias/heladas). NO uses códigos técnicos internos como EMIC, EPEQ, CIIU, AG-R01 ni OBS-IN-01; usa lenguaje natural y claro ("Microempresa", "Pequeña empresa", etc.).
+  const prompt = `Eres el Copiloto Climático de Caja Los Andes (Perú).
+Analiza la siguiente solicitud territorial georreferenciada y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
+REGLAS ESTRICTAS DE NEGOCIO Y NORMATIVA:
+1. El analista de riesgos o comité muchas veces NO conoce físicamente la zona: menciona explícitamente los hallazgos reales detectados (distancia exacta a ríos/quebradas, nombre del cauce o vía, puntos críticos CENEPRED/SIGRID ANA si existen, altitud y lluvia reciente/pronosticada).
+2. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos de financiamiento (ej. "12%"). Cualquier mención a cronograma o monto debe ser general y sujeta al Reglamento de Créditos vigente de la entidad.
+3. En créditos rurales/agropecuarios, puedes sugerir de forma condicional: "De aplicar según el producto rural y el Reglamento de Créditos vigente, evaluar si corresponde periodo de gracia acorde al ciclo de cosecha o reprogramación preventiva conforme a lineamientos SBS ante evento climático severo."
+4. Preguntas de Comité: máximo 2 o 3 preguntas concretas enfocadas ÚNICAMENTE en riesgo climático, quebrada/acceso vial y coherencia de la visita (NO hagas preguntas sobre manejo ambiental de residuos o contaminación del suelo).
+5. Oportunidad de Producto y Seguro: incluye recomendaciones prácticas de financiamiento complementario de mitigación (ej. cobertizo, drenaje, reservorio, riego tecnificado, parihuelas/infraestructura elevada) y de ofrecer un seguro (Seguro Agrícola, Pecuario o Multiriesgo de Mercadería) cuando la exposición climática lo amerite.
 
 DATOS TERRITORIALES, HIDROGRÁFICOS Y METEOROLÓGICOS DETECTADOS AUTOMÁTICAMENTE:
-- Coordenada evaluada: (${params.req.lat}, ${params.req.lng}) — ${params.ubicacionTexto} (${params.altitudMsnm} m s. n. m.)
+- Ubicación evaluada: (${params.req.lat}, ${params.req.lng}) — ${params.ubicacionTexto} (${params.altitudMsnm} m s. n. m.)
 - Consulta oficial en vivo CENEPRED / SIGRID (ANA Puntos Críticos): ${sigridDetalle}
 - Detección hidrográfica automática (OpenStreetMap Overpass): ${rioDetalle}
 - Detección vial automática (OpenStreetMap Overpass): ${viaDetalle}
-- Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d (ERA5) = ${params.telemetria.anomaliaEra5_30dPct}%
+- Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d = ${params.telemetria.anomaliaEra5_30dPct}%
 - Alertas territoriales automáticas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Acceso a rutas=${params.clima.accesoRutas} (${params.clima.distanciaRedVialMetros} m a vía), Alerta El Niño=${params.clima.alertaFenActiva ? 'Activa' : 'Sin alerta'}.
 - Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.
 
-DATOS DEL CLIENTE ANONIMIZADO Y DEL CHECKLIST:
-- Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel} | Destino: ${params.req.destino}
-- Monto solicitado: S/ ${params.req.montoSoles} | Plazo: ${params.req.plazoMeses} meses
-- Tenencia local/parcela: ${params.req.tenenciaLocalParcela} | Antigüedad en el giro: ${params.req.antiguedadActividadAnios} años ${params.req.antiguedadActividadAnios < 3 ? '(ALERTA: Negocio joven < 3 años sin historial comprobado frente a eventos climáticos extremos)' : '(Negocio con experiencia previa en campañas climáticas)'}
-- Dependencia de ingresos: ${params.req.dependenciaIngresos} | Escala Cartera SBS: ${params.req.tipoCarteraSbs}
-- Resultado Checklist Socioambiental: Nivel ${params.req.checklistSummary.nivelChecklist} (${params.req.checklistSummary.totalMejoras} mejoras, ${params.req.checklistSummary.mejorasPrioritarias} prioritarias). Brechas: ${params.req.checklistSummary.brechasTexto.join('; ') || 'Ninguna'}.
-
-REGLA OBLIGATORIA DE DIFERENCIACIÓN POR TIPO DE CARTERA SBS (EMIC vs EPEQ):
-- Si Cartera SBS es "Microempresa (EMIC)": las preguntas y recomendaciones deben exigir medidas prácticas, accesibles y de rápida implementación para un micro-productor o pequeño comerciante (ej. mantas térmicas, riego previo a helada, reserva familiar de heno/forraje, parihuelas/estanterías elevadas > 40 cm, limpieza de acequias, pago por Yape/Agente corresponsal y respaldo familiar).
-- Si Cartera SBS es "Pequeña Empresa (EPEQ)": las preguntas y recomendaciones deben elevar la exigencia técnica y financiera acorde a una operación de mayor escala (ej. exigir póliza de seguro comercial/agrícola o de mercadería, infraestructura formal de protección como invernadero/cobertizo techado/sistema de drenaje o grupo electrógeno, contrato con compradores/proveedores alternos, flujo de caja sensibilizado/estresado ante pérdida del 25-30% de campaña o cierre vial, y garantías formales).
+ACTIVIDAD PRODUCTIVA:
+- Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel}
 
 Devuelve EXACTAMENTE este esquema JSON en español:
 {
-  "resumenEjecutivoIa": "Síntesis ejecutiva de 3 a 4 líneas integrando la localidad, altitud, pronóstico de 14 días, giro, monto, tenencia y dependencia de ingresos.",
+  "resumenEjecutivoIa": "Síntesis ejecutiva clara de 3 líneas integrando distrito/zona, altitud, lluvia/frío previsto y hallazgos de quebradas o puntos críticos.",
   "preguntasIndagacion": [
     {
       "id": "IA-1",
-      "foco": "Título corto del riesgo a mitigar",
-      "pregunta": "Pregunta directa que el asesor o analista de riesgos debe hacerle al cliente antes de aprobar",
-      "queValidar": "Qué evidencia o criterio concreto debe validar el asesor/analista"
+      "foco": "Título corto del riesgo climático o quebrada",
+      "pregunta": "Pregunta directa para que el asesor responda en Comité",
+      "queValidar": "Evidencia concreta que debe presentar el asesor (foto fechada, defensa, canal de pago, etc.)"
     }
   ],
   "recomendacionesOtorgamiento": [
     {
-      "titulo": "1. Estructura de Cronograma y Plazo",
-      "detalle": "Recomendación específica usando el monto en S/, plazo en meses, pronóstico a 14 días y dependencia de ingresos",
+      "titulo": "1. Resguardo Físico y Continuidad de Pago",
+      "detalle": "Medidas físicas prácticas según el giro y alertas detectadas, más canal de pago alterno si hay riesgo vial",
       "prioridad": "ALTA"
     },
     {
-      "titulo": "2. Blindaje Climático según Tenencia y Destino",
-      "detalle": "Recomendación específica en S/ (~12% del monto) adaptada a si el local/parcela es Propio, Alquilado o Comunal",
+      "titulo": "2. Prudencia Crediticia y Marco Normativo",
+      "detalle": "Recomendación prudencial alineada al Reglamento de Créditos vigente (incluyendo evaluar periodo de gracia condicional en rurales o reprogramación preventiva SBS si ocurre evento severo, sin fijar meses ni porcentajes)",
       "prioridad": "ALTA"
     },
     {
-      "titulo": "3. Seguimiento Post-Desembolso y Etiquetado Sostenible",
-      "detalle": "Acción de seguimiento del checklist y pre-etiquetado social (Mujer/EMIC/Rural)",
+      "titulo": "3. Oportunidad de Producto de Mitigación y Seguro",
+      "detalle": "Sugerencia comercial de financiar medida de protección (cobertizo/drenaje/reservorio) y ofrecer seguro agrario, pecuario o de mercadería según el riesgo",
       "prioridad": "PREVENTIVA"
     }
   ]
@@ -659,8 +863,24 @@ Devuelve EXACTAMENTE este esquema JSON en español:
 export async function handleEvaluateCopiloto(request: Request): Promise<Response> {
   try {
     const body = (await request.json()) as CopilotoEvaluateRequest;
-    const lat = Number(body.lat);
-    const lng = Number(body.lng);
+    let lat = Number(body.lat);
+    let lng = Number(body.lng);
+
+    if (
+      (Number.isNaN(lat) || Number.isNaN(lng) || (lat === 0 && lng === 0)) &&
+      body.distritoSeleccionado &&
+      body.departamentoSeleccionado
+    ) {
+      const resolved = await resolveDistrictCoordinate(
+        body.distritoSeleccionado,
+        body.provinciaSeleccionada || '',
+        body.departamentoSeleccionado
+      );
+      if (resolved) {
+        lat = resolved.lat;
+        lng = resolved.lng;
+      }
+    }
 
     if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       return new Response(
@@ -668,9 +888,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           validacionGeografica: {
             permitido: false,
             codigoError: 'COORDENADA_INVALIDA',
-            mensaje:
-              'Formato de coordenada inválido. Ingrese valores numéricos válidos en grados decimales (ejemplo en Perú: Latitud -14.8864, Longitud -70.5889).',
-            departamentosHabilitados: DEPARTAMENTOS_PLATAFORMA,
+            mensaje: 'Seleccione un distrito válido o ingrese coordenadas válidas.',
           },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
@@ -731,6 +949,8 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       fetchOsmRoadAndRiverProximity(lat, lng),
       fetchCenepredSigridOfficial(lat, lng),
     ]);
+
+    const topografiaLocal = await fetchTopographyProfile(lat, lng, telemetria.altitudMsnm);
 
     const esAgro = body.ruta === 'AGROPECUARIO';
 
@@ -873,15 +1093,69 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
     const obsRioDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
     const obsAguaDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
 
+    // Detector de Contradicción en Visita (lluvia real últimos 7 días)
+    const alertaCoherenciaVisita =
+      telemetria.pptUltimos7dMm >= 35
+        ? {
+            activa: true,
+            nivel: telemetria.pptUltimos7dMm >= 70 ? ('ALTA' as const) : ('MODERADA' as const),
+            mensaje: `Se registraron ${telemetria.pptUltimos7dMm} mm de lluvia en los últimos 7 días (${telemetria.pptUltimos14dMm} mm en 14 días). Verificar que las fotos del expediente reflejen humedad/escorrentía real y no terreno completamente seco.`,
+          }
+        : {
+            activa: false,
+            nivel: 'NORMAL' as const,
+            mensaje: `Lluvia moderada/baja en los últimos 7 días (${telemetria.pptUltimos7dMm} mm). Coherente con condiciones secas o estables en campo.`,
+          };
+
+    // Oportunidad de Producto de Mitigación + Seguro (Productos & Riesgos)
+    const esPecuario = body.subtipoAgro === 'PECUARIO';
+    const seguroSugerido =
+      body.ruta === 'AGROPECUARIO'
+        ? esPecuario
+          ? 'Seguro Pecuario / Protección de Hato y Cobertizo'
+          : 'Seguro Agrícola / Protección de Campaña'
+        : 'Seguro Multiriesgo de Mercadería y Local Comercial';
+
+    const productoMitigacion =
+      heladas !== 'Sin alerta'
+        ? esPecuario
+          ? 'Financiamiento complementario de cobertizo, cerco cortaviento y reserva de forraje seco.'
+          : 'Financiamiento complementario de mallas/coberturas térmicas y abono foliar de recuperación.'
+        : inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
+        ? body.ruta === 'PYME'
+          ? 'Financiamiento de parihuelas/estanterías elevadas (> 40 cm), canaletas y sellado de techo.'
+          : 'Financiamiento de canales de drenaje, defensa ribereña o almacenamiento elevado de cosecha/insumos.'
+        : esSequiaCritica
+        ? 'Financiamiento de micro-reservorio, geomembrana, motobomba o riego tecnificado.'
+        : 'Crédito regular con enfoque preventivo (mantenimiento de drenajes y reserva de capital).';
+
+    const oportunidadProductoYSeguro = {
+      titulo:
+        riesgoIntegral === 'Alto' || heladas !== 'Sin alerta' || inundacion !== 'Sin alerta'
+          ? 'Oportunidad Comercial: Mitigación + Seguro Recomendado'
+          : 'Prevención Comercial y Protección del Cliente',
+      productoMitigacion,
+      seguroSugerido,
+      notaSeguro:
+        riesgoIntegral === 'Alto'
+          ? `Por nivel de riesgo ${riesgoIntegral}, se recomienda ofrecer activamente ${seguroSugerido} para proteger la inversión del cliente y la calidad de cartera.`
+          : `Evaluar ofrecer ${seguroSugerido} como respaldo voluntario frente a cambios bruscos del clima.`,
+    };
+
     return new Response(
       JSON.stringify({
         validacionGeografica: {
           permitido: true,
+          latEvaluada: lat,
+          lngEvaluada: lng,
+          modoUbicacion: body.modoUbicacion || 'coordenada',
           paisDetectado: 'Perú',
-          departamentoDetectado: depCoincidente,
-          provinciaDetectada: geo.provincia,
-          distritoDetectado: geo.distrito,
-          ubicacionFormateada: ubicacionTexto,
+          departamentoDetectado: body.departamentoSeleccionado || depCoincidente,
+          provinciaDetectada: body.provinciaSeleccionada || geo.provincia,
+          distritoDetectado: body.distritoSeleccionado || geo.distrito,
+          ubicacionFormateada: body.distritoSeleccionado
+            ? `${body.distritoSeleccionado}, Prov. ${body.provinciaSeleccionada || geo.provincia}, Dpto. ${body.departamentoSeleccionado || depCoincidente}`
+            : ubicacionTexto,
           localidadMasCercana: geo.localidadCercanaPlataforma,
           departamentosHabilitados: DEPARTAMENTOS_PLATAFORMA,
         },
@@ -903,6 +1177,9 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           nombreViaMasCercana: osm.nombreViaMasCercana || null,
           nombreRioMasCercano: osm.nombreRioMasCercano || null,
           trazosQuebradasRios: osm.trazosQuebradasRios || [],
+          puentesCercanos: osm.puentesCercanos || [],
+          trazosVias: osm.trazosVias || [],
+          topografiaLocal,
           sigridOficial: sigrid,
           obsIn01Sugerido: obsRioDefault,
           obsMm01Sugerido: obsRioDefault,
@@ -913,11 +1190,15 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           tmaxPronostico14d: telemetria.tmax14d,
           pptAcumulada14dMm: telemetria.ppt14dMm,
           diasHelada14d: telemetria.diasHelada14d,
+          pptUltimos7dMm: telemetria.pptUltimos7dMm,
+          pptUltimos14dMm: telemetria.pptUltimos14dMm,
           pptUltimos30dMm: telemetria.pptUltimos30dMm,
           anomaliaEra5_30dPct: telemetria.anomaliaEra5_30dPct,
+          alertaCoherenciaVisita,
           avisoMeteorologico,
           contextoVentana: `Tmin 14d de ${telemetria.tmin14d} °C, lluvia 14d de ${telemetria.ppt14dMm} mm y distancia vial OSM de ${osm.distanciaRedVialMetros} m`,
         },
+        oportunidadProductoYSeguro,
         copilotoIa: aiResult,
       }),
       { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
