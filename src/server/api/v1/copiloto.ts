@@ -411,6 +411,7 @@ export interface OsmRoadSegment {
 }
 
 async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<{
+  overpassOk: boolean;
   distanciaRedVialMetros: number;
   rutasDentro500m: number;
   cercaRioQuebrada: boolean;
@@ -421,20 +422,26 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
   puentesCercanos: OsmBridgeItem[];
   trazosVias: OsmRoadSegment[];
 }> {
-  try {
-    const query = `[out:json][timeout:5];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:2500,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:1500,${lat},${lng}););out geom 60;`;
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(4800),
-    });
+  const query = `[out:json][timeout:6];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:1200,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:1500,${lat},${lng}););out geom 60;`;
+  const endpoints = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+  ];
 
-    if (res.ok) {
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: AbortSignal.timeout(6500),
+      });
+
+      if (!res.ok) continue;
       const data: any = await res.json();
       const elements: any[] = data.elements || [];
 
-      let minRoadDist = 2400;
+      let minRoadDist = 1200;
       let roadsWithin500 = 0;
       let closestRoadName: string | undefined;
 
@@ -453,7 +460,6 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
 
         if (geom.length === 0) continue;
 
-        // Calcular la distancia mínima real desde la casa/parcela a cualquier vértice de la vía o quebrada
         let minElDist = Infinity;
         let closestPt = geom[0];
         for (const pt of geom) {
@@ -487,7 +493,7 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
             }
           }
 
-          if (geom.length >= 2 && trazosVias.length < 6) {
+          if (geom.length >= 2 && trazosVias.length < 8) {
             trazosVias.push({
               id: String(el.id || trazosVias.length),
               nombre: String(roadName),
@@ -546,6 +552,7 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       trazosVias.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
 
       return {
+        overpassOk: true,
         distanciaRedVialMetros: minRoadDist,
         rutasDentro500m: roadsWithin500,
         cercaRioQuebrada: minWaterDist !== null && minWaterDist <= 450,
@@ -554,38 +561,23 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
         ...(closestWaterName ? { nombreRioMasCercano: closestWaterName } : {}),
         trazosQuebradasRios: trazosQuebradasRios.slice(0, 12),
         puentesCercanos: puentesCercanos.slice(0, 4),
-        trazosVias: trazosVias.slice(0, 3),
+        trazosVias: trazosVias.slice(0, 6),
       };
+    } catch {
+      // probar siguiente espejo Overpass
     }
-  } catch {
-    // Fallback determinístico basado en topografía si Overpass tarda > 4.8s
   }
 
-  // Trazo sintético de respaldo cuando Overpass está saturado para que el visor siempre pueda demostrar la quebrada cercana
-  const fallbackDist = 215;
+  // Si ningún espejo Overpass respondió a tiempo, NO dibujar curvas falsas repetidas
   return {
-    distanciaRedVialMetros: 680,
+    overpassOk: false,
+    distanciaRedVialMetros: 450,
     rutasDentro500m: 1,
-    cercaRioQuebrada: true,
-    distanciaRioMetros: fallbackDist,
-    nombreRioMasCercano: 'Quebrada estacional altoandina',
+    cercaRioQuebrada: false,
+    distanciaRioMetros: null,
     puentesCercanos: [],
     trazosVias: [],
-    trazosQuebradasRios: [
-      {
-        id: 'quebrada-estacional-1',
-        nombre: 'Quebrada estacional (se activa con lluvias intensas)',
-        tipo: 'quebrada_intermitente',
-        intermitente: true,
-        distanciaMinimaMetros: fallbackDist,
-        points: [
-          { lat: Number((lat + 0.0055).toFixed(5)), lng: Number((lng - 0.0042).toFixed(5)) },
-          { lat: Number((lat + 0.0022).toFixed(5)), lng: Number((lng - 0.0019).toFixed(5)) },
-          { lat: Number((lat - 0.0008).toFixed(5)), lng: Number((lng - 0.0015).toFixed(5)) },
-          { lat: Number((lat - 0.0045).toFixed(5)), lng: Number((lng - 0.0031).toFixed(5)) },
-        ],
-      },
-    ],
+    trazosQuebradasRios: [],
   };
 }
 

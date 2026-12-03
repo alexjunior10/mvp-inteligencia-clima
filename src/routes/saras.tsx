@@ -368,11 +368,13 @@ function CopilotoClimaticoLightPage() {
     }
   };
 
-  // Evaluación automática inicial para Panao al abrir la pantalla
+  // Evaluación automática inicial y al cambiar de distrito (en modo distrito)
   useEffect(() => {
-    evaluarRiesgo();
+    if (!usarCoordenadaExacta) {
+      evaluarRiesgo();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [distritoId]);
 
   // Cálculos derivados para la vista unificada
   const tc = resultado?.territorioYClima;
@@ -924,11 +926,43 @@ function CopilotoClimaticoLightPage() {
                   </div>
 
                   {(() => {
-                    const spanDeg = 0.011;
-                    const toSvgX = (lng: number) =>
-                      Math.max(12, Math.min(488, 250 + ((lng - centerLng) / spanDeg) * 230));
-                    const toSvgY = (lat: number) =>
-                      Math.max(12, Math.min(268, 140 - ((lat - centerLat) / spanDeg) * 125));
+                    // Proyección Web Mercator exacta a zoom 15 para alinear mapa base ESRI Topo + capas OSM/SIGRID
+                    const zoom = 15;
+                    const scalePx = Math.pow(2, zoom) * 256;
+                    const toWorldX = (lng: number) => ((lng + 180) / 360) * scalePx;
+                    const toWorldY = (lat: number) => {
+                      const rad = (lat * Math.PI) / 180;
+                      return (
+                        ((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) *
+                        scalePx
+                      );
+                    };
+
+                    const cWX = toWorldX(centerLng);
+                    const cWY = toWorldY(centerLat);
+                    const toSvgX = (lng: number) => 250 + (toWorldX(lng) - cWX);
+                    const toSvgY = (lat: number) => 140 + (toWorldY(lat) - cWY);
+
+                    const baseTileX = Math.floor(cWX / 256);
+                    const baseTileY = Math.floor(cWY / 256);
+                    const tiles: Array<{ tx: number; ty: number; x: number; y: number }> = [];
+                    for (let dx = -1; dx <= 1; dx++) {
+                      for (let dy = -1; dy <= 1; dy++) {
+                        const tx = baseTileX + dx;
+                        const ty = baseTileY + dy;
+                        tiles.push({
+                          tx,
+                          ty,
+                          x: tx * 256 - cWX + 250,
+                          y: ty * 256 - cWY + 140,
+                        });
+                      }
+                    }
+
+                    // 1 px a zoom 15 en Perú (~-10° lat) ≈ 4.7 m -> 380 m ≈ 80 px, 750 m ≈ 158 px
+                    const pxPerMeter = 1 / (4.77 * Math.cos((centerLat * Math.PI) / 180));
+                    const r380 = Math.round(380 * pxPerMeter);
+                    const r750 = Math.round(750 * pxPerMeter);
 
                     const segmentos = tc.trazosQuebradasRios || [];
                     const vias = tc.trazosVias || [];
@@ -940,38 +974,53 @@ function CopilotoClimaticoLightPage() {
                     return (
                       <svg
                         viewBox="0 0 500 280"
-                        className="h-60 w-full rounded-xl border border-slate-700 bg-[#0F1E33] print:h-52"
+                        className="h-60 w-full rounded-xl border border-slate-300 bg-[#E6EDF5] print:h-52"
                       >
-                        <defs>
-                          <pattern id="gridLight" width="40" height="40" patternUnits="userSpaceOnUse">
-                            <path
-                              d="M 40 0 L 0 0 0 40"
-                              fill="none"
-                              stroke="rgba(148,163,184,0.12)"
-                              strokeWidth="1"
-                            />
-                          </pattern>
-                        </defs>
-                        <rect width="500" height="280" fill="url(#gridLight)" />
+                        {/* Mapa topográfico/vial real por distrito (ESRI World Topo Map) */}
+                        {tiles.map((t) => (
+                          <image
+                            key={`${t.tx}-${t.ty}`}
+                            href={`https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${zoom}/${t.ty}/${t.tx}`}
+                            x={t.x}
+                            y={t.y}
+                            width={256}
+                            height={256}
+                            preserveAspectRatio="none"
+                          />
+                        ))}
 
-                        {/* Círculos de distancia */}
+                        {/* Velo sutil para que resalten las capas de riesgo */}
+                        <rect width="500" height="280" fill="rgba(15, 23, 42, 0.16)" />
+
+                        {/* Círculos reales de distancia */}
                         <circle
                           cx="250"
                           cy="140"
-                          r="110"
-                          fill="rgba(245, 158, 11, 0.05)"
-                          stroke="rgba(245, 158, 11, 0.35)"
+                          r={r750}
+                          fill="rgba(245, 158, 11, 0.06)"
+                          stroke="#D97706"
                           strokeDasharray="4 4"
+                          strokeWidth="1.2"
                         />
                         <circle
                           cx="250"
                           cy="140"
-                          r="58"
+                          r={r380}
                           fill="rgba(217, 56, 30, 0.14)"
-                          stroke="#F87171"
+                          stroke="#DC2626"
                           strokeDasharray="3 3"
+                          strokeWidth="1.5"
                         />
-                        <text x="255" y="92" fill="#FCA5A5" fontSize="9" fontWeight="bold">
+                        <text
+                          x="255"
+                          y={Math.max(16, 140 - r380 + 12)}
+                          fill="#991B1B"
+                          fontSize="9"
+                          fontWeight="bold"
+                          stroke="#FFFFFF"
+                          strokeWidth="2.5"
+                          paintOrder="stroke"
+                        >
                           Franja crítica (~380 m)
                         </text>
 
@@ -985,14 +1034,14 @@ function CopilotoClimaticoLightPage() {
                               key={v.id}
                               d={d}
                               fill="none"
-                              stroke="rgba(203, 213, 225, 0.45)"
+                              stroke="#334155"
                               strokeWidth="2.5"
                               strokeDasharray="5 3"
                             />
                           );
                         })}
 
-                        {/* Quebradas / Ríos OSM */}
+                        {/* Quebradas / Ríos reales OSM */}
                         {segmentos.map((seg) => {
                           const d = seg.points
                             .map((p, i) => `${i === 0 ? "M" : "L"} ${toSvgX(p.lng).toFixed(1)} ${toSvgY(p.lat).toFixed(1)}`)
@@ -1003,20 +1052,29 @@ function CopilotoClimaticoLightPage() {
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={isDanger ? "rgba(239,68,68,0.3)" : "rgba(56,189,248,0.22)"}
-                                strokeWidth="12"
+                                stroke={isDanger ? "rgba(220,38,38,0.38)" : "rgba(14,165,233,0.28)"}
+                                strokeWidth="11"
                                 strokeLinecap="round"
                               />
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={seg.intermitente ? "#F97316" : "#38BDF8"}
+                                stroke={seg.intermitente ? "#EA580C" : "#0284C7"}
                                 strokeWidth="3"
                                 strokeLinecap="round"
                               />
                             </g>
                           );
                         })}
+
+                        {segmentos.length === 0 && (
+                          <g transform="translate(12, 10)">
+                            <rect width="236" height="20" rx="5" fill="rgba(15,23,42,0.78)" />
+                            <text x="10" y="13.5" fill="#E2E8F0" fontSize="9" fontWeight="bold">
+                              Sin quebrada/río principal OSM a &lt; 1.5 km
+                            </text>
+                          </g>
+                        )}
 
                         {/* Puentes cercanos */}
                         {puentes.map((b) => {
@@ -1046,9 +1104,18 @@ function CopilotoClimaticoLightPage() {
                         })}
 
                         {/* Punto evaluado */}
-                        <circle cx="250" cy="140" r="8" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3" />
-                        <text x="262" y="144" fill="#FFFFFF" fontSize="10" fontWeight="bold">
-                          Punto Evaluado
+                        <circle cx="250" cy="140" r="7.5" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3" />
+                        <text
+                          x="261"
+                          y="144"
+                          fill="#003A5D"
+                          fontSize="10"
+                          fontWeight="bold"
+                          stroke="#FFFFFF"
+                          strokeWidth="3"
+                          paintOrder="stroke"
+                        >
+                          {distritoActual.distrito.split(" (")[0]}
                         </text>
 
                         {/* Leyenda */}
