@@ -155,6 +155,7 @@ interface CopilotoResponsePayload {
   };
   oportunidadProductoYSeguro?: {
     titulo: string;
+    productoCreditoSugerido?: string;
     productoMitigacion: string;
     seguroSugerido: string;
     notaSeguro: string;
@@ -598,20 +599,20 @@ function CopilotoClimaticoLightPage() {
       id: "COM-2",
       foco:
         tc.heladas !== "Sin alerta"
-          ? `Heladas (${tel.tminPronostico14d} °C mín.) y Continuidad`
-          : `Acceso Vial y Continuidad de Pago (${tc.distanciaRedVialMetros} m a vía)`,
+          ? "Resguardo ante heladas"
+          : "Camino y continuidad de pago",
       pregunta:
         tc.heladas !== "Sin alerta"
-          ? `Ante mínimas de ${tel.tminPronostico14d} °C, ¿qué resguardo físico (cobertizo/forraje o coberturas) tiene operativo el cliente para evitar pérdida productiva?`
-          : "Si las lluvias interrumpen el camino principal durante unos días, ¿por qué ruta alterna o canal digital (Yape/Agente) realizará sus pagos?",
-      queValidar: "Confirmar evidencia física en visita y dejar acordado un canal de pago alternativo.",
+          ? "¿Qué resguardo físico (cobertizo, forraje o coberturas) tiene operativo el cliente para proteger su producción del frío?"
+          : "Si las lluvias interrumpen el camino principal, ¿por qué ruta alterna o canal digital (Yape/Agente) realizará sus pagos?",
+      queValidar: "Foto de campo y acuerdo de canal de pago alterno.",
     });
     return list.slice(0, 2);
   }, [resultado, tc, tel, actividad]);
 
   const recomendacionesAlineadas = useMemo(() => {
     if (resultado?.copilotoIa?.recomendacionesOtorgamiento?.length) {
-      return resultado.copilotoIa.recomendacionesOtorgamiento;
+      return resultado.copilotoIa.recomendacionesOtorgamiento.slice(0, 2);
     }
     if (!tc || !tel) return [];
     return [
@@ -1800,65 +1801,116 @@ function CopilotoClimaticoLightPage() {
                 </div>
               </section>
 
-              {/* 4. PREGUNTAS PARA COMITÉ + RECOMENDACIONES ALINEADAS + OPORTUNIDAD DE PRODUCTO Y SEGURO */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:break-inside-avoid">
-                {/* 2 Preguntas Obligatorias para Comité */}
-                <div className="rounded-xl border border-slate-200 p-4 md:col-span-6 print:col-span-6 print:p-3">
-                  <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
-                    <HelpCircle className="h-4 w-4 text-amber-600" />
-                    <span>Preguntas Clave para Comité ({preguntasComite.length})</span>
-                  </h3>
-                  <div className="mt-3 space-y-2.5">
-                    {preguntasComite.map((q) => (
-                      <div key={q.id} className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
-                        <div className="font-extrabold text-[#003A5D]">{q.foco}</div>
-                        <p className="mt-1 font-semibold text-slate-900">{q.pregunta}</p>
-                        <p className="mt-1 text-[11px] text-slate-600">
-                          <strong>Validar en expediente:</strong> {q.queValidar}
-                        </p>
-                      </div>
-                    ))}
+              {/* 4. PREGUNTAS + RECOMENDACIONES (2 COLUMNAS BALANCEADAS) + OPORTUNIDAD COMERCIAL LOS ANDES */}
+              <div className="space-y-4 print:space-y-3">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:break-inside-avoid">
+                  {/* Preguntas Clave para Comité */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-6 print:col-span-6 print:p-3">
+                    <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                      <HelpCircle className="h-4 w-4 text-amber-600" />
+                      <span>Preguntas Clave para Comité ({preguntasComite.length})</span>
+                    </h3>
+                    <div className="mt-3 space-y-2.5">
+                      {preguntasComite.map((q, idx) => (
+                        <div
+                          key={q.id}
+                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#003A5D] text-[10px] font-extrabold text-white">
+                              {idx + 1}
+                            </span>
+                            <span className="font-extrabold text-[#003A5D]">{q.foco}</span>
+                          </div>
+                          <p className="mt-1.5 font-semibold leading-snug text-slate-900">
+                            {q.pregunta}
+                          </p>
+                          <div className="mt-2 inline-flex items-start gap-1.5 rounded-md bg-white px-2.5 py-1 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                            <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+                            <span>
+                              <strong className="text-slate-800">Evidencia:</strong> {q.queValidar}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                {/* Recomendaciones Prudenciales + Bloque Especial Producto y Seguro */}
-                <div className="flex flex-col justify-between gap-3 md:col-span-6 print:col-span-6">
-                  <div className="rounded-xl border border-slate-200 p-4 print:p-3">
+                  {/* Recomendaciones para la Evaluación */}
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-6 print:col-span-6 print:p-3">
                     <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      <span>Recomendaciones Prudenciales (Alineadas)</span>
+                      <span>Recomendaciones para la Evaluación ({recomendacionesAlineadas.length})</span>
                     </h3>
-                    <div className="mt-2.5 space-y-2">
+                    <div className="mt-3 space-y-2.5">
                       {recomendacionesAlineadas.map((rec, idx) => (
-                        <div key={idx} className="rounded-lg bg-slate-50 p-2.5 text-xs">
-                          <div className="font-extrabold text-[#003A5D]">{rec.titulo}</div>
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-700">
+                        <div
+                          key={idx}
+                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-extrabold text-[#003A5D]">{rec.titulo}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                                rec.prioridad === "ALTA"
+                                  ? "bg-red-100 text-red-800"
+                                  : "bg-sky-100 text-sky-800"
+                              }`}
+                            >
+                              {rec.prioridad === "ALTA" ? "Prioridad Alta" : "Preventiva"}
+                            </span>
+                          </div>
+                          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
                             {rec.detalle}
                           </p>
                         </div>
                       ))}
                     </div>
                   </div>
+                </div>
 
-                  {/* IDEA #5: OPORTUNIDAD DE PRODUCTO DE MITIGACIÓN + SEGURO */}
-                  {resultado.oportunidadProductoYSeguro && (
-                    <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs text-emerald-950 print:p-3">
+                {/* Oportunidad Comercial · Catálogo Público Caja Los Andes */}
+                {resultado.oportunidadProductoYSeguro && (
+                  <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-4 text-xs text-emerald-950 print:p-3 print:break-inside-avoid">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider text-emerald-900">
                         <BadgeCheck className="h-4 w-4 text-emerald-700" />
                         <span>{resultado.oportunidadProductoYSeguro.titulo}</span>
                       </div>
-                      <p className="mt-1.5 text-[11px] leading-snug">
-                        <strong>Mitigación sugerida:</strong>{" "}
-                        {resultado.oportunidadProductoYSeguro.productoMitigacion}
-                      </p>
-                      <p className="mt-1 text-[11px] leading-snug">
-                        <strong>Seguro recomendado:</strong>{" "}
-                        {resultado.oportunidadProductoYSeguro.seguroSugerido} —{" "}
-                        {resultado.oportunidadProductoYSeguro.notaSeguro}
-                      </p>
+                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
+                        Portafolio público Caja Los Andes
+                      </span>
                     </div>
-                  )}
-                </div>
+
+                    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+                      <div className="rounded-lg bg-white/90 p-3 ring-1 ring-emerald-200">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                          Producto de Crédito y Mitigación
+                        </div>
+                        {resultado.oportunidadProductoYSeguro.productoCreditoSugerido && (
+                          <div className="mt-1 text-xs font-extrabold text-[#003A5D]">
+                            {resultado.oportunidadProductoYSeguro.productoCreditoSugerido}
+                          </div>
+                        )}
+                        <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                          {resultado.oportunidadProductoYSeguro.productoMitigacion}
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg bg-white/90 p-3 ring-1 ring-emerald-200">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
+                          Seguro Recomendado
+                        </div>
+                        <div className="mt-1 text-xs font-extrabold text-[#003A5D]">
+                          {resultado.oportunidadProductoYSeguro.seguroSugerido}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                          {resultado.oportunidadProductoYSeguro.notaSeguro}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Pie de expediente */}

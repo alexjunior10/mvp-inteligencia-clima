@@ -798,12 +798,15 @@ async function generateCopilotoAiWithGemini(params: {
   const prompt = `Eres el Copiloto Climático de Caja Los Andes (Perú).
 Analiza la siguiente solicitud territorial y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
 REGLAS ESTRICTAS DE LENGUAJE Y NEGOCIO:
-1. LENGUAJE CLARO PARA ASESORES DE CRÉDITO: El asesor o analista que lee tu respuesta NO es ingeniero ni climatólogo. Está PROHIBIDO usar tecnicismos o abreviaturas como "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM" o "escorrentía". Traduce todo a nivel de criticidad y lenguaje sencillo (ej. "lluvias muy fuertes", "noches templadas", "terreno en parte alta/ladera", "sin zonas de desastre oficial cerca").
-2. INTEGRA TODOS LOS RIESGOS Y MATICES: Si hay nombre real de río/quebrada o de vía cercana, menciónalo. Si el terreno está en zona alta/ladera (bajo riesgo de empozamiento) PERO hay lluvias fuertes o alerta de huayco, explica ese matiz claramente: aunque el agua no se empoce, la lluvia fuerte en ladera puede provocar deslizamientos, arrastre de tierra o daños en caminos y cultivos.
-3. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos de financiamiento (ej. "12%"). Cualquier mención a cronograma o monto debe ser general y sujeta al Reglamento de Créditos vigente de la entidad.
-4. En créditos rurales/agropecuarios, puedes sugerir de forma condicional: "De aplicar según el producto rural y el Reglamento de Créditos vigente, evaluar si corresponde periodo de gracia acorde al ciclo de cosecha o reprogramación preventiva conforme a lineamientos SBS ante evento climático severo."
-5. Preguntas de Comité: máximo 2 o 3 preguntas concretas y directas enfocadas en riesgo climático, quebrada/acceso vial y verificación de fotos de la visita (NO hagas preguntas sobre residuos o contaminación del suelo).
-6. Oportunidad de Producto y Seguro: incluye recomendaciones prácticas de financiamiento complementario de mitigación (ej. cobertizo, drenaje, reservorio, riego tecnificado, parihuelas/infraestructura elevada) y de ofrecer un seguro (Seguro Agrícola, Pecuario o Multiriesgo de Mercadería) cuando la exposición climática lo amerite.
+1. LENGUAJE CLARO Y BREVE PARA ASESORES: El asesor que lee esto necesita ideas rápidas, NO párrafos largos ni tecnicismos. Está PROHIBIDO usar "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM", "escorrentía" o distancias exactas en metros (como "a 450 metros"). Usa frases cortas y cotidianas.
+2. INTEGRA RIESGOS Y MATICES: Si hay nombre real de río/quebrada o vía cercana, menciónalo. Si el terreno está en parte alta pero llueve fuerte, señala el riesgo de deslizamientos o daños al camino/cultivo.
+3. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos.
+4. CATÁLOGO PÚBLICO DE PRODUCTOS CAJA LOS ANDES (losandes.pe) — úsalo según la actividad:
+   - Agropecuario / Rural: Crédito Agropecuario (Agrícola o Pecuario, con frecuencias según ciclo productivo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua, reservorios o drenajes rurales), Crédito Grupal.
+   - PYME / Comercio: Crédito PYME (capital de trabajo o activos fijos/resguardo del local), Crédito Mujer Luchadora, Tu Credi Chamba.
+   - Seguros públicos: Seguro Agrícola de Rendimiento (cubre cultivos ante lluvias excesivas, heladas y sequías), Seguro Multiriesgo (Negocio Seguro, cubre mercadería y local ante desastres naturales), Seguro de Desgravamen / Microseguro de Vida.
+5. Preguntas de Comité: máximo 2 preguntas breves y directas (1 línea cada una) sobre riesgo climático, camino o fotos de visita.
+6. Recomendaciones: SOLO 2 puntos cortos y accionables (máximo 2 líneas por punto). No repitas la oferta de seguro aquí porque va en su propia tarjeta comercial.
 
 DATOS DETECTADOS EN LA ZONA:
 - Ubicación evaluada: ${params.ubicacionTexto}
@@ -819,31 +822,26 @@ DATOS DETECTADOS EN LA ZONA:
 ACTIVIDAD PRODUCTIVA DEL CLIENTE:
 - Segmento: ${params.req.ruta} | Actividad: ${params.req.giroLabel}
 
-Devuelve EXACTAMENTE este esquema JSON en español sencillo y directo (sin "mm", sin "m s. n. m.", sin "SIGRID/ANA/OSM"):
+Devuelve EXACTAMENTE este esquema JSON en español sencillo, breve y directo:
 {
-  "resumenEjecutivoIa": "Síntesis clara de 2 a 3 líneas en lenguaje cotidiano explicando la zona, las alertas críticas de lluvia/huayco o helada, la ubicación del terreno y el estado de ríos o caminos cercanos.",
+  "resumenEjecutivoIa": "Síntesis clara de máximo 2 a 3 líneas explicando la zona, las alertas críticas, la ubicación del terreno y ríos/caminos cercanos.",
   "preguntasIndagacion": [
     {
       "id": "IA-1",
-      "foco": "Título corto del riesgo o verificación",
-      "pregunta": "Pregunta directa y sencilla para que el asesor responda en Comité",
-      "queValidar": "Evidencia concreta que debe mostrar el asesor (foto fechada, drenaje, estado del camino, etc.)"
+      "foco": "Título corto (3-5 palabras)",
+      "pregunta": "Pregunta directa de 1 línea para el asesor",
+      "queValidar": "Evidencia puntual en máximo 12 palabras (ej. Foto fechada del terreno húmedo y drenajes)"
     }
   ],
   "recomendacionesOtorgamiento": [
     {
-      "titulo": "1. Resguardo Físico y Continuidad de Pago",
-      "detalle": "Medidas físicas prácticas según la actividad y alertas detectadas, más canal de pago alterno si hay riesgo de corte de camino",
+      "titulo": "1. Resguardo en Campo y Pagos",
+      "detalle": "Máximo 2 líneas cortas con la medida física clave y canal de pago alterno si se corta el camino.",
       "prioridad": "ALTA"
     },
     {
-      "titulo": "2. Prudencia Crediticia y Marco Normativo",
-      "detalle": "Recomendación prudencial alineada al Reglamento de Créditos vigente (incluyendo evaluar periodo de gracia condicional en rurales o reprogramación preventiva SBS si ocurre evento severo, sin fijar meses ni porcentajes)",
-      "prioridad": "ALTA"
-    },
-    {
-      "titulo": "3. Oportunidad de Producto de Mitigación y Seguro",
-      "detalle": "Sugerencia comercial de financiar medida de protección (cobertizo/drenaje/reservorio/parihuelas) y ofrecer seguro agrario, pecuario o de mercadería según el riesgo",
+      "titulo": "2. Criterio Crediticio y Respaldo SBS",
+      "detalle": "Máximo 2 líneas cortas: evaluar frecuencia de pago / periodo de gracia según producto rural o reprogramación preventiva SBS ante evento severo.",
       "prioridad": "PREVENTIVA"
     }
   ]
@@ -1149,39 +1147,47 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
     const obsRioDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
     const obsAguaDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
 
-    // Oportunidad de Producto de Mitigación + Seguro (Productos & Riesgos)
+    // Oportunidad de Producto Los Andes + Seguro Público (losandes.pe)
     const esPecuario = body.subtipoAgro === 'PECUARIO';
+    const productoCreditoSugerido =
+      body.ruta === 'AGROPECUARIO'
+        ? esSequiaCritica || inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
+          ? 'Crédito Agropecuario + Crédito Awa (obras de agua/drenaje)'
+          : 'Crédito Agropecuario / Crédito Estacional'
+        : 'Crédito PYME (capital de trabajo y resguardo del local)';
+
     const seguroSugerido =
       body.ruta === 'AGROPECUARIO'
         ? esPecuario
-          ? 'Seguro Pecuario / Protección de Hato y Cobertizo'
-          : 'Seguro Agrícola / Protección de Campaña'
-        : 'Seguro Multiriesgo de Mercadería y Local Comercial';
+          ? 'Seguro Multiriesgo / Microseguro de Vida Los Andes'
+          : 'Seguro Agrícola de Rendimiento Los Andes'
+        : 'Seguro Multiriesgo (Negocio Seguro) Los Andes';
 
     const productoMitigacion =
       heladas !== 'Sin alerta'
         ? esPecuario
-          ? 'Financiamiento complementario de cobertizo, cerco cortaviento y reserva de forraje seco.'
-          : 'Financiamiento complementario de mallas/coberturas térmicas y abono foliar de recuperación.'
+          ? 'Cobertizo, cerco cortaviento y reserva de forraje seco.'
+          : 'Mallas/coberturas térmicas y abono foliar de recuperación.'
         : inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
         ? body.ruta === 'PYME'
-          ? 'Financiamiento de parihuelas/estanterías elevadas (> 40 cm), canaletas y sellado de techo.'
-          : 'Financiamiento de canales de drenaje, defensa ribereña o almacenamiento elevado de cosecha/insumos.'
+          ? 'Parihuelas/estanterías elevadas, canaletas y sellado de techo.'
+          : 'Zanjas de drenaje, defensa de borde y resguardo elevado de cosecha.'
         : esSequiaCritica
-        ? 'Financiamiento de micro-reservorio, geomembrana, motobomba o riego tecnificado.'
-        : 'Crédito regular con enfoque preventivo (mantenimiento de drenajes y reserva de capital).';
+        ? 'Micro-reservorio, geomembrana o riego tecnificado.'
+        : 'Mantenimiento preventivo de drenajes y resguardo del negocio.';
 
     const oportunidadProductoYSeguro = {
       titulo:
         riesgoIntegral === 'Alto' || heladas !== 'Sin alerta' || inundacion !== 'Sin alerta'
-          ? 'Oportunidad Comercial: Mitigación + Seguro Recomendado'
-          : 'Prevención Comercial y Protección del Cliente',
+          ? 'Oportunidad Comercial Caja Los Andes'
+          : 'Protección Preventiva Caja Los Andes',
+      productoCreditoSugerido,
       productoMitigacion,
       seguroSugerido,
       notaSeguro:
         riesgoIntegral === 'Alto'
-          ? `Por nivel de riesgo ${riesgoIntegral}, se recomienda ofrecer activamente ${seguroSugerido} para proteger la inversión del cliente y la calidad de cartera.`
-          : `Evaluar ofrecer ${seguroSugerido} como respaldo voluntario frente a cambios bruscos del clima.`,
+          ? `Por riesgo ${riesgoIntegral}, ofrecer activamente ${seguroSugerido} para proteger la inversión y el crédito.`
+          : `Ofrecer ${seguroSugerido} como respaldo voluntario frente a cambios del clima.`,
     };
 
     return new Response(
