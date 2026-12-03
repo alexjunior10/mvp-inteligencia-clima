@@ -702,6 +702,16 @@ async function generateCopilotoAiWithGemini(params: {
     encontroRegistroOficial: boolean;
     puntosCriticos: SigridCriticalPoint[];
   };
+  topografiaLocal?: {
+    clasificacion: string;
+    diferenciaMetros: number;
+    descripcion: string;
+  };
+  alertaCoherenciaVisita?: {
+    activa: boolean;
+    nivel: 'ALTA' | 'MODERADA' | 'NORMAL';
+    mensaje: string;
+  };
   clima: {
     inundacion: NivelAlertaNormal;
     huayco: NivelAlertaNormal;
@@ -745,59 +755,84 @@ async function generateCopilotoAiWithGemini(params: {
 
   const rioDetalle =
     params.osm.distanciaRioMetros !== null
-      ? `SÍ se detectó cauce/quebrada/río en mapa OSM a ${params.osm.distanciaRioMetros} metros (${
+      ? `SÍ se detectó cauce/quebrada/río cercano a ${params.osm.distanciaRioMetros} metros (${
           params.osm.nombreRioMasCercano || 'cauce registrado'
         }) — Cercanía crítica ≤ 380m: ${params.osm.cercaRioQuebrada ? 'SÍ' : 'NO'}`
-      : 'No se detectó cauce principal a menos de 1,200 m en OSM';
+      : 'No se detectó río ni quebrada principal cerca del punto evaluado';
 
   const viaDetalle = `Vía más cercana a ${params.osm.distanciaRedVialMetros} metros (${
-    params.osm.nombreViaMasCercana || 'red vial local'
-  }), con ${params.osm.rutasDentro500m} vía(s) en un radio de 500 m`;
+    params.osm.nombreViaMasCercana || 'camino o vía local'
+  }), con ${params.osm.rutasDentro500m} vía(s) cercana(s)`;
 
   const sigridDetalle = params.sigrid.encontroRegistroOficial
-    ? `SÍ — Se encontraron ${params.sigrid.puntosCriticos.length} punto(s)/tramo(s) crítico(s) oficiales en CENEPRED/SIGRID (ANA) en un radio de 5 km: ${params.sigrid.puntosCriticos
-        .map((p) => `${p.fuenteHidrica} ${p.nombre} (Cuenca ${p.cuenca || 'N/D'}): ${p.peligro} — Nivel ${p.nivelPeligro}`)
+    ? `SÍ — Se encontraron ${params.sigrid.puntosCriticos.length} zona(s) de peligro oficial registrada(s) cerca: ${params.sigrid.puntosCriticos
+        .map((p) => `${p.fuenteHidrica} ${p.nombre} (${p.cuenca || 'zona local'}): ${p.peligro} — Nivel ${p.nivelPeligro}`)
         .join(' | ')}`
     : params.sigrid.consultadoEnVivo
-    ? 'Consultado en vivo contra CENEPRED/SIGRID (ANA): sin ficha de punto crítico registrado a ≤ 5 km; se complementa con detección hidrográfica satelital/OSM y pronóstico Open-Meteo.'
-    : 'Servidor SIGRID no respondió dentro de la ventana de 3.5 s; evaluación respaldada por OpenStreetMap Overpass y Open-Meteo.';
+    ? 'Sin zonas de desastre oficial registradas cerca.'
+    : 'Sin alertas oficiales adicionales en el registro nacional.';
+
+  const topoDetalle = params.topografiaLocal
+    ? `${params.topografiaLocal.clasificacion} (${params.topografiaLocal.descripcion})`
+    : 'Terreno sin desnivel marcado';
+
+  const lluviaNivelTexto =
+    params.telemetria.ppt14dMm >= 100
+      ? 'Lluvias muy fuertes previstas para los próximos 14 días'
+      : params.telemetria.ppt14dMm >= 45
+      ? 'Lluvias moderadas previstas para los próximos 14 días'
+      : 'Pocas lluvias o tiempo seco previsto para los próximos 14 días';
+
+  const frioNivelTexto =
+    params.telemetria.tmin14d <= 0
+      ? 'Riesgo alto de heladas nocturnas'
+      : params.telemetria.tmin14d <= 5
+      ? 'Noches frías sin helada severa'
+      : 'Noches templadas, sin riesgo de heladas';
+
+  const visitaDetalle = params.alertaCoherenciaVisita
+    ? `${params.alertaCoherenciaVisita.nivel}: ${params.alertaCoherenciaVisita.mensaje}`
+    : 'Sin alertas recientes de lluvia en visita';
 
   const prompt = `Eres el Copiloto Climático de Caja Los Andes (Perú).
-Analiza la siguiente solicitud territorial georreferenciada y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
-REGLAS ESTRICTAS DE NEGOCIO Y NORMATIVA:
-1. El analista de riesgos o comité muchas veces NO conoce físicamente la zona: menciona explícitamente los hallazgos reales detectados (distancia exacta a ríos/quebradas, nombre del cauce o vía, puntos críticos CENEPRED/SIGRID ANA si existen, altitud y lluvia reciente/pronosticada).
-2. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos de financiamiento (ej. "12%"). Cualquier mención a cronograma o monto debe ser general y sujeta al Reglamento de Créditos vigente de la entidad.
-3. En créditos rurales/agropecuarios, puedes sugerir de forma condicional: "De aplicar según el producto rural y el Reglamento de Créditos vigente, evaluar si corresponde periodo de gracia acorde al ciclo de cosecha o reprogramación preventiva conforme a lineamientos SBS ante evento climático severo."
-4. Preguntas de Comité: máximo 2 o 3 preguntas concretas enfocadas ÚNICAMENTE en riesgo climático, quebrada/acceso vial y coherencia de la visita (NO hagas preguntas sobre manejo ambiental de residuos o contaminación del suelo).
-5. Oportunidad de Producto y Seguro: incluye recomendaciones prácticas de financiamiento complementario de mitigación (ej. cobertizo, drenaje, reservorio, riego tecnificado, parihuelas/infraestructura elevada) y de ofrecer un seguro (Seguro Agrícola, Pecuario o Multiriesgo de Mercadería) cuando la exposición climática lo amerite.
+Analiza la siguiente solicitud territorial y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
+REGLAS ESTRICTAS DE LENGUAJE Y NEGOCIO:
+1. LENGUAJE CLARO PARA ASESORES DE CRÉDITO: El asesor o analista que lee tu respuesta NO es ingeniero ni climatólogo. Está PROHIBIDO usar tecnicismos o abreviaturas como "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM" o "escorrentía". Traduce todo a nivel de criticidad y lenguaje sencillo (ej. "lluvias muy fuertes", "noches templadas", "terreno en parte alta/ladera", "sin zonas de desastre oficial cerca").
+2. INTEGRA TODOS LOS RIESGOS Y MATICES: Si hay nombre real de río/quebrada o de vía cercana, menciónalo. Si el terreno está en zona alta/ladera (bajo riesgo de empozamiento) PERO hay lluvias fuertes o alerta de huayco, explica ese matiz claramente: aunque el agua no se empoce, la lluvia fuerte en ladera puede provocar deslizamientos, arrastre de tierra o daños en caminos y cultivos.
+3. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos de financiamiento (ej. "12%"). Cualquier mención a cronograma o monto debe ser general y sujeta al Reglamento de Créditos vigente de la entidad.
+4. En créditos rurales/agropecuarios, puedes sugerir de forma condicional: "De aplicar según el producto rural y el Reglamento de Créditos vigente, evaluar si corresponde periodo de gracia acorde al ciclo de cosecha o reprogramación preventiva conforme a lineamientos SBS ante evento climático severo."
+5. Preguntas de Comité: máximo 2 o 3 preguntas concretas y directas enfocadas en riesgo climático, quebrada/acceso vial y verificación de fotos de la visita (NO hagas preguntas sobre residuos o contaminación del suelo).
+6. Oportunidad de Producto y Seguro: incluye recomendaciones prácticas de financiamiento complementario de mitigación (ej. cobertizo, drenaje, reservorio, riego tecnificado, parihuelas/infraestructura elevada) y de ofrecer un seguro (Seguro Agrícola, Pecuario o Multiriesgo de Mercadería) cuando la exposición climática lo amerite.
 
-DATOS TERRITORIALES, HIDROGRÁFICOS Y METEOROLÓGICOS DETECTADOS AUTOMÁTICAMENTE:
-- Ubicación evaluada: (${params.req.lat}, ${params.req.lng}) — ${params.ubicacionTexto} (${params.altitudMsnm} m s. n. m.)
-- Consulta oficial en vivo CENEPRED / SIGRID (ANA Puntos Críticos): ${sigridDetalle}
-- Detección hidrográfica automática (OpenStreetMap Overpass): ${rioDetalle}
-- Detección vial automática (OpenStreetMap Overpass): ${viaDetalle}
-- Pronóstico real próximos 14 días (Open-Meteo): Tmin = ${params.telemetria.tmin14d} °C | Precipitación 14d = ${params.telemetria.ppt14dMm} mm | Anomalía de lluvia últimos 30d = ${params.telemetria.anomaliaEra5_30dPct}%
-- Alertas territoriales automáticas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Acceso a rutas=${params.clima.accesoRutas} (${params.clima.distanciaRedVialMetros} m a vía), Alerta El Niño=${params.clima.alertaFenActiva ? 'Activa' : 'Sin alerta'}.
+DATOS DETECTADOS EN LA ZONA:
+- Ubicación evaluada: ${params.ubicacionTexto}
+- Relieve / Ubicación del terreno: ${topoDetalle}
+- Zonas de peligro oficial cercanas: ${sigridDetalle}
+- Ríos o quebradas cercanas: ${rioDetalle}
+- Caminos o vías cercanas: ${viaDetalle}
+- Clima próximos 14 días: ${lluviaNivelTexto} | ${frioNivelTexto}
+- Lluvias recientes (coherencia de fotos de visita): ${visitaDetalle}
+- Alertas detectadas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Accesibilidad=${params.clima.accesoRutas}, Fenómeno El Niño=${params.clima.alertaFenActiva ? 'Activo' : 'Sin alerta'}.
 - Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.
 
-ACTIVIDAD PRODUCTIVA:
-- Segmento: ${params.req.ruta} | Giro / Actividad: ${params.req.giroLabel}
+ACTIVIDAD PRODUCTIVA DEL CLIENTE:
+- Segmento: ${params.req.ruta} | Actividad: ${params.req.giroLabel}
 
-Devuelve EXACTAMENTE este esquema JSON en español:
+Devuelve EXACTAMENTE este esquema JSON en español sencillo y directo (sin "mm", sin "m s. n. m.", sin "SIGRID/ANA/OSM"):
 {
-  "resumenEjecutivoIa": "Síntesis ejecutiva clara de 3 líneas integrando distrito/zona, altitud, lluvia/frío previsto y hallazgos de quebradas o puntos críticos.",
+  "resumenEjecutivoIa": "Síntesis clara de 2 a 3 líneas en lenguaje cotidiano explicando la zona, las alertas críticas de lluvia/huayco o helada, la ubicación del terreno y el estado de ríos o caminos cercanos.",
   "preguntasIndagacion": [
     {
       "id": "IA-1",
-      "foco": "Título corto del riesgo climático o quebrada",
-      "pregunta": "Pregunta directa para que el asesor responda en Comité",
-      "queValidar": "Evidencia concreta que debe presentar el asesor (foto fechada, defensa, canal de pago, etc.)"
+      "foco": "Título corto del riesgo o verificación",
+      "pregunta": "Pregunta directa y sencilla para que el asesor responda en Comité",
+      "queValidar": "Evidencia concreta que debe mostrar el asesor (foto fechada, drenaje, estado del camino, etc.)"
     }
   ],
   "recomendacionesOtorgamiento": [
     {
       "titulo": "1. Resguardo Físico y Continuidad de Pago",
-      "detalle": "Medidas físicas prácticas según el giro y alertas detectadas, más canal de pago alterno si hay riesgo vial",
+      "detalle": "Medidas físicas prácticas según la actividad y alertas detectadas, más canal de pago alterno si hay riesgo de corte de camino",
       "prioridad": "ALTA"
     },
     {
@@ -807,7 +842,7 @@ Devuelve EXACTAMENTE este esquema JSON en español:
     },
     {
       "titulo": "3. Oportunidad de Producto de Mitigación y Seguro",
-      "detalle": "Sugerencia comercial de financiar medida de protección (cobertizo/drenaje/reservorio) y ofrecer seguro agrario, pecuario o de mercadería según el riesgo",
+      "detalle": "Sugerencia comercial de financiar medida de protección (cobertizo/drenaje/reservorio/parihuelas) y ofrecer seguro agrario, pecuario o de mercadería según el riesgo",
       "prioridad": "PREVENTIVA"
     }
   ]
@@ -1051,8 +1086,34 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
 
     const avisoMeteorologico =
       telemetria.tmin14d <= 0
-        ? `Open-Meteo Live (${ubicacionTexto} — ${telemetria.altitudMsnm} m s. n. m.): Helada prevista de ${telemetria.tmin14d} °C (${telemetria.diasHelada14d} noches ≤ 0 °C en 14d) y lluvia acumulada de ${telemetria.ppt14dMm} mm`
-        : `Open-Meteo Live (${ubicacionTexto} — ${telemetria.altitudMsnm} m s. n. m.): Lluvia prevista de ${telemetria.ppt14dMm} mm en 14 días (Tmin ${telemetria.tmin14d} °C / Tmax ${telemetria.tmax14d} °C)`;
+        ? `Pronóstico en ${ubicacionTexto}: noches con riesgo de helada y ${
+            telemetria.ppt14dMm >= 45 ? 'lluvias fuertes previstas' : 'lluvias ligeras'
+          } para los próximos 14 días.`
+        : `Pronóstico en ${ubicacionTexto}: ${
+            telemetria.ppt14dMm >= 100
+              ? 'lluvias muy fuertes previstas'
+              : telemetria.ppt14dMm >= 45
+              ? 'lluvias moderadas previstas'
+              : 'pocas lluvias previstas'
+          } para los próximos 14 días y noches templadas sin heladas.`;
+
+    // Detector de Contradicción en Visita (lluvia real últimos 7 días)
+    const alertaCoherenciaVisita =
+      telemetria.pptUltimos7dMm >= 35
+        ? {
+            activa: true,
+            nivel: telemetria.pptUltimos7dMm >= 70 ? ('ALTA' as const) : ('MODERADA' as const),
+            mensaje:
+              telemetria.pptUltimos7dMm >= 70
+                ? 'En los últimos días llovió bastante en esta zona. Verificar que las fotos de la visita muestren el terreno húmedo o con barro y no completamente seco.'
+                : 'Se registraron lluvias moderadas en la última semana. Revisar que las fotos de campo coincidan con terreno húmedo o reciente lluvia.',
+          }
+        : {
+            activa: false,
+            nivel: 'NORMAL' as const,
+            mensaje:
+              'Últimos días secos o con lluvia muy ligera. Coherente con fotos de terreno seco o en condiciones normales.',
+          };
 
     // 4. Consultar a Gemini 2.5 Flash en vivo
     const aiResult = await generateCopilotoAiWithGemini({
@@ -1061,6 +1122,8 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       altitudMsnm: telemetria.altitudMsnm,
       osm,
       sigrid,
+      topografiaLocal,
+      alertaCoherenciaVisita,
       clima: {
         inundacion,
         huayco,
@@ -1084,20 +1147,6 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
 
     const obsRioDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
     const obsAguaDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
-
-    // Detector de Contradicción en Visita (lluvia real últimos 7 días)
-    const alertaCoherenciaVisita =
-      telemetria.pptUltimos7dMm >= 35
-        ? {
-            activa: true,
-            nivel: telemetria.pptUltimos7dMm >= 70 ? ('ALTA' as const) : ('MODERADA' as const),
-            mensaje: `Se registraron ${telemetria.pptUltimos7dMm} mm de lluvia en los últimos 7 días (${telemetria.pptUltimos14dMm} mm en 14 días). Verificar que las fotos del expediente reflejen humedad/escorrentía real y no terreno completamente seco.`,
-          }
-        : {
-            activa: false,
-            nivel: 'NORMAL' as const,
-            mensaje: `Lluvia moderada/baja en los últimos 7 días (${telemetria.pptUltimos7dMm} mm). Coherente con condiciones secas o estables en campo.`,
-          };
 
     // Oportunidad de Producto de Mitigación + Seguro (Productos & Riesgos)
     const esPecuario = body.subtipoAgro === 'PECUARIO';

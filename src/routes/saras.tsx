@@ -198,7 +198,12 @@ function CopilotoClimaticoLightPage() {
 
   // Actividad del cliente (2 clics)
   const [actividad, setActividad] = useState<ActividadTipo>("AGRICOLA");
-  const [giroLabel, setGiroLabel] = useState<string>(GIROS_POR_ACTIVIDAD.AGRICOLA[0]!);
+  const actividadLabel =
+    actividad === "AGRICOLA"
+      ? "Actividad Agrícola"
+      : actividad === "PECUARIO"
+      ? "Actividad Pecuaria"
+      : "Comercio / PYME";
 
   // Checklist rápido opcional (3 checks simples de campo)
   const [mostrarChecklistOpcional, setMostrarChecklistOpcional] = useState(false);
@@ -235,6 +240,14 @@ function CopilotoClimaticoLightPage() {
     nombre: string | null;
     loading: boolean;
   }>({ distM: null, nombre: null, loading: false });
+  const [clientRoads, setClientRoads] = useState<
+    Array<{
+      id: string;
+      nombre: string;
+      distanciaMetros: number;
+      points: Array<{ lat: number; lng: number }>;
+    }>
+  >([]);
 
   const distritosPiloto = useMemo(
     () => UBIGEO_COPILOTO_CATALOG.filter((d) => d.piloto),
@@ -366,7 +379,7 @@ function CopilotoClimaticoLightPage() {
           distritoSeleccionado: usarCoordenadaExacta ? undefined : distritoActual.distrito,
           ruta: actividad === "PYME" ? "PYME" : "AGROPECUARIO",
           subtipoAgro: actividad === "PYME" ? undefined : actividad,
-          giroLabel,
+          giroLabel: actividadLabel,
           checklistSummary: {
             nivelChecklist,
             totalMejoras,
@@ -402,21 +415,28 @@ function CopilotoClimaticoLightPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [distritoId]);
 
-  // Respaldo directo desde el navegador hacia Overpass (3.5 km) cuando el servidor Vercel fue limitado por tasa
+  // Respaldo directo desde el navegador hacia Overpass (3.5 km ríos / 1.8 km vías) cuando el servidor fue limitado
   useEffect(() => {
     const tcData = resultado?.territorioYClima;
     const latEval = resultado?.validacionGeografica?.latEvaluada;
     const lngEval = resultado?.validacionGeografica?.lngEvaluada;
     if (!tcData || typeof latEval !== "number" || typeof lngEval !== "number") return;
 
-    if (tcData.trazosQuebradasRios && tcData.trazosQuebradasRios.length > 0) {
+    const needRivers = !tcData.trazosQuebradasRios || tcData.trazosQuebradasRios.length === 0;
+    const needRoads =
+      (!tcData.trazosVias || tcData.trazosVias.length === 0) && !tcData.nombreViaMasCercana;
+
+    if (!needRivers && !needRoads) {
       setClientWaterways([]);
+      setClientRoads([]);
       setClientRiverInfo({ distM: null, nombre: null, loading: false });
       return;
     }
 
     let cancelled = false;
-    setClientRiverInfo({ distM: null, nombre: null, loading: true });
+    if (needRivers) {
+      setClientRiverInfo({ distM: null, nombre: null, loading: true });
+    }
 
     const haversine = (aLat: number, aLng: number, bLat: number, bLng: number) => {
       const R = 6371000;
@@ -429,15 +449,30 @@ function CopilotoClimaticoLightPage() {
       return 2 * R * Math.asin(Math.sqrt(a));
     };
 
-    const q = `[out:json][timeout:8];(way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});way["natural"="water"](around:3500,${latEval},${lngEval}););out geom 40;`;
+    const parts: string[] = [];
+    if (needRivers) {
+      parts.push(
+        `way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});`,
+        `way["natural"="water"](around:3500,${latEval},${lngEval});`
+      );
+    }
+    if (needRoads) {
+      parts.push(
+        `way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential"]["name"](around:1800,${latEval},${lngEval});`
+      );
+    }
+
+    const q = `[out:json][timeout:8];(${parts.join("")});out geom 60;`;
     fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: any) => {
         if (cancelled || !data?.elements) {
-          if (!cancelled) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+          if (!cancelled && needRivers) setClientRiverInfo({ distM: null, nombre: null, loading: false });
           return;
         }
         const segs: typeof clientWaterways = [];
+        const roads: typeof clientRoads = [];
+
         for (const el of data.elements) {
           if (!Array.isArray(el.geometry) || el.geometry.length < 2) continue;
           let minD = Infinity;
@@ -448,40 +483,68 @@ function CopilotoClimaticoLightPage() {
             }
           }
           if (!Number.isFinite(minD)) continue;
-          const wType = String(el.tags?.waterway || "stream");
-          const isInterm =
-            el.tags?.intermittent === "yes" ||
-            el.tags?.seasonal === "yes" ||
-            wType === "stream" ||
-            wType === "drain";
-          segs.push({
-            id: String(el.id || segs.length),
-            nombre:
-              el.tags?.name ||
-              (wType === "river" ? "Río principal" : "Quebrada / Cauce estacional"),
-            tipo:
-              wType === "river"
-                ? "rio"
-                : wType === "canal" || wType === "ditch"
-                ? "canal"
-                : "quebrada_intermitente",
-            intermitente: isInterm,
-            distanciaMinimaMetros: minD,
-            points: el.geometry
-              .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
-              .map((p: any) => ({ lat: p.lat, lng: p.lon })),
+
+          if (el.tags?.waterway || el.tags?.natural === "water") {
+            const wType = String(el.tags?.waterway || "stream");
+            const isInterm =
+              el.tags?.intermittent === "yes" ||
+              el.tags?.seasonal === "yes" ||
+              wType === "stream" ||
+              wType === "drain";
+            segs.push({
+              id: String(el.id || segs.length),
+              nombre:
+                el.tags?.name ||
+                (wType === "river" ? "Río principal" : "Quebrada / Cauce estacional"),
+              tipo:
+                wType === "river"
+                  ? "rio"
+                  : wType === "canal" || wType === "ditch"
+                  ? "canal"
+                  : "quebrada_intermitente",
+              intermitente: isInterm,
+              distanciaMinimaMetros: minD,
+              points: el.geometry
+                .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
+                .map((p: any) => ({ lat: p.lat, lng: p.lon })),
+            });
+          } else if (el.tags?.highway && el.tags?.name) {
+            roads.push({
+              id: String(el.id || roads.length),
+              nombre: String(el.tags.name),
+              distanciaMetros: minD,
+              points: el.geometry
+                .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
+                .map((p: any) => ({ lat: p.lat, lng: p.lon })),
+            });
+          }
+        }
+
+        if (needRivers) {
+          segs.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
+          setClientWaterways(segs.slice(0, 12));
+          setClientRiverInfo({
+            distM: segs[0]?.distanciaMinimaMetros ?? null,
+            nombre: segs[0]?.nombre ?? null,
+            loading: false,
           });
         }
-        segs.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
-        setClientWaterways(segs.slice(0, 12));
-        setClientRiverInfo({
-          distM: segs[0]?.distanciaMinimaMetros ?? null,
-          nombre: segs[0]?.nombre ?? null,
-          loading: false,
-        });
+        if (needRoads) {
+          roads.sort((a, b) => a.distanciaMetros - b.distanciaMetros);
+          const uniqueRoads: typeof clientRoads = [];
+          const seenNames = new Set<string>();
+          for (const rd of roads) {
+            const key = rd.nombre.toLowerCase();
+            if (!seenNames.has(key)) {
+              seenNames.add(key);
+              uniqueRoads.push(rd);
+            }
+          }
+          setClientRoads(uniqueRoads.slice(0, 5));
+        }
       })
       .catch(() => {
-        if (!cancelled) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+        if (!cancelled && needRivers) setClientRiverInfo({ distM: null, nombre: null, loading: false });
       });
 
     return () => {
@@ -766,7 +829,6 @@ function CopilotoClimaticoLightPage() {
                       type="button"
                       onClick={() => {
                         setActividad(item.id);
-                        setGiroLabel(GIROS_POR_ACTIVIDAD[item.id][0]!);
                       }}
                       className={`flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-[11px] font-extrabold transition ${
                         active
@@ -783,25 +845,8 @@ function CopilotoClimaticoLightPage() {
             </div>
           </div>
 
-          {/* Fila secundaria: Giro + toggles opcionales + Botón Evaluar */}
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
-            <div className="min-w-[260px] flex-1">
-              <label className="block text-[11px] font-bold text-slate-500">
-                Giro / Cultivo principal
-              </label>
-              <select
-                value={giroLabel}
-                onChange={(e) => setGiroLabel(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800"
-              >
-                {GIROS_POR_ACTIVIDAD[actividad].map((g) => (
-                  <option key={g} value={g}>
-                    {g}
-                  </option>
-                ))}
-              </select>
-            </div>
-
+          {/* Fila secundaria: toggles opcionales + Botón Evaluar */}
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -957,47 +1002,123 @@ function CopilotoClimaticoLightPage() {
                   <p className="mt-2 text-xs leading-relaxed text-slate-800">
                     {resultado.copilotoIa?.resumenEjecutivoIa || tel.avisoMeteorologico}
                   </p>
-                  <div className="mt-3 grid grid-cols-4 gap-2 border-t border-sky-200 pt-2.5 text-center">
-                    <div className="rounded-lg bg-white p-2">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
-                        <Snowflake className="h-3 w-3 text-sky-700" /> Mín. 14d
+                  <div className="mt-3 grid grid-cols-2 gap-2 border-t border-sky-200 pt-2.5 sm:grid-cols-4">
+                    <div className="rounded-lg bg-white p-2.5 text-center">
+                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                        <Snowflake className="h-3 w-3 text-sky-700" /> Heladas
                       </span>
-                      <div className="mt-0.5 font-mono text-xs font-extrabold text-[#003A5D]">
-                        {tel.tminPronostico14d} °C
+                      <div
+                        className={`mt-1 text-xs font-extrabold ${
+                          tc.heladas !== "Sin alerta" ? "text-red-700" : "text-emerald-700"
+                        }`}
+                      >
+                        {tc.heladas !== "Sin alerta" ? `Nivel ${tc.heladas}` : "Sin riesgo"}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-500">
+                        {tel.tminPronostico14d <= 0
+                          ? "Noches con riesgo de helada"
+                          : tel.tminPronostico14d <= 5
+                          ? "Noches frías moderadas"
+                          : "Noches templadas"}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white p-2">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
-                        <Droplets className="h-3 w-3 text-indigo-700" /> Próx. 14d
+
+                    <div className="rounded-lg bg-white p-2.5 text-center">
+                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                        <Droplets className="h-3 w-3 text-indigo-700" /> Lluvias / Huaycos
                       </span>
-                      <div className="mt-0.5 font-mono text-xs font-extrabold text-[#003A5D]">
-                        {tel.pptAcumulada14dMm} mm
+                      <div
+                        className={`mt-1 text-xs font-extrabold ${
+                          tc.huayco === "Crítica" || tc.inundacion === "Crítica" || tel.pptAcumulada14dMm >= 100
+                            ? "text-red-700"
+                            : tel.pptAcumulada14dMm >= 45
+                            ? "text-amber-700"
+                            : "text-emerald-700"
+                        }`}
+                      >
+                        {tc.huayco === "Crítica" || tc.inundacion === "Crítica"
+                          ? "Crítico"
+                          : tel.pptAcumulada14dMm >= 100
+                          ? "Lluvias fuertes"
+                          : tel.pptAcumulada14dMm >= 45
+                          ? "Moderado"
+                          : "Bajo"}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-500">
+                        {tc.huayco === "Crítica"
+                          ? "Peligro de huayco o deslizamiento"
+                          : tel.pptAcumulada14dMm >= 100
+                          ? "Lluvias muy intensas previstas"
+                          : tel.pptAcumulada14dMm >= 45
+                          ? "Lluvias frecuentes en la zona"
+                          : "Pocas lluvias previstas"}
                       </div>
                     </div>
-                    <div className="rounded-lg bg-white p-2">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
-                        <Waves className="h-3 w-3 text-amber-700" /> Quebrada
+
+                    <div className="rounded-lg bg-white p-2.5 text-center">
+                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                        <Waves className="h-3 w-3 text-amber-700" /> Río / Quebrada
                       </span>
-                      <div className="mt-0.5 font-mono text-xs font-extrabold text-[#003A5D]">
-                        {(tc.distanciaRioMetros ?? clientRiverInfo.distM) !== null
-                          ? `${tc.distanciaRioMetros ?? clientRiverInfo.distM} m`
-                          : clientRiverInfo.loading
-                          ? "..."
-                          : ">3.5 km"}
-                      </div>
+                      {(() => {
+                        const distRio = tc.distanciaRioMetros ?? clientRiverInfo.distM;
+                        const isCrit = distRio !== null && distRio <= 380;
+                        const isMod = distRio !== null && distRio > 380 && distRio <= 900;
+                        return (
+                          <>
+                            <div
+                              className={`mt-1 text-xs font-extrabold ${
+                                isCrit ? "text-red-700" : isMod ? "text-amber-700" : "text-emerald-700"
+                              }`}
+                            >
+                              {clientRiverInfo.loading
+                                ? "Verificando..."
+                                : isCrit
+                                ? "Cercanía crítica"
+                                : isMod
+                                ? "Cercanía moderada"
+                                : "Sin cercanía crítica"}
+                            </div>
+                            <div className="mt-0.5 text-[10px] text-slate-500">
+                              {distRio !== null
+                                ? `${tc.nombreRioMasCercano || clientRiverInfo.nombre || "Cauce cercano"}`
+                                : "Sin río o quebrada pegada"}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
-                    <div className="rounded-lg bg-white p-2">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold text-slate-500">
-                        <RouteIcon className="h-3 w-3 text-slate-700" /> Acceso
+
+                    <div className="rounded-lg bg-white p-2.5 text-center">
+                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                        <RouteIcon className="h-3 w-3 text-slate-700" /> Accesos
                       </span>
-                      <div className="mt-0.5 font-mono text-xs font-extrabold text-[#003A5D]">
-                        {tc.distanciaRedVialMetros} m
+                      <div
+                        className={`mt-1 text-xs font-extrabold ${
+                          tc.accesoRutas === "Crítico"
+                            ? "text-red-700"
+                            : tc.accesoRutas === "Moderado"
+                            ? "text-amber-700"
+                            : "text-emerald-700"
+                        }`}
+                      >
+                        {tc.accesoRutas === "Crítico"
+                          ? "Acceso difícil"
+                          : tc.accesoRutas === "Moderado"
+                          ? "Acceso regular"
+                          : "Fácil acceso"}
+                      </div>
+                      <div className="mt-0.5 text-[10px] text-slate-500">
+                        {tc.accesoRutas === "Crítico"
+                          ? "Lejos de carretera principal"
+                          : tc.accesoRutas === "Moderado"
+                          ? "Camino rural a distancia media"
+                          : "Vía o carretera cercana"}
                       </div>
                     </div>
                   </div>
                 </div>
 
-                {/* IDEA #1: DETECTOR DE CONTRADICCIÓN EN VISITA */}
+                {/* VERIFICACIÓN DE VISITA EN CAMPO (LLUVIA RECIENTE) */}
                 <div
                   className={`flex flex-col justify-between rounded-xl border p-4 md:col-span-4 print:col-span-4 print:p-3 ${
                     tel.alertaCoherenciaVisita?.activa
@@ -1012,15 +1133,14 @@ function CopilotoClimaticoLightPage() {
                           tel.alertaCoherenciaVisita?.activa ? "text-amber-700" : "text-emerald-700"
                         }`}
                       />
-                      <span>Coherencia de Visita (Últ. 7–14 días)</span>
+                      <span>Verificación de Visita en Campo</span>
                     </div>
-                    <div className="mt-2 flex items-baseline gap-3 font-mono">
-                      <span className="text-lg font-extrabold">
-                        {tel.pptUltimos7dMm ?? 0} mm
-                      </span>
-                      <span className="text-[11px] font-semibold">
-                        en 7 días ({tel.pptUltimos14dMm ?? 0} mm en 14d)
-                      </span>
+                    <div className="mt-2 text-base font-extrabold">
+                      {tel.alertaCoherenciaVisita?.nivel === "ALTA"
+                        ? "Lluvias fuertes recientes"
+                        : tel.alertaCoherenciaVisita?.nivel === "MODERADA"
+                        ? "Lluvias moderadas recientes"
+                        : "Días secos o lluvia ligera"}
                     </div>
                     <p className="mt-1.5 text-[11px] leading-snug">
                       {tel.alertaCoherenciaVisita?.mensaje}
@@ -1147,7 +1267,8 @@ function CopilotoClimaticoLightPage() {
                       tc.trazosQuebradasRios && tc.trazosQuebradasRios.length > 0
                         ? tc.trazosQuebradasRios
                         : clientWaterways;
-                    const vias = tc.trazosVias || [];
+                    const vias =
+                      tc.trazosVias && tc.trazosVias.length > 0 ? tc.trazosVias : clientRoads;
                     const puentes = tc.puentesCercanos || [];
                     const sigridPts = (tc.sigridOficial?.puntosCriticos || []).filter(
                       (p) => typeof p.lat === "number" && typeof p.lng === "number"
@@ -1337,8 +1458,8 @@ function CopilotoClimaticoLightPage() {
                             <rect width="262" height="20" rx="5" fill="rgba(15,23,42,0.8)" />
                             <text x="10" y="13.5" fill="#E2E8F0" fontSize="9" fontWeight="bold">
                               {clientRiverInfo.loading
-                                ? "Buscando ríos y quebradas cercanas (3.5 km)..."
-                                : "Sin quebrada/río principal OSM a < 3.5 km"}
+                                ? "Buscando ríos y quebradas cercanas..."
+                                : "Sin río o quebrada principal cerca del punto"}
                             </text>
                           </g>
                         )}
@@ -1404,27 +1525,69 @@ function CopilotoClimaticoLightPage() {
                   })()}
                 </div>
 
-                {/* Detalle lateral del mapa: Topografía, SIGRID y Puentes */}
+                {/* Detalle lateral del mapa: Ubicación del terreno, Alertas oficiales y Caminos */}
                 <div className="flex flex-col justify-between gap-2.5 md:col-span-5 print:col-span-5">
-                  {/* IDEA #3: ALERTA TOPOGRÁFICA */}
+                  {/* Card 1: Ubicación del Terreno / Riesgo de Empozamiento */}
                   <div className="rounded-xl border border-slate-200 bg-white p-3">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <Mountain className="h-4 w-4 text-amber-600" />
-                      <span>Posición Topográfica del Terreno</span>
+                      <span>Ubicación del Terreno</span>
                     </div>
-                    <div className="mt-1 text-xs font-bold text-slate-900">
-                      {tc.topografiaLocal?.etiqueta || "Referencia altitudinal estándar"}
-                    </div>
-                    <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
-                      {tc.topografiaLocal?.detalle}
-                    </p>
+                    {(() => {
+                      const clasif = tc.topografiaLocal?.clasificacion || "PLANO";
+                      const lluviaFuerte =
+                        tel.pptAcumulada14dMm >= 80 ||
+                        tc.huayco === "Crítica" ||
+                        tc.inundacion === "Crítica";
+
+                      if (clasif === "LADERA_ALTA") {
+                        return (
+                          <>
+                            <div className="mt-1 text-xs font-bold text-emerald-800">
+                              Sin riesgo de empozamiento (terreno en parte alta)
+                            </div>
+                            <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                              {lluviaFuerte
+                                ? "El agua no se estanca aquí, pero como se esperan lluvias fuertes, revisar que no haya derrumbes o arrastre de tierra en la ladera."
+                                : "El agua corre hacia abajo y no se empoza; solo cuidar el viento o frío en las noches."}
+                            </p>
+                          </>
+                        );
+                      }
+                      if (clasif === "DEPRESION_BAJA") {
+                        return (
+                          <>
+                            <div className="mt-1 text-xs font-bold text-red-800">
+                              Zona baja: riesgo de empozamiento
+                            </div>
+                            <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                              {lluviaFuerte
+                                ? "Al estar en zona baja y con lluvias fuertes previstas, el agua puede acumularse rápidamente. Verificar drenajes o canales."
+                                : "Terreno en parte baja; si llueve fuerte puede acumular agua o lodo."}
+                            </p>
+                          </>
+                        );
+                      }
+                      return (
+                        <>
+                          <div className="mt-1 text-xs font-bold text-slate-900">
+                            Terreno plano sin desnivel marcado
+                          </div>
+                          <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                            {lluviaFuerte
+                              ? "Con las lluvias fuertes previstas, verificar que la parcela o local tenga salida de agua para evitar charcos."
+                              : "Condición normal de drenaje para lluvias moderadas."}
+                          </p>
+                        </>
+                      );
+                    })()}
                   </div>
 
-                  {/* IDEA #2: PUNTOS CRÍTICOS SIGRID ANA */}
+                  {/* Card 2: Alertas Oficiales de Riesgo */}
                   <div className="rounded-xl border border-slate-200 bg-white p-3">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <ShieldAlert className="h-4 w-4 text-[#D9381E]" />
-                      <span>CENEPRED / SIGRID · ANA (5 km)</span>
+                      <span>Alertas Oficiales de Riesgo</span>
                     </div>
                     {tc.sigridOficial?.encontroRegistroOficial ? (
                       <ul className="mt-1.5 space-y-1 text-[11px] text-red-900">
@@ -1436,24 +1599,59 @@ function CopilotoClimaticoLightPage() {
                       </ul>
                     ) : (
                       <p className="mt-1 text-[11px] text-emerald-800">
-                        Sin punto crítico oficial registrado a 5 km; se mantiene vigilancia por quebrada OSM.
+                        Sin zonas de desastre oficial registradas cerca; se mantiene vigilancia por lluvias y ríos en el mapa.
                       </p>
                     )}
                   </div>
 
-                  {/* IDEA #4: CONECTIVIDAD VIAL Y PUENTES */}
+                  {/* Card 3: Caminos y Puentes Cercanos */}
                   <div className="rounded-xl border border-slate-200 bg-white p-3">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <RouteIcon className="h-4 w-4 text-sky-700" />
-                      <span>Accesos y Puentes Cercanos</span>
+                      <span>Caminos y Puentes Cercanos</span>
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-700">
-                      Vía más cercana a <strong>{tc.distanciaRedVialMetros} m</strong>
-                      {tc.nombreViaMasCercana ? ` (${tc.nombreViaMasCercana})` : ""}.{" "}
-                      {tc.puentesCercanos && tc.puentesCercanos.length > 0
-                        ? `Se detectaron ${tc.puentesCercanos.length} puente(s)/cruce(s) cercanos (el más próximo a ${tc.puentesCercanos[0]!.distanciaMetros} m).`
-                        : "Sin puentes principales reportados en el radio inmediato."}
-                    </p>
+                    {(() => {
+                      const nombresVias = Array.from(
+                        new Set(
+                          [
+                            tc.nombreViaMasCercana,
+                            ...(tc.trazosVias || []).map((v) => v.nombre),
+                            ...clientRoads.map((r) => r.nombre),
+                          ].filter(
+                            (n): n is string =>
+                              Boolean(n) &&
+                              n !== "Vía local" &&
+                              n !== "Vía de acceso local"
+                          )
+                        )
+                      ).slice(0, 3);
+
+                      return (
+                        <div className="mt-1 space-y-1 text-[11px] text-slate-700">
+                          <p>
+                            {nombresVias.length > 0 ? (
+                              <>
+                                Vías cercanas identificadas:{" "}
+                                <strong className="text-slate-900">{nombresVias.join(", ")}</strong>.
+                              </>
+                            ) : tc.accesoRutas === "Crítico" ? (
+                              "Sin carretera principal cercana; acceso por camino rural alejado."
+                            ) : (
+                              "Acceso por camino o calle local cercano al punto evaluado."
+                            )}
+                          </p>
+                          <p className="text-slate-600">
+                            {tc.puentesCercanos && tc.puentesCercanos.length > 0
+                              ? `Se detectaron ${tc.puentesCercanos.length} puente(s) o cruce(s) en la ruta${
+                                  tc.puentesCercanos[0]?.nombre
+                                    ? ` (${tc.puentesCercanos[0].nombre})`
+                                    : ""
+                                }.`
+                              : "Sin puentes principales reportados en el tramo inmediato."}
+                          </p>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </section>
