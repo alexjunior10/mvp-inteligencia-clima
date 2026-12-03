@@ -160,6 +160,11 @@ interface CopilotoResponsePayload {
     seguroSugerido: string;
     notaSeguro: string;
   };
+  impactoAmpliado?: {
+    tituloBloque: string;
+    tarjeta1: { titulo: string; detalle: string };
+    tarjeta2: { titulo: string; detalle: string };
+  };
   copilotoIa?: {
     modeloUtilizado: string;
     generadoConIaReal: boolean;
@@ -1800,6 +1805,43 @@ function CopilotoClimaticoLightPage() {
                   </div>
                 </div>
               </section>
+
+              {/* 3B. IMPACTO SECTORIAL, ECONÓMICO (BCRP/INEI) Y SALUD (MINSA) */}
+              {resultado.impactoAmpliado && (
+                <section className="rounded-xl border border-slate-200 bg-white p-4 print:p-3 print:break-inside-avoid">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                      {actividad === "PYME" ? (
+                        <Store className="h-4 w-4 text-amber-600" />
+                      ) : (
+                        <Sprout className="h-4 w-4 text-emerald-700" />
+                      )}
+                      <span>{resultado.impactoAmpliado.tituloBloque}</span>
+                    </h3>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
+                      {actividad === "PYME" ? "Enfoque BCRP / INEI + MINSA" : "Enfoque Productivo + MINSA"}
+                    </span>
+                  </div>
+                  <div className="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                      <div className="text-xs font-extrabold text-[#003A5D]">
+                        {resultado.impactoAmpliado.tarjeta1.titulo}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                        {resultado.impactoAmpliado.tarjeta1.detalle}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                      <div className="text-xs font-extrabold text-[#003A5D]">
+                        {resultado.impactoAmpliado.tarjeta2.titulo}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                        {resultado.impactoAmpliado.tarjeta2.detalle}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              )}
 
               {/* 4. PREGUNTAS + RECOMENDACIONES (2 COLUMNAS BALANCEADAS) + OPORTUNIDAD COMERCIAL LOS ANDES */}
               <div className="space-y-4 print:space-y-3">

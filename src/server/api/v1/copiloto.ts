@@ -747,6 +747,11 @@ async function generateCopilotoAiWithGemini(params: {
     detalle: string;
     prioridad: 'ALTA' | 'PREVENTIVA';
   }>;
+  impactoAmpliadoIa?: {
+    tituloBloque: string;
+    tarjeta1: { titulo: string; detalle: string };
+    tarjeta2: { titulo: string; detalle: string };
+  };
 } | null> {
   const apiKey = (process.env['GEMINI_API_KEY'] || '').trim();
   if (!apiKey) return null;
@@ -795,6 +800,15 @@ async function generateCopilotoAiWithGemini(params: {
     ? `${params.alertaCoherenciaVisita.nivel}: ${params.alertaCoherenciaVisita.mensaje}`
     : 'Sin alertas recientes de lluvia en visita';
 
+  const pisoEcologico =
+    params.altitudMsnm < 1200
+      ? 'Selva / Ceja de Selva o Valle Cálido (clima húmedo/cálido)'
+      : params.altitudMsnm <= 2800
+      ? 'Valle Interandino / Quechua (clima templado de ladera)'
+      : 'Sierra Alta / Altoandina (frío nocturno y heladas estacionales)';
+
+  const esPyme = params.req.ruta === 'PYME';
+
   const prompt = `Eres el Copiloto Climático de Caja Los Andes (Perú).
 Analiza la siguiente solicitud territorial y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
 REGLAS ESTRICTAS DE LENGUAJE Y NEGOCIO:
@@ -805,11 +819,17 @@ REGLAS ESTRICTAS DE LENGUAJE Y NEGOCIO:
    - Agropecuario / Rural: Crédito Agropecuario (Agrícola o Pecuario, con frecuencias según ciclo productivo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua, reservorios o drenajes rurales), Crédito Grupal.
    - PYME / Comercio: Crédito PYME (capital de trabajo o activos fijos/resguardo del local), Crédito Mujer Luchadora, Tu Credi Chamba.
    - Seguros públicos: Seguro Agrícola de Rendimiento (cubre cultivos ante lluvias excesivas, heladas y sequías), Seguro Multiriesgo (Negocio Seguro, cubre mercadería y local ante desastres naturales), Seguro de Desgravamen / Microseguro de Vida.
-5. Preguntas de Comité: máximo 2 preguntas breves y directas (1 línea cada una) sobre riesgo climático, camino o fotos de visita.
-6. Recomendaciones: SOLO 2 puntos cortos y accionables (máximo 2 líneas por punto). No repitas la oferta de seguro aquí porque va en su propia tarjeta comercial.
+5. MIRADA INTEGRAL SEGÚN ACTIVIDAD Y PISO ECOLÓGICO (${pisoEcologico}):
+   - ${
+     esPyme
+       ? `ENFOQUE PYME (Economía BCRP/INEI + Salud MINSA): Analiza cómo las lluvias/huaycos o bloqueos de carreteras encarecen alimentos, insumos y fletes (presión de precios/inflación local), reducen márgenes o ventas por menor tránsito, y qué riesgos de salud/operación existen (ej. dengue/leptospirosis tras lluvias en zonas cálidas/húmedas, IRA en sierra alta, cortes de luz/agua).`
+       : `ENFOQUE AGROPECUARIO (Cultivos/Ganado de la zona + Salud MINSA): Analiza qué cultivos o crianzas típicas de ${params.ubicacionTexto} (${pisoEcologico}) sufren más con este clima (ej. rancha/pudrición/hongos/roya por exceso de lluvia, quema de cultivos o estrés de ganado por helada, falta de pasto) Y qué riesgos de salud pueden afectar al titular o trabajadores según MINSA (dengue, malaria o leptospirosis en zonas cálidas/húmedas con agua empozada; infecciones respiratorias/IRA en sierra alta con heladas).`
+   }
+6. Preguntas de Comité: máximo 2 preguntas breves (1 línea) combinando riesgo climático/acceso y el impacto productivo, económico o de salud detectado.
+7. Recomendaciones: SOLO 2 puntos cortos y accionables (máximo 2 líneas por punto). No repitas la oferta comercial de crédito/seguro porque va en su propia tarjeta.
 
 DATOS DETECTADOS EN LA ZONA:
-- Ubicación evaluada: ${params.ubicacionTexto}
+- Ubicación evaluada: ${params.ubicacionTexto} (${pisoEcologico})
 - Relieve / Ubicación del terreno: ${topoDetalle}
 - Zonas de peligro oficial cercanas: ${sigridDetalle}
 - Ríos o quebradas cercanas: ${rioDetalle}
@@ -825,23 +845,42 @@ ACTIVIDAD PRODUCTIVA DEL CLIENTE:
 Devuelve EXACTAMENTE este esquema JSON en español sencillo, breve y directo:
 {
   "resumenEjecutivoIa": "Síntesis clara de máximo 2 a 3 líneas explicando la zona, las alertas críticas, la ubicación del terreno y ríos/caminos cercanos.",
+  "impactoAmpliadoIa": {
+    "tituloBloque": "${
+      esPyme
+        ? 'Impacto Económico, Precios y Salud'
+        : 'Riesgos en Producción de la Zona y Salud'
+    }",
+    "tarjeta1": {
+      "titulo": "${
+        esPyme
+          ? 'Precios, Insumos y Ventas (Visión Económica)'
+          : 'Cultivos o Crianzas Vulnerables en la Zona'
+      }",
+      "detalle": "Máximo 2 líneas cortas y concretas sobre cómo el clima afecta precios/fletes/margen (si es PYME) o los productos agrícolas/pecuarios típicos de esta zona (si es Agro/Pecuario)."
+    },
+    "tarjeta2": {
+      "titulo": "Salud del Titular y Continuidad (Visión MINSA)",
+      "detalle": "Máximo 2 líneas cortas sobre riesgos sanitarios reales de esta zona/clima (ej. dengue, malaria o leptospirosis por lluvias/pozamientos; o infecciones respiratorias por heladas) que puedan frenar el trabajo o pago."
+    }
+  },
   "preguntasIndagacion": [
     {
       "id": "IA-1",
       "foco": "Título corto (3-5 palabras)",
       "pregunta": "Pregunta directa de 1 línea para el asesor",
-      "queValidar": "Evidencia puntual en máximo 12 palabras (ej. Foto fechada del terreno húmedo y drenajes)"
+      "queValidar": "Evidencia puntual en máximo 12 palabras"
     }
   ],
   "recomendacionesOtorgamiento": [
     {
       "titulo": "1. Resguardo en Campo y Pagos",
-      "detalle": "Máximo 2 líneas cortas con la medida física clave y canal de pago alterno si se corta el camino.",
+      "detalle": "Máximo 2 líneas cortas con medida física clave y canal de pago alterno.",
       "prioridad": "ALTA"
     },
     {
       "titulo": "2. Criterio Crediticio y Respaldo SBS",
-      "detalle": "Máximo 2 líneas cortas: evaluar frecuencia de pago / periodo de gracia según producto rural o reprogramación preventiva SBS ante evento severo.",
+      "detalle": "Máximo 2 líneas cortas: evaluar frecuencia/periodo de gracia según producto rural o reprogramación preventiva SBS, más respaldo de salud/seguro.",
       "prioridad": "PREVENTIVA"
     }
   ]
@@ -878,6 +917,9 @@ Devuelve EXACTAMENTE este esquema JSON en español sencillo, breve y directo:
         resumenEjecutivoIa: parsed.resumenEjecutivoIa,
         preguntasIndagacion: parsed.preguntasIndagacion.slice(0, 5),
         recomendacionesOtorgamiento: parsed.recomendacionesOtorgamiento.slice(0, 3),
+        ...(parsed.impactoAmpliadoIa?.tarjeta1 && parsed.impactoAmpliadoIa?.tarjeta2
+          ? { impactoAmpliadoIa: parsed.impactoAmpliadoIa }
+          : {}),
       };
     }
   } catch {
@@ -1190,6 +1232,41 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           : `Ofrecer ${seguroSugerido} como respaldo voluntario frente a cambios del clima.`,
     };
 
+    const zonaCalidaOHumeda = telemetria.altitudMsnm < 2600;
+    const impactoAmpliado = aiResult?.impactoAmpliadoIa || {
+      tituloBloque:
+        body.ruta === 'PYME'
+          ? 'Impacto Económico, Precios y Salud'
+          : 'Riesgos en Producción de la Zona y Salud',
+      tarjeta1:
+        body.ruta === 'PYME'
+          ? {
+              titulo: 'Precios, Insumos y Ventas (Visión Económica)',
+              detalle:
+                inundacion !== 'Sin alerta' || huayco !== 'Sin alerta' || accesoRutas === 'Crítico'
+                  ? 'Lluvias y cortes de vía suelen encarecer alimentos, insumos y fletes locales (presión de precios), reduciendo margen y tránsito de clientes.'
+                  : 'Vigilar variaciones estacionales en precios de abarrotes o insumos agrícolas por cambios de clima en zonas proveedoras.',
+            }
+          : {
+              titulo: 'Cultivos o Crianzas Vulnerables en la Zona',
+              detalle:
+                heladas !== 'Sin alerta'
+                  ? 'Riesgo de quema por heladas en cultivos andinos y estrés térmico o falta de pasto en ganado.'
+                  : inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
+                  ? 'Exceso de humedad favorece hongos, pudrición de raíz/tubérculo y dificultad para sacar la cosecha a mercado.'
+                  : 'Condición climática moderada; mantener control preventivo de plagas y drenajes en parcela.',
+            },
+      tarjeta2: {
+        titulo: 'Salud del Titular y Continuidad (Visión MINSA)',
+        detalle:
+          zonaCalidaOHumeda && (inundacion !== 'Sin alerta' || telemetria.ppt14dMm >= 45)
+            ? 'Agua empozada y humedad elevan riesgo de dengue, malaria o leptospirosis; puede afectar al titular o trabajadores en plena campaña.'
+            : telemetria.altitudMsnm >= 2800 || heladas !== 'Sin alerta'
+            ? 'Frío nocturno y humedad elevan infecciones respiratorias (IRA) en la familia o personal; prever respaldo de mano de obra y Microseguro de Vida.'
+            : 'Mantener higiene de agua y resguardo frente a cambios bruscos de temperatura para evitar paralización del negocio.',
+      },
+    };
+
     return new Response(
       JSON.stringify({
         validacionGeografica: {
@@ -1247,6 +1324,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           contextoVentana: `Tmin 14d de ${telemetria.tmin14d} °C, lluvia 14d de ${telemetria.ppt14dMm} mm y distancia vial OSM de ${osm.distanciaRedVialMetros} m`,
         },
         oportunidadProductoYSeguro,
+        impactoAmpliado,
         copilotoIa: aiResult,
       }),
       { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
