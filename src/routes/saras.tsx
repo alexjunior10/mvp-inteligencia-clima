@@ -319,13 +319,10 @@ function CopilotoClimaticoLightPage() {
     setCustomLng(String(item.lng));
     if (item.vocaciones.includes("Pecuario") && !item.vocaciones.includes("Agrícola")) {
       setActividad("PECUARIO");
-      setGiroLabel(GIROS_POR_ACTIVIDAD.PECUARIO[0]!);
     } else if (item.vocaciones.includes("PYME") && !item.vocaciones.includes("Agrícola")) {
       setActividad("PYME");
-      setGiroLabel(GIROS_POR_ACTIVIDAD.PYME[0]!);
     } else {
       setActividad("AGRICOLA");
-      setGiroLabel(GIROS_POR_ACTIVIDAD.AGRICOLA[0]!);
     }
   };
 
@@ -971,7 +968,7 @@ function CopilotoClimaticoLightPage() {
                     {geo?.ubicacionFormateada || `${distritoActual.distrito}, ${distritoActual.departamento}`}
                   </h2>
                   <p className="mt-0.5 text-xs text-sky-100">
-                    Actividad: <strong>{actividad}</strong> ({giroLabel}) · Altitud: {tc.altitudMsnm} m s. n. m. ·{" "}
+                    Actividad: <strong>{actividadLabel}</strong> ·{" "}
                     Emitido: {new Date().toLocaleDateString("es-PE")}
                   </p>
                 </div>
@@ -1534,13 +1531,13 @@ function CopilotoClimaticoLightPage() {
                       <span>Ubicación del Terreno</span>
                     </div>
                     {(() => {
-                      const clasif = tc.topografiaLocal?.clasificacion || "PLANO";
+                      const pos = tc.topografiaLocal?.posicionRelativa || "terreno_medio";
                       const lluviaFuerte =
                         tel.pptAcumulada14dMm >= 80 ||
                         tc.huayco === "Crítica" ||
                         tc.inundacion === "Crítica";
 
-                      if (clasif === "LADERA_ALTA") {
+                      if (pos === "zona_alta") {
                         return (
                           <>
                             <div className="mt-1 text-xs font-bold text-emerald-800">
@@ -1554,7 +1551,7 @@ function CopilotoClimaticoLightPage() {
                           </>
                         );
                       }
-                      if (clasif === "DEPRESION_BAJA") {
+                      if (pos === "fondo_quebrada") {
                         return (
                           <>
                             <div className="mt-1 text-xs font-bold text-red-800">

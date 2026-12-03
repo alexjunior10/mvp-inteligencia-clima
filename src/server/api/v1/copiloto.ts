@@ -703,9 +703,10 @@ async function generateCopilotoAiWithGemini(params: {
     puntosCriticos: SigridCriticalPoint[];
   };
   topografiaLocal?: {
-    clasificacion: string;
+    posicionRelativa: string;
     diferenciaMetros: number;
-    descripcion: string;
+    etiqueta: string;
+    detalle: string;
   };
   alertaCoherenciaVisita?: {
     activa: boolean;
@@ -773,7 +774,7 @@ async function generateCopilotoAiWithGemini(params: {
     : 'Sin alertas oficiales adicionales en el registro nacional.';
 
   const topoDetalle = params.topografiaLocal
-    ? `${params.topografiaLocal.clasificacion} (${params.topografiaLocal.descripcion})`
+    ? `${params.topografiaLocal.etiqueta} (${params.topografiaLocal.detalle})`
     : 'Terreno sin desnivel marcado';
 
   const lluviaNivelTexto =
