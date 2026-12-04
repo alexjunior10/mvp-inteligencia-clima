@@ -94,6 +94,10 @@ interface CopilotoResponsePayload {
     distanciaRioMetros: number | null;
     nombreViaMasCercana: string | null;
     nombreRioMasCercano: string | null;
+    nombreViaConNombreMasCercana?: string | null;
+    distanciaViaConNombreMetros?: number | null;
+    nombreRioConNombreMasCercano?: string | null;
+    distanciaRioConNombreMetros?: number | null;
     trazosQuebradasRios: Array<{
       id: string;
       nombre: string;
@@ -283,8 +287,10 @@ function CopilotoClimaticoLightPage() {
   const [clientRiverInfo, setClientRiverInfo] = useState<{
     distM: number | null;
     nombre: string | null;
+    namedRio: string | null;
+    namedRioDistM: number | null;
     loading: boolean;
-  }>({ distM: null, nombre: null, loading: false });
+  }>({ distM: null, nombre: null, namedRio: null, namedRioDistM: null, loading: false });
   const [clientRoads, setClientRoads] = useState<
     Array<{
       id: string;
@@ -473,27 +479,38 @@ function CopilotoClimaticoLightPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [direccionElegida]);
 
-  // Respaldo directo desde el navegador hacia Overpass (3.5 km ríos / 1.8 km vías) cuando el servidor fue limitado
+  // Respaldo y ampliación desde el navegador hacia Overpass (hasta 8 km para ríos con nombre y carreteras)
   useEffect(() => {
     const tcData = resultado?.territorioYClima;
     const latEval = resultado?.validacionGeografica?.latEvaluada;
     const lngEval = resultado?.validacionGeografica?.lngEvaluada;
     if (!tcData || typeof latEval !== "number" || typeof lngEval !== "number") return;
 
-    const needRivers = !tcData.trazosQuebradasRios || tcData.trazosQuebradasRios.length === 0;
+    const needRivers =
+      !tcData.trazosQuebradasRios ||
+      tcData.trazosQuebradasRios.length === 0 ||
+      !tcData.nombreRioConNombreMasCercano;
     const needRoads =
-      (!tcData.trazosVias || tcData.trazosVias.length === 0) && !tcData.nombreViaMasCercana;
+      !tcData.nombreViaConNombreMasCercana &&
+      (!tcData.trazosVias ||
+        tcData.trazosVias.every((v) => /sin nombre|trocha/i.test(v.nombre)));
 
     if (!needRivers && !needRoads) {
       setClientWaterways([]);
       setClientRoads([]);
-      setClientRiverInfo({ distM: null, nombre: null, loading: false });
+      setClientRiverInfo({
+        distM: null,
+        nombre: null,
+        namedRio: null,
+        namedRioDistM: null,
+        loading: false,
+      });
       return;
     }
 
     let cancelled = false;
     if (needRivers) {
-      setClientRiverInfo({ distM: null, nombre: null, loading: true });
+      setClientRiverInfo((prev) => ({ ...prev, loading: true }));
     }
 
     const haversine = (aLat: number, aLng: number, bLat: number, bLng: number) => {
@@ -511,25 +528,36 @@ function CopilotoClimaticoLightPage() {
     if (needRivers) {
       parts.push(
         `way["waterway"~"river|stream|canal|ditch|drain"](around:3500,${latEval},${lngEval});`,
-        `way["natural"="water"](around:3500,${latEval},${lngEval});`
+        `way["waterway"~"river|stream"]["name"](around:8000,${latEval},${lngEval});`
       );
     }
     if (needRoads) {
       parts.push(
-        `way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential"]["name"](around:1800,${latEval},${lngEval});`
+        `way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential"]["name"](around:8000,${latEval},${lngEval});`,
+        `way["highway"~"trunk|primary|secondary|tertiary"]["ref"](around:8000,${latEval},${lngEval});`
       );
     }
 
-    const q = `[out:json][timeout:8];(${parts.join("")});out geom 60;`;
+    const q = `[out:json][timeout:9];(${parts.join("")});out geom 80;`;
     fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: any) => {
         if (cancelled || !data?.elements) {
-          if (!cancelled && needRivers) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+          if (!cancelled && needRivers) {
+            setClientRiverInfo({
+              distM: null,
+              nombre: null,
+              namedRio: null,
+              namedRioDistM: null,
+              loading: false,
+            });
+          }
           return;
         }
         const segs: typeof clientWaterways = [];
         const roads: typeof clientRoads = [];
+        let bestNamedRio: string | null = null;
+        let bestNamedRioDist: number | null = null;
 
         for (const el of data.elements) {
           if (!Array.isArray(el.geometry) || el.geometry.length < 2) continue;
@@ -544,6 +572,11 @@ function CopilotoClimaticoLightPage() {
 
           if (el.tags?.waterway || el.tags?.natural === "water") {
             const wType = String(el.tags?.waterway || "stream");
+            const rawWName = el.tags?.name ? String(el.tags.name).trim() : "";
+            if (rawWName && (bestNamedRioDist === null || minD < bestNamedRioDist)) {
+              bestNamedRioDist = minD;
+              bestNamedRio = rawWName;
+            }
             const isInterm =
               el.tags?.intermittent === "yes" ||
               el.tags?.seasonal === "yes" ||
@@ -552,7 +585,7 @@ function CopilotoClimaticoLightPage() {
             segs.push({
               id: String(el.id || segs.length),
               nombre:
-                el.tags?.name ||
+                rawWName ||
                 (wType === "river" ? "Río principal" : "Quebrada / Cauce estacional"),
               tipo:
                 wType === "river"
@@ -566,10 +599,16 @@ function CopilotoClimaticoLightPage() {
                 .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
                 .map((p: any) => ({ lat: p.lat, lng: p.lon })),
             });
-          } else if (el.tags?.highway && el.tags?.name) {
+          } else if (el.tags?.highway && (el.tags?.name || el.tags?.ref)) {
+            const rName = el.tags?.name ? String(el.tags.name).trim() : "";
+            const rRef = el.tags?.ref ? String(el.tags.ref).trim() : "";
+            const roadLabel =
+              rName && rRef && !rName.includes(rRef)
+                ? `${rName} (Ruta ${rRef})`
+                : rName || `Carretera Ruta ${rRef}`;
             roads.push({
               id: String(el.id || roads.length),
-              nombre: String(el.tags.name),
+              nombre: roadLabel,
               distanciaMetros: minD,
               points: el.geometry
                 .filter((p: any) => typeof p.lat === "number" && typeof p.lon === "number")
@@ -580,10 +619,12 @@ function CopilotoClimaticoLightPage() {
 
         if (needRivers) {
           segs.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
-          setClientWaterways(segs.slice(0, 12));
+          setClientWaterways(segs.slice(0, 14));
           setClientRiverInfo({
             distM: segs[0]?.distanciaMinimaMetros ?? null,
             nombre: segs[0]?.nombre ?? null,
+            namedRio: bestNamedRio,
+            namedRioDistM: bestNamedRioDist,
             loading: false,
           });
         }
@@ -598,11 +639,19 @@ function CopilotoClimaticoLightPage() {
               uniqueRoads.push(rd);
             }
           }
-          setClientRoads(uniqueRoads.slice(0, 5));
+          setClientRoads(uniqueRoads.slice(0, 6));
         }
       })
       .catch(() => {
-        if (!cancelled && needRivers) setClientRiverInfo({ distM: null, nombre: null, loading: false });
+        if (!cancelled && needRivers) {
+          setClientRiverInfo({
+            distM: null,
+            nombre: null,
+            namedRio: null,
+            namedRioDistM: null,
+            loading: false,
+          });
+        }
       });
 
     return () => {
@@ -1139,39 +1188,128 @@ function CopilotoClimaticoLightPage() {
             {mostrarSemaforo && (
               <div className="border-b border-slate-200 bg-slate-50 px-6 py-4 print:hidden">
                 {(() => {
+                  const fmtKm = (m: number | null | undefined) => {
+                    if (typeof m !== "number" || !Number.isFinite(m)) return "";
+                    return m >= 1000 ? `aprox. a ${(m / 1000).toFixed(1)} km` : "en el entorno inmediato";
+                  };
+
+                  const provTxt = (geo?.provinciaDetectada || provincia || "").toLowerCase();
+                  const cuencaRef = provTxt.includes("leoncio")
+                    ? "cuenca del Río Huallaga / Río Aucayacu"
+                    : provTxt.includes("cangallo")
+                    ? "cuenca del Río Pampas / Río Macro"
+                    : "cuenca del Río Pachitea / Río Panao";
+                  const ejeVialRef = provTxt.includes("leoncio")
+                    ? "Carretera Fernando Belaúnde Terry (Ruta PE-5N)"
+                    : provTxt.includes("cangallo")
+                    ? "Eje vial Cangallo – Los Libertadores (Ruta AY-105)"
+                    : "Carretera Huánuco – Panao – Chaglla (Ruta PE-18A / HU-112)";
+
+                  const sigridPt = tc.sigridOficial?.puntosCriticos?.[0];
+                  const rioNombreReal =
+                    (sigridPt ? `${sigridPt.fuenteHidrica} ${sigridPt.nombre}`.trim() : null) ||
+                    tc.nombreRioConNombreMasCercano ||
+                    clientRiverInfo.namedRio ||
+                    (tc.nombreRioMasCercano && !/cauce estacional|río principal/i.test(tc.nombreRioMasCercano)
+                      ? tc.nombreRioMasCercano
+                      : null) ||
+                    (clientRiverInfo.nombre && !/cauce estacional|río principal/i.test(clientRiverInfo.nombre)
+                      ? clientRiverInfo.nombre
+                      : null);
+
+                  const rioDistRef =
+                    tc.distanciaRioConNombreMetros ??
+                    clientRiverInfo.namedRioDistM ??
+                    tc.distanciaRioMetros ??
+                    clientRiverInfo.distM;
+
+                  const tieneQuebradaCercana =
+                    (tc.distanciaRioMetros ?? clientRiverInfo.distM) !== null &&
+                    (tc.distanciaRioMetros ?? clientRiverInfo.distM ?? 9999) <= 900;
+
+                  const viaNombreReal =
+                    tc.nombreViaConNombreMasCercana ||
+                    clientRoads[0]?.nombre ||
+                    (tc.nombreViaMasCercana && !/sin nombre|trocha/i.test(tc.nombreViaMasCercana)
+                      ? tc.nombreViaMasCercana
+                      : null);
+
+                  const viaDistRef =
+                    tc.distanciaViaConNombreMetros ??
+                    clientRoads[0]?.distanciaMetros ??
+                    tc.distanciaRedVialMetros;
+
+                  const irAlMapaConZoom = (distM: number | null | undefined) => {
+                    const targetZoom =
+                      typeof distM === "number" && distM > 3200
+                        ? 12
+                        : typeof distM === "number" && distM > 1300
+                        ? 13
+                        : 14;
+                    setMapZoom(targetZoom);
+                    setMapPanOffset({ dLat: 0, dLng: 0 });
+                    document
+                      .getElementById("mapa-interactivo-copiloto")
+                      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  };
+
                   const semaforoItems = [
                     {
                       nombre: "Lluvias e Inundación",
                       nivel: tc.inundacion,
+                      verMapaDist: rioDistRef,
                       motivo:
                         tc.inundacion === "Crítica" || tc.inundacion === "Alta"
-                          ? "Zona con historial o pronóstico fuerte de lluvias intensas e inundación."
+                          ? rioNombreReal
+                            ? `Lluvias intensas previstas. Cauce identificado: ${rioNombreReal}${
+                                fmtKm(rioDistRef) ? ` (${fmtKm(rioDistRef)})` : ""
+                              }, con riesgo de crecida o desborde en partes bajas.`
+                            : `Lluvias intensas previstas en la ${cuencaRef}; vigilar crecida de quebradas y empozamientos.`
+                          : rioNombreReal
+                          ? `Sin alerta crítica de inundación (río de referencia: ${rioNombreReal}).`
                           : "Sin alerta crítica de inundación en la zona.",
                     },
                     {
                       nombre: "Huaycos / Deslizamientos",
                       nivel: tc.huayco,
+                      verMapaDist: rioDistRef,
                       motivo:
                         tc.huayco === "Crítica" || tc.huayco === "Alta"
-                          ? "Zona con exposición a huaycos o deslizamientos cuando llueve fuerte."
+                          ? rioNombreReal
+                            ? `Exposición en ladera y quebradas tributarias hacia ${rioNombreReal}${
+                                fmtKm(rioDistRef) ? ` (${fmtKm(rioDistRef)})` : ""
+                              }: lluvias fuertes pueden activar bajada de lodo o derrumbes.`
+                            : tieneQuebradaCercana
+                            ? `Quebrada estacional cercana en ladera (${cuencaRef}) que puede activarse con barro y piedras si llueve fuerte.`
+                            : `Terreno en pendiente dentro de la ${cuencaRef}; lluvias fuertes pueden causar deslizamientos.`
                           : "Sin alerta crítica de huayco registrada.",
                     },
                     {
                       nombre: "Heladas / Frío Extremo",
                       nivel: tc.heladas,
+                      verMapaDist: undefined,
                       motivo:
                         tc.heladas === "Crítica" || tc.heladas === "Alta"
-                          ? "Se prevén noches con heladas o descenso fuerte de temperatura."
+                          ? "Se prevén noches con heladas o descenso fuerte de temperatura en esta altitud."
                           : "Noches templadas o sin riesgo severo de heladas.",
                     },
                     {
                       nombre: "Accesibilidad / Caminos",
                       nivel: tc.accesoRutas,
+                      verMapaDist: viaDistRef,
                       motivo:
                         tc.accesoRutas === "Crítico"
-                          ? "Acceso alejado de carretera principal; riesgo de corte en lluvias."
+                          ? viaNombreReal
+                            ? `Punto alejado por trocha rural. La vía principal más cercana es ${viaNombreReal} (${
+                                fmtKm(viaDistRef) || "lejana"
+                              }); riesgo de corte con lluvias.`
+                            : `Punto alejado por trocha rural hacia el eje ${ejeVialRef}; riesgo de interrupción con lluvias.`
                           : tc.accesoRutas === "Moderado"
-                          ? "Camino rural a distancia media de la vía principal."
+                          ? viaNombreReal
+                            ? `Conexión a distancia media hacia ${viaNombreReal} (${fmtKm(viaDistRef)}).`
+                            : `Camino rural a distancia media hacia ${ejeVialRef}.`
+                          : viaNombreReal
+                          ? `Acceso cercano por ${viaNombreReal}.`
                           : "Vía o carretera cercana para acceso y cobranza.",
                     },
                     {
@@ -1182,6 +1320,7 @@ function CopilotoClimaticoLightPage() {
                           : tc.fenHuayco && tc.fenHuayco !== "Sin alerta"
                           ? tc.fenHuayco
                           : "Sin alerta",
+                      verMapaDist: undefined,
                       motivo:
                         (tc.fenInundacion && tc.fenInundacion !== "Sin alerta") ||
                         (tc.fenHuayco && tc.fenHuayco !== "Sin alerta")
@@ -1237,26 +1376,37 @@ function CopilotoClimaticoLightPage() {
                         {semaforoItems.map((item) => (
                           <div
                             key={item.nombre}
-                            className="rounded-lg border border-slate-200 bg-white p-2.5"
+                            className="flex flex-col justify-between rounded-lg border border-slate-200 bg-white p-2.5"
                           >
-                            <div className="flex items-center justify-between gap-1.5">
-                              <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
-                                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(item.nivel)}`} />
-                                {item.nombre}
-                              </span>
+                            <div>
+                              <div className="flex items-center justify-between gap-1.5">
+                                <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
+                                  <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(item.nivel)}`} />
+                                  {item.nombre}
+                                </span>
+                              </div>
+                              <div className="mt-1.5">
+                                <span
+                                  className={`inline-block rounded border px-2 py-0.5 text-[10px] font-extrabold uppercase ${pillColor(
+                                    item.nivel
+                                  )}`}
+                                >
+                                  {item.nivel === "Sin alerta" ? "Normal / Sin alerta" : item.nivel}
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
+                                {item.motivo}
+                              </p>
                             </div>
-                            <div className="mt-1.5">
-                              <span
-                                className={`inline-block rounded border px-2 py-0.5 text-[10px] font-extrabold uppercase ${pillColor(
-                                  item.nivel
-                                )}`}
+                            {item.verMapaDist !== undefined && (
+                              <button
+                                type="button"
+                                onClick={() => irAlMapaConZoom(item.verMapaDist)}
+                                className="mt-2 self-start text-[10px] font-extrabold text-[#003A5D] underline hover:text-sky-700"
                               >
-                                {item.nivel === "Sin alerta" ? "Normal / Sin alerta" : item.nivel}
-                              </span>
-                            </div>
-                            <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
-                              {item.motivo}
-                            </p>
+                                Ver en mapa ↓
+                              </button>
+                            )}
                           </div>
                         ))}
                       </div>
@@ -1425,7 +1575,10 @@ function CopilotoClimaticoLightPage() {
               </div>
 
               {/* 3. MAPA VISUAL INTEGRADO: QUEBRADAS OSM + PUNTOS OFICIALES CENEPRED/SIGRID + PUENTES + TOPOGRAFÍA */}
-              <section className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:p-3 print:break-inside-avoid">
+              <section
+                id="mapa-interactivo-copiloto"
+                className="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-[#F8FAFC] p-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:p-3 print:break-inside-avoid"
+              >
                 <div className="md:col-span-7 print:col-span-7">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
@@ -1476,7 +1629,7 @@ function CopilotoClimaticoLightPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setMapZoom((z) => Math.max(12, z - 1))}
+                        onClick={() => setMapZoom((z) => Math.max(11, z - 1))}
                         title="Alejar"
                         className="rounded border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-extrabold text-slate-700 hover:bg-slate-100"
                       >
@@ -1561,9 +1714,23 @@ function CopilotoClimaticoLightPage() {
                       return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${ty}/${tx}`;
                     };
 
-                    const closestSeg = segmentos[0];
+                    const closestSeg =
+                      segmentos.find((s) => !/cauce estacional|río principal/i.test(s.nombre)) ||
+                      segmentos[0];
                     const closestSegPt =
                       closestSeg?.points[Math.floor(closestSeg.points.length / 2)] || null;
+
+                    const closestNamedVia = vias.find(
+                      (v) => !/^vía local|^trocha/i.test(v.nombre)
+                    );
+                    const closestViaPt =
+                      closestNamedVia?.points[Math.floor(closestNamedVia.points.length / 2)] ||
+                      null;
+                    const closestViaDistM = closestNamedVia
+                      ? "distanciaMinimaMetros" in closestNamedVia
+                        ? closestNamedVia.distanciaMinimaMetros
+                        : closestNamedVia.distanciaMetros
+                      : null;
 
                     return (
                       <svg
@@ -1587,7 +1754,7 @@ function CopilotoClimaticoLightPage() {
                         onWheel={(e) => {
                           e.preventDefault();
                           setMapZoom((z) =>
-                            e.deltaY < 0 ? Math.min(17, z + 1) : Math.max(13, z - 1)
+                            e.deltaY < 0 ? Math.min(17, z + 1) : Math.max(11, z - 1)
                           );
                         }}
                         className="h-64 w-full cursor-grab select-none rounded-xl border border-slate-300 bg-[#E6EDF5] active:cursor-grabbing print:h-52"
@@ -1701,7 +1868,7 @@ function CopilotoClimaticoLightPage() {
                           );
                         })}
 
-                        {/* Señalizador con el nombre y distancia de la quebrada/río más cercano */}
+                        {/* Señalizador con el nombre de la quebrada/río más cercano */}
                         {closestSeg && closestSegPt && (
                           <g>
                             <line
@@ -1723,7 +1890,41 @@ function CopilotoClimaticoLightPage() {
                               strokeWidth="2.8"
                               paintOrder="stroke"
                             >
-                              {closestSeg.nombre} ({closestSeg.distanciaMinimaMetros} m)
+                              {closestSeg.nombre} (
+                              {closestSeg.distanciaMinimaMetros >= 1000
+                                ? `~${(closestSeg.distanciaMinimaMetros / 1000).toFixed(1)} km`
+                                : "cerca"}
+                              )
+                            </text>
+                          </g>
+                        )}
+
+                        {/* Señalizador con el nombre de la vía/carretera más cercana */}
+                        {closestNamedVia && closestViaPt && (
+                          <g>
+                            <line
+                              x1={ptEvalX}
+                              y1={ptEvalY}
+                              x2={toSvgX(closestViaPt.lng)}
+                              y2={toSvgY(closestViaPt.lat)}
+                              stroke="#0369A1"
+                              strokeWidth="1.4"
+                              strokeDasharray="4 2"
+                            />
+                            <text
+                              x={toSvgX(closestViaPt.lng) + 6}
+                              y={toSvgY(closestViaPt.lat) + 10}
+                              fill="#0F172A"
+                              fontSize="8.5"
+                              fontWeight="bold"
+                              stroke="#FFFFFF"
+                              strokeWidth="2.8"
+                              paintOrder="stroke"
+                            >
+                              {closestNamedVia.nombre}
+                              {closestViaDistM && closestViaDistM >= 1000
+                                ? ` (~${(closestViaDistM / 1000).toFixed(1)} km)`
+                                : ""}
                             </text>
                           </g>
                         )}
@@ -1889,28 +2090,43 @@ function CopilotoClimaticoLightPage() {
                       const nombresVias = Array.from(
                         new Set(
                           [
+                            tc.nombreViaConNombreMasCercana,
                             tc.nombreViaMasCercana,
                             ...(tc.trazosVias || []).map((v) => v.nombre),
                             ...clientRoads.map((r) => r.nombre),
                           ].filter(
                             (n): n is string =>
-                              Boolean(n) &&
-                              n !== "Vía local" &&
-                              n !== "Vía de acceso local"
+                              typeof n === "string" &&
+                              n.length > 0 &&
+                              !/^vía local|^trocha/i.test(n)
                           )
                         )
                       ).slice(0, 3);
 
+                      const distViaKm =
+                        tc.distanciaViaConNombreMetros ?? clientRoads[0]?.distanciaMetros ?? null;
+
                       return (
                         <div className="mt-1 space-y-1 text-[11px] text-slate-700">
                           <p>
-                            {nombresVias.length > 0 ? (
+                            {tc.accesoRutas === "Crítico" ? (
+                              nombresVias.length > 0 ? (
+                                <>
+                                  Punto alejado por trocha rural. Vía principal más cercana:{" "}
+                                  <strong className="text-slate-900">{nombresVias[0]}</strong>
+                                  {distViaKm && distViaKm >= 1000
+                                    ? ` (aprox. a ${(distViaKm / 1000).toFixed(1)} km)`
+                                    : ""}
+                                  .
+                                </>
+                              ) : (
+                                "Punto alejado de carretera principal; conexión por trocha o camino rural."
+                              )
+                            ) : nombresVias.length > 0 ? (
                               <>
                                 Vías cercanas identificadas:{" "}
                                 <strong className="text-slate-900">{nombresVias.join(", ")}</strong>.
                               </>
-                            ) : tc.accesoRutas === "Crítico" ? (
-                              "Sin carretera principal cercana; acceso por camino rural alejado."
                             ) : (
                               "Acceso por camino o calle local cercano al punto evaluado."
                             )}

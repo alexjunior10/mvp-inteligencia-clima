@@ -418,11 +418,15 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
   distanciaRioMetros: number | null;
   nombreViaMasCercana?: string;
   nombreRioMasCercano?: string;
+  nombreViaConNombreMasCercana?: string;
+  distanciaViaConNombreMetros: number | null;
+  nombreRioConNombreMasCercano?: string;
+  distanciaRioConNombreMetros: number | null;
   trazosQuebradasRios: OsmWaterwaySegment[];
   puentesCercanos: OsmBridgeItem[];
   trazosVias: OsmRoadSegment[];
 }> {
-  const query = `[out:json][timeout:6];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:1200,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:1500,${lat},${lng}););out geom 60;`;
+  const query = `[out:json][timeout:7];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:1800,${lat},${lng});way["highway"~"trunk|primary|secondary|tertiary|unclassified"]["name"](around:8000,${lat},${lng});way["highway"~"trunk|primary|secondary|tertiary"]["ref"](around:8000,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:2500,${lat},${lng});way["waterway"~"river|stream"]["name"](around:8000,${lat},${lng}););out geom 80;`;
   const endpoints = [
     'https://overpass-api.de/api/interpreter',
     'https://overpass.kumi.systems/api/interpreter',
@@ -441,12 +445,17 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       const data: any = await res.json();
       const elements: any[] = data.elements || [];
 
-      let minRoadDist = 1200;
+      let minRoadDist = 2500;
       let roadsWithin500 = 0;
       let closestRoadName: string | undefined;
+      let minNamedRoadDist: number | null = null;
+      let closestNamedRoad: string | undefined;
 
       let minWaterDist: number | null = null;
       let closestWaterName: string | undefined;
+      let minNamedWaterDist: number | null = null;
+      let closestNamedWater: string | undefined;
+
       const trazosQuebradasRios: OsmWaterwaySegment[] = [];
       const puentesCercanos: OsmBridgeItem[] = [];
       const trazosVias: OsmRoadSegment[] = [];
@@ -473,10 +482,24 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
         if (!Number.isFinite(minElDist)) continue;
 
         if (el.tags?.highway) {
-          const roadName = el.tags.name || el.tags.ref || el.tags.highway;
+          const rawName = el.tags.name ? String(el.tags.name).trim() : '';
+          const rawRef = el.tags.ref ? String(el.tags.ref).trim() : '';
+          const namedLabel =
+            rawName && rawRef && !rawName.includes(rawRef)
+              ? `${rawName} (Ruta ${rawRef})`
+              : rawName || (rawRef ? `Carretera Ruta ${rawRef}` : '');
+
+          const fallbackRoadLabel =
+            namedLabel ||
+            (el.tags.highway === 'track' ? 'Trocha / camino rural' : 'Vía local sin nombre');
+
           if (minElDist < minRoadDist) {
             minRoadDist = minElDist;
-            closestRoadName = roadName;
+            closestRoadName = namedLabel || undefined;
+          }
+          if (namedLabel && (minNamedRoadDist === null || minElDist < minNamedRoadDist)) {
+            minNamedRoadDist = minElDist;
+            closestNamedRoad = namedLabel;
           }
           if (minElDist <= 500) roadsWithin500++;
 
@@ -485,7 +508,7 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
             if (midPt && typeof midPt.lat === 'number' && typeof midPt.lon === 'number') {
               puentesCercanos.push({
                 id: String(el.id || puentesCercanos.length),
-                nombre: el.tags.name || (el.tags.ford ? 'Baden / cruce de río' : 'Puente vehicular/rural'),
+                nombre: rawName || (el.tags.ford ? 'Badén / cruce de río' : 'Puente vehicular/rural'),
                 distanciaMetros: minElDist,
                 lat: midPt.lat,
                 lng: midPt.lon,
@@ -493,10 +516,10 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
             }
           }
 
-          if (geom.length >= 2 && trazosVias.length < 8) {
+          if (geom.length >= 2 && (namedLabel || minElDist <= 1800)) {
             trazosVias.push({
               id: String(el.id || trazosVias.length),
-              nombre: String(roadName),
+              nombre: fallbackRoadLabel,
               distanciaMinimaMetros: minElDist,
               points: geom
                 .filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number')
@@ -507,15 +530,16 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
 
         if (el.tags?.waterway) {
           const wType = String(el.tags.waterway);
+          const rawWName = el.tags.name ? String(el.tags.name).trim() : '';
           const isIntermittent =
             el.tags.intermittent === 'yes' ||
             el.tags.seasonal === 'yes' ||
             wType === 'stream' ||
             wType === 'drain' ||
-            /quebrada|riachuelo|seco/i.test(String(el.tags.name || ''));
+            /quebrada|riachuelo|seco/i.test(rawWName);
 
           const labelName =
-            el.tags.name ||
+            rawWName ||
             (wType === 'river'
               ? 'Río principal'
               : wType === 'canal' || wType === 'ditch'
@@ -525,6 +549,10 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
           if (minWaterDist === null || minElDist < minWaterDist) {
             minWaterDist = minElDist;
             closestWaterName = labelName;
+          }
+          if (rawWName && (minNamedWaterDist === null || minElDist < minNamedWaterDist)) {
+            minNamedWaterDist = minElDist;
+            closestNamedWater = rawWName;
           }
 
           if (geom.length >= 2) {
@@ -551,17 +579,22 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       puentesCercanos.sort((a, b) => a.distanciaMetros - b.distanciaMetros);
       trazosVias.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
 
+      const bestRoad = closestRoadName || closestNamedRoad;
       return {
         overpassOk: true,
         distanciaRedVialMetros: minRoadDist,
         rutasDentro500m: roadsWithin500,
         cercaRioQuebrada: minWaterDist !== null && minWaterDist <= 450,
         distanciaRioMetros: minWaterDist,
-        ...(closestRoadName ? { nombreViaMasCercana: closestRoadName } : {}),
+        ...(bestRoad ? { nombreViaMasCercana: bestRoad } : {}),
         ...(closestWaterName ? { nombreRioMasCercano: closestWaterName } : {}),
-        trazosQuebradasRios: trazosQuebradasRios.slice(0, 12),
+        ...(closestNamedRoad ? { nombreViaConNombreMasCercana: closestNamedRoad } : {}),
+        distanciaViaConNombreMetros: minNamedRoadDist,
+        ...(closestNamedWater ? { nombreRioConNombreMasCercano: closestNamedWater } : {}),
+        distanciaRioConNombreMetros: minNamedWaterDist,
+        trazosQuebradasRios: trazosQuebradasRios.slice(0, 14),
         puentesCercanos: puentesCercanos.slice(0, 4),
-        trazosVias: trazosVias.slice(0, 6),
+        trazosVias: trazosVias.slice(0, 8),
       };
     } catch {
       // probar siguiente espejo Overpass
@@ -575,6 +608,8 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
     rutasDentro500m: 1,
     cercaRioQuebrada: false,
     distanciaRioMetros: null,
+    distanciaViaConNombreMetros: null,
+    distanciaRioConNombreMetros: null,
     puentesCercanos: [],
     trazosVias: [],
     trazosQuebradasRios: [],
@@ -1402,6 +1437,10 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           distanciaRioMetros: osm.distanciaRioMetros,
           nombreViaMasCercana: osm.nombreViaMasCercana || null,
           nombreRioMasCercano: osm.nombreRioMasCercano || null,
+          nombreViaConNombreMasCercana: osm.nombreViaConNombreMasCercana || null,
+          distanciaViaConNombreMetros: osm.distanciaViaConNombreMetros ?? null,
+          nombreRioConNombreMasCercano: osm.nombreRioConNombreMasCercano || null,
+          distanciaRioConNombreMetros: osm.distanciaRioConNombreMetros ?? null,
           trazosQuebradasRios: osm.trazosQuebradasRios || [],
           puentesCercanos: osm.puentesCercanos || [],
           trazosVias: osm.trazosVias || [],
