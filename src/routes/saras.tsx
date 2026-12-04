@@ -202,11 +202,42 @@ function CopilotoClimaticoLightPage() {
   const [provincia, setProvincia] = useState<string>(pilotoDefault.provincia);
   const [distritoId, setDistritoId] = useState<string>(pilotoDefault.id);
 
-  // Modo opcional GPS / coordenada exacta
+  // Modo opcional GPS / búsqueda por dirección
   const [usarCoordenadaExacta, setUsarCoordenadaExacta] = useState(false);
+  const [mostrarBuscadorDireccion, setMostrarBuscadorDireccion] = useState(false);
+  const [addressQuery, setAddressQuery] = useState("");
+  const [addressSearching, setAddressSearching] = useState(false);
+  const [addressError, setAddressError] = useState<string | null>(null);
+  const [direccionElegida, setDireccionElegida] = useState<string | null>(null);
+  const [addressResults, setAddressResults] = useState<
+    Array<{ id: string; label: string; sublabel: string; lat: number; lng: number; fuente: string }>
+  >([]);
   const [customLat, setCustomLat] = useState<string>(String(pilotoDefault.lat));
   const [customLng, setCustomLng] = useState<string>(String(pilotoDefault.lng));
   const [gpsStatus, setGpsStatus] = useState<string | null>(null);
+
+  const handleBuscarDireccion = async () => {
+    const q = addressQuery.trim();
+    if (q.length < 2) return;
+    setAddressSearching(true);
+    setAddressError(null);
+    try {
+      const ctx = `${distritoActual.distrito.split(" (")[0]}, ${provincia}, ${departamento}`;
+      const res = await fetch(
+        `/api/v1/copiloto/geocode?q=${encodeURIComponent(q)}&context=${encodeURIComponent(ctx)}`
+      );
+      const data = await res.json();
+      const list = Array.isArray(data?.results) ? data.results : [];
+      setAddressResults(list);
+      if (list.length === 0) {
+        setAddressError("No se encontraron coincidencias. Prueba agregando el distrito o usa GPS.");
+      }
+    } catch {
+      setAddressError("No se pudo consultar el buscador de direcciones.");
+    } finally {
+      setAddressSearching(false);
+    }
+  };
 
   // Actividad del cliente (2 clics)
   const [actividad, setActividad] = useState<ActividadTipo>("AGRICOLA");
@@ -424,6 +455,16 @@ function CopilotoClimaticoLightPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [distritoId]);
+
+  // Re-evaluar automáticamente al elegir una dirección en el buscador
+  useEffect(() => {
+    if (direccionElegida && usarCoordenadaExacta) {
+      setMapPanOffset({ dLat: 0, dLng: 0 });
+      setMapZoom(15);
+      evaluarRiesgo();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [direccionElegida]);
 
   // Respaldo directo desde el navegador hacia Overpass (3.5 km ríos / 1.8 km vías) cuando el servidor fue limitado
   useEffect(() => {
@@ -860,11 +901,29 @@ function CopilotoClimaticoLightPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setUsarCoordenadaExacta(!usarCoordenadaExacta)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100"
+                onClick={() => {
+                  if (usarCoordenadaExacta && !mostrarBuscadorDireccion) {
+                    setUsarCoordenadaExacta(false);
+                    setDireccionElegida(null);
+                    setGpsStatus(null);
+                  } else {
+                    setMostrarBuscadorDireccion((v) => !v);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg border px-3 py-2 text-xs font-bold transition ${
+                  mostrarBuscadorDireccion || direccionElegida
+                    ? "border-sky-300 bg-sky-50 text-[#003A5D]"
+                    : "border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                }`}
               >
-                <Compass className="h-3.5 w-3.5 text-[#003A5D]" />
-                <span>{usarCoordenadaExacta ? "Volver a Distrito" : "Coordenada exacta (opcional)"}</span>
+                <MapPin className="h-3.5 w-3.5 text-[#003A5D]" />
+                <span>
+                  {direccionElegida
+                    ? "Cambiar dirección"
+                    : mostrarBuscadorDireccion
+                    ? "Cerrar dirección"
+                    : "Buscar dirección (opcional)"}
+                </span>
               </button>
 
               <button
@@ -892,30 +951,78 @@ function CopilotoClimaticoLightPage() {
             </div>
           </div>
 
-          {usarCoordenadaExacta && (
-            <div className="mt-3 grid grid-cols-2 gap-3 rounded-xl border border-sky-200 bg-[#F0F6FC] p-3">
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-[#003A5D]">
-                  Latitud (ej. -9.8975)
-                </label>
+          {direccionElegida && (
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-[#003A5D]">
+              <span>
+                <strong>Dirección seleccionada:</strong> {direccionElegida}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setUsarCoordenadaExacta(false);
+                  setDireccionElegida(null);
+                  setAddressResults([]);
+                }}
+                className="font-bold text-sky-800 underline hover:text-sky-950"
+              >
+                Volver a referencia distrital
+              </button>
+            </div>
+          )}
+
+          {mostrarBuscadorDireccion && (
+            <div className="mt-3 rounded-xl border border-sky-200 bg-[#F0F6FC] p-3">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#003A5D]">
+                Escribe una calle, jirón o centro poblado (ej. Jr. Lima, Panao o Caserío Chaglla)
+              </label>
+              <div className="mt-1.5 flex flex-wrap gap-2">
                 <input
                   type="text"
-                  value={customLat}
-                  onChange={(e) => setCustomLat(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs"
+                  value={addressQuery}
+                  onChange={(e) => setAddressQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleBuscarDireccion();
+                    }
+                  }}
+                  placeholder="Ej. Jr. Huánuco 240, Panao o Centro Poblado..."
+                  className="min-w-[220px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900"
                 />
+                <button
+                  type="button"
+                  onClick={handleBuscarDireccion}
+                  disabled={addressSearching || addressQuery.trim().length < 2}
+                  className="rounded-lg bg-[#003A5D] px-4 py-2 text-xs font-bold text-white hover:bg-sky-900 disabled:opacity-50"
+                >
+                  {addressSearching ? "Buscando..." : "Buscar"}
+                </button>
               </div>
-              <div>
-                <label className="block text-[10px] font-bold uppercase text-[#003A5D]">
-                  Longitud (ej. -75.9939)
-                </label>
-                <input
-                  type="text"
-                  value={customLng}
-                  onChange={(e) => setCustomLng(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono text-xs"
-                />
-              </div>
+              {addressError && (
+                <p className="mt-2 text-[11px] font-medium text-amber-800">{addressError}</p>
+              )}
+              {addressResults.length > 0 && (
+                <div className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {addressResults.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setUsarCoordenadaExacta(true);
+                        setCustomLat(item.lat.toFixed(5));
+                        setCustomLng(item.lng.toFixed(5));
+                        setDireccionElegida(`${item.label} (${item.sublabel})`);
+                        setMostrarBuscadorDireccion(false);
+                        setGpsStatus(null);
+                      }}
+                      className="flex flex-col items-start rounded-lg border border-slate-200 bg-white px-3 py-2 text-left transition hover:border-[#003A5D] hover:bg-sky-50"
+                    >
+                      <span className="text-xs font-extrabold text-[#003A5D]">{item.label}</span>
+                      <span className="text-[10px] text-slate-600">{item.sublabel}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

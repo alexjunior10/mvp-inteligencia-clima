@@ -1341,3 +1341,118 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
     );
   }
 }
+
+/**
+ * GET /api/v1/copiloto/geocode?q=...&context=...
+ * Buscador gratuito de direcciones, jirones y centros poblados en Perú
+ * (OpenStreetMap Nominatim + Open-Meteo Geocoding, sin necesidad de API Key).
+ */
+export async function handleGeocodeAddress(url: URL): Promise<Response> {
+  const q = (url.searchParams.get('q') || '').trim();
+  const context = (url.searchParams.get('context') || '').trim();
+
+  if (q.length < 2) {
+    return new Response(JSON.stringify({ results: [] }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
+
+  type GeoItem = {
+    id: string;
+    label: string;
+    sublabel: string;
+    lat: number;
+    lng: number;
+    fuente: string;
+  };
+
+  const results: GeoItem[] = [];
+
+  const fetchNominatim = async (queryText: string): Promise<GeoItem[]> => {
+    try {
+      const endpoint = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        queryText
+      )}&countrycodes=pe&format=jsonv2&limit=5&addressdetails=1&accept-language=es`;
+      const res = await fetch(endpoint, {
+        headers: { 'User-Agent': 'CajaLosAndes-CopilotoClima/1.0 (piloto-sar)' },
+        signal: AbortSignal.timeout(4500),
+      });
+      if (!res.ok) return [];
+      const arr = (await res.json()) as any[];
+      if (!Array.isArray(arr)) return [];
+      return arr
+        .filter((item) => item?.lat && item?.lon)
+        .map((item, idx) => {
+          const addr = item.address || {};
+          const road = addr.road || addr.pedestrian || addr.residential || addr.hamlet || addr.village || item.name;
+          const num = addr.house_number ? ` ${addr.house_number}` : '';
+          const city = addr.town || addr.city || addr.village || addr.municipality || addr.county || '';
+          const region = addr.state || addr.region || '';
+          const shortTitle = road ? `${road}${num}` : String(item.display_name || '').split(',')[0] || q;
+          const sub = [city, region].filter(Boolean).join(', ') || String(item.display_name || '');
+          return {
+            id: `nom-${item.place_id || idx}`,
+            label: shortTitle,
+            sublabel: sub,
+            lat: Number(item.lat),
+            lng: Number(item.lon),
+            fuente: 'OpenStreetMap',
+          };
+        });
+    } catch {
+      return [];
+    }
+  };
+
+  const fetchOpenMeteoGeo = async (queryText: string): Promise<GeoItem[]> => {
+    try {
+      const endpoint = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+        queryText
+      )}&count=5&language=es&format=json&countryCode=PE`;
+      const res = await fetch(endpoint, { signal: AbortSignal.timeout(4000) });
+      if (!res.ok) return [];
+      const data = (await res.json()) as any;
+      const arr = Array.isArray(data?.results) ? data.results : [];
+      return arr
+        .filter((item: any) => typeof item?.latitude === 'number' && typeof item?.longitude === 'number')
+        .map((item: any, idx: number) => ({
+          id: `om-${item.id || idx}`,
+          label: String(item.name || q),
+          sublabel: [item.admin3, item.admin2, item.admin1].filter(Boolean).join(', ') || 'Perú',
+          lat: Number(item.latitude),
+          lng: Number(item.longitude),
+          fuente: 'Centro poblado',
+        }));
+    } catch {
+      return [];
+    }
+  };
+
+  const queryWithContext = context && !q.includes(',') ? `${q}, ${context}` : q;
+  const [nomPrimary, omResults] = await Promise.all([
+    fetchNominatim(queryWithContext),
+    fetchOpenMeteoGeo(q),
+  ]);
+
+  let nomList = nomPrimary;
+  if (nomList.length === 0 && queryWithContext !== q) {
+    nomList = await fetchNominatim(q);
+  }
+
+  for (const item of [...nomList, ...omResults]) {
+    if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) continue;
+    const dup = results.some(
+      (r) =>
+        Math.abs(r.lat - item.lat) < 0.0015 &&
+        Math.abs(r.lng - item.lng) < 0.0015 &&
+        r.label.toLowerCase() === item.label.toLowerCase()
+    );
+    if (!dup) results.push(item);
+  }
+
+  return new Response(JSON.stringify({ results: results.slice(0, 6) }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json; charset=utf-8' },
+  });
+}

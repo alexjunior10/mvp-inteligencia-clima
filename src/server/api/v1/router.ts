@@ -27,7 +27,7 @@ import {
   handleSyncSources,
 } from './sources';
 import { handleEditorialSession } from './auth';
-import { handleEvaluateCopiloto } from './copiloto';
+import { handleEvaluateCopiloto, handleGeocodeAddress } from './copiloto';
 import { handleGetBoletinOficina } from './boletin-oficina';
 
 export async function handleApiV1Request(request: Request): Promise<Response> {
@@ -53,6 +53,10 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
     switch (pathname) {
       case '/api/v1/locations':
         response = await handleGetLocations();
+        break;
+
+      case '/api/v1/copiloto/geocode':
+        response = await handleGeocodeAddress(url);
         break;
 
       case '/api/v1/weather/forecast':
