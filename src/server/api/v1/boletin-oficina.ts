@@ -76,6 +76,20 @@ export interface BoletinOficinaPayload {
     nombreRioMasCercano: string | null;
     distanciaViaMetros: number;
     nombreViaMasCercana: string | null;
+    trazosQuebradasRios?: Array<{
+      id: string;
+      nombre: string;
+      tipo: 'rio' | 'quebrada_intermitente' | 'canal';
+      intermitente: boolean;
+      distanciaMinimaMetros: number;
+      points: Array<{ lat: number; lng: number }>;
+    }>;
+    trazosVias?: Array<{
+      id: string;
+      nombre: string;
+      distanciaMinimaMetros: number;
+      points: Array<{ lat: number; lng: number }>;
+    }>;
   };
   noticias: NoticiaClimaticaItem[];
   editorial: {
@@ -181,15 +195,17 @@ async function fetchQuickMeteoForEstablecimiento(
       const ppt7dMm = Number(ppts.reduce((a, b) => a + (Number(b) || 0), 0).toFixed(1));
 
       const alertaPrincipal =
-        tmin7d <= -1
-          ? `Frío fuerte / helada (${tmin7d} °C)`
-          : ppt7dMm >= 45
-          ? `Lluvias fuertes (${ppt7dMm} mm)`
-          : tmin7d <= 3
-          ? `Noches frías (${tmin7d} °C)`
-          : ppt7dMm >= 18
-          ? `Lluvias moderadas (${ppt7dMm} mm)`
-          : 'Clima tranquilo esta semana';
+        tmin7d <= 0
+          ? 'Heladas nocturnas previstas'
+          : ppt7dMm >= 50
+          ? 'Lluvias muy fuertes previstas'
+          : ppt7dMm >= 25
+          ? 'Lluvias moderadas a fuertes'
+          : tmin7d <= 4.5
+          ? 'Noches frías (cercanas a helada)'
+          : ppt7dMm >= 8
+          ? 'Lluvias ligeras esta semana'
+          : 'Pocas lluvias / Clima tranquilo';
 
       return {
         nombre: est.nombre,
@@ -218,10 +234,14 @@ async function fetchQuickMeteoForEstablecimiento(
     ppt7dMm: oficinaClimaBase.ppt7dMm,
     alertaPrincipal:
       oficinaClimaBase.tmin7d <= 0
-        ? `Noches de helada (${oficinaClimaBase.tmin7d} °C)`
-        : oficinaClimaBase.ppt7dMm >= 35
-        ? `Lluvias frecuentes (${oficinaClimaBase.ppt7dMm} mm)`
-        : 'Clima estable',
+        ? 'Heladas nocturnas previstas'
+        : oficinaClimaBase.ppt7dMm >= 50
+        ? 'Lluvias muy fuertes previstas'
+        : oficinaClimaBase.ppt7dMm >= 25
+        ? 'Lluvias moderadas a fuertes'
+        : oficinaClimaBase.tmin7d <= 4.5
+        ? 'Noches frías (cercanas a helada)'
+        : 'Pocas lluvias / Clima estable',
   };
 }
 
@@ -279,37 +299,106 @@ async function fetchSigridForOffice(lat: number, lng: number) {
 }
 
 async function fetchOsmForOffice(lat: number, lng: number) {
-  try {
-    const query = `[out:json][timeout:4];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential"](around:2000,${lat},${lng});way["waterway"~"river|stream|canal"](around:1200,${lat},${lng}););out center 35;`;
-    const res = await fetch('https://overpass-api.de/api/interpreter', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(query)}`,
-      signal: AbortSignal.timeout(4000),
-    });
+  const query = `[out:json][timeout:5];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential"](around:2000,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:2200,${lat},${lng}););out geom 60;`;
+  const endpoints = [
+    'https://overpass.private.coffee/api/interpreter',
+    'https://overpass-api.de/api/interpreter',
+  ];
 
-    if (res.ok) {
+  for (const endpoint of endpoints) {
+    try {
+      const res = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+        headers: {
+          'User-Agent': 'CajaLosAndes-BoletinOficina/1.0',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(4500),
+      });
+
+      if (!res.ok) continue;
       const data: any = await res.json();
       const elements: any[] = data.elements || [];
       let minRoad = 1500;
       let roadName: string | null = null;
       let minWater: number | null = null;
       let waterName: string | null = null;
+      const trazosQuebradasRios: NonNullable<BoletinOficinaPayload['territorio']['trazosQuebradasRios']> = [];
+      const trazosVias: NonNullable<BoletinOficinaPayload['territorio']['trazosVias']> = [];
 
       for (const el of elements) {
-        const cLat = el.center?.lat ?? el.lat;
-        const cLon = el.center?.lon ?? el.lon;
-        if (typeof cLat !== 'number' || typeof cLon !== 'number') continue;
-        const dist = Math.round(haversineMeters(lat, lng, cLat, cLon));
-        if (el.tags?.highway && dist < minRoad) {
-          minRoad = dist;
-          roadName = el.tags.name || el.tags.ref || null;
+        const geom: Array<{ lat: number; lon: number }> = Array.isArray(el.geometry)
+          ? el.geometry
+          : el.center || (el.lat && el.lon)
+          ? [{ lat: el.center?.lat ?? el.lat, lon: el.center?.lon ?? el.lon }]
+          : [];
+        if (geom.length === 0) continue;
+
+        let minDist = Infinity;
+        for (const pt of geom) {
+          if (typeof pt.lat !== 'number' || typeof pt.lon !== 'number') continue;
+          const d = Math.round(haversineMeters(lat, lng, pt.lat, pt.lon));
+          if (d < minDist) minDist = d;
         }
-        if (el.tags?.waterway && (minWater === null || dist < minWater)) {
-          minWater = dist;
-          waterName = el.tags.name || el.tags.waterway || null;
+        if (!Number.isFinite(minDist)) continue;
+
+        if (el.tags?.highway) {
+          const rName = el.tags.name || el.tags.ref || null;
+          if (minDist < minRoad) {
+            minRoad = minDist;
+            roadName = rName;
+          }
+          if (geom.length >= 2 && trazosVias.length < 8) {
+            trazosVias.push({
+              id: String(el.id || trazosVias.length),
+              nombre: String(rName || 'Vía local'),
+              distanciaMinimaMetros: minDist,
+              points: geom
+                .filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number')
+                .map((p) => ({ lat: p.lat, lng: p.lon })),
+            });
+          }
+        }
+        if (el.tags?.waterway) {
+          const wType = String(el.tags.waterway);
+          const isInterm =
+            el.tags.intermittent === 'yes' ||
+            el.tags.seasonal === 'yes' ||
+            wType === 'stream' ||
+            wType === 'drain';
+          const wLabel =
+            el.tags.name ||
+            (wType === 'river'
+              ? 'Río principal'
+              : wType === 'canal' || wType === 'ditch'
+              ? 'Canal / Acequia'
+              : 'Quebrada / Cauce estacional');
+
+          if (minWater === null || minDist < minWater) {
+            minWater = minDist;
+            waterName = el.tags.name || null;
+          }
+          if (geom.length >= 2) {
+            trazosQuebradasRios.push({
+              id: String(el.id || trazosQuebradasRios.length),
+              nombre: wLabel,
+              tipo:
+                wType === 'river'
+                  ? 'rio'
+                  : wType === 'canal' || wType === 'ditch'
+                  ? 'canal'
+                  : 'quebrada_intermitente',
+              intermitente: isInterm,
+              distanciaMinimaMetros: minDist,
+              points: geom
+                .filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number')
+                .map((p) => ({ lat: p.lat, lng: p.lon })),
+            });
+          }
         }
       }
+
+      trazosQuebradasRios.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
+      trazosVias.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
 
       return {
         cercaRioQuebrada: minWater !== null && minWater <= 450,
@@ -317,10 +406,12 @@ async function fetchOsmForOffice(lat: number, lng: number) {
         nombreRioMasCercano: waterName,
         distanciaViaMetros: minRoad,
         nombreViaMasCercana: roadName,
+        trazosQuebradasRios: trazosQuebradasRios.slice(0, 12),
+        trazosVias: trazosVias.slice(0, 8),
       };
+    } catch {
+      // intentar siguiente espejo
     }
-  } catch {
-    // fallback silencioso
   }
 
   return {
@@ -329,6 +420,8 @@ async function fetchOsmForOffice(lat: number, lng: number) {
     nombreRioMasCercano: null,
     distanciaViaMetros: 250,
     nombreViaMasCercana: null,
+    trazosQuebradasRios: [],
+    trazosVias: [],
   };
 }
 
@@ -497,7 +590,7 @@ async function generateEditorialWithGemini(params: {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
   const prompt = `Eres un asesor cercano y práctico de Caja Los Andes (Perú) redactando un boletín semanal para los asesores y clientes de la ${oficina.oficina} (${oficina.region}, Dpto. ${oficina.departamento}).
-REGLA DE TONO: Escribe en lenguaje 100% COLOQUIAL, CERCANO, CLARO Y FÁCIL DE ENTENDER (como habla la gente en campo y en tienda). PROHIBIDO usar palabras técnicas difíciles como "anomalía pluviométrica", "flujo de detritos", "evapotranspiración", "precipitación acumulada", "estrés hídrico" o códigos internos. Usa expresiones claras como "lluvias fuertes", "bajada de agua y barro por quebradas", "noches de helada", "cuidar las crías", "subir los sacos sobre parihuelas".
+REGLA DE TONO: Escribe en lenguaje 100% COLOQUIAL, CERCANO, CLARO Y FÁCIL DE ENTENDER (como habla la gente en campo y en tienda). PROHIBIDO usar palabras técnicas o medidas en "mm" o "m s. n. m." ("anomalía pluviométrica", "flujo de detritos", "evapotranspiración", "precipitación acumulada", "estrés hídrico", "16.4 mm"). Usa expresiones claras como "lluvias muy fuertes", "lluvias moderadas", "bajada de agua y barro por quebradas", "noches de helada", "cuidar las crías", "subir los sacos sobre parihuelas".
 
 DATOS REALES DE ESTA OFICINA Y SUS ESTABLECIMIENTOS:
 - Vocaciones económicas de la zona: ${oficina.vocaciones.join(', ')}
