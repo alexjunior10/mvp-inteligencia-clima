@@ -885,10 +885,10 @@ async function generateCopilotoAiWithGemini(params: {
         : 'Zona Pachitea/Panao (Huánuco): Principal zona papera (papa nativa y blanca), maíz amiláceo, olluco y granadilla. Con lluvias fuertes y humedad se dispara la RANCHA (tizón tardío, plaga más destructiva de la papa), pudrición de tubérculos, gorgojo de los Andes y lavado de abonos en ladera.'
       : ubLower.includes('leoncio prado') || ubLower.includes('aucayacu') || ubLower.includes('crespo')
       ? esPyme
-        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Acopiadores de cacao/plátano, bodegas, ferreterías y restaurantes en el eje de la Carretera Fernando Belaúnde Terry. Alta humedad genera moho/fermentación en granos y mercadería; huaycos encarecen fletes/alimentos; riesgo alto de dengue y leptospirosis en el personal.'
+        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Acopiadores de cacao/plátano/papaya, bodegas, ferreterías y restaurantes en el eje de la Carretera Fernando Belaúnde Terry. Alta humedad genera moho/fermentación en granos y fruta; huaycos encarecen fletes/alimentos; riesgo alto de dengue y leptospirosis en el personal.'
         : esPecuario
-        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Ganado vacuno tropical (carne/doble propósito), porcinos y aves. Inundación de potreros degrada pasturas causando desnutrición, proliferación de garrapatas, parásitos gastrointestinales, rabia silvestre (murciélagos) y peste porcina sin vacunación.'
-        : 'Zona Aucayacu / Alto Huallaga (Huánuco): Cultivos eje de cacao, plátano/banano, café, arroz y yuca. Lluvias y calor disparan MONILIASIS (mazorcas manchadas/momificadas), escoba de bruja y mazorquero en cacao; sigatoka negra, picudo negro y caída de plantas por viento/inundación en plátano.'
+        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Predomina crianza familiar de aves de corral (gallinas/pollos), porcinos y en menor escala vacuno tropical. Exceso de lluvias y humedad en galpones dispara enfermedades respiratorias aviares, coccidiosis/Newcastle en gallinas, peste porcina, garrapatas y anegamiento de corrales.'
+        : 'Zona Aucayacu / Alto Huallaga (Huánuco): Cultivos eje de plátano/banano, papaya, cacao, café y yuca. Lluvias y calor disparan MONILIASIS y escoba de bruja en cacao; sigatoka negra y caída de plantas en plátano; y pudrición radicular/antracnosis por encharcamiento en papaya.'
       : ubLower.includes('cangallo') || ubLower.includes('morochucos')
       ? esPyme
         ? 'Zona Los Morochucos / Cangallo (Ayacucho): Plantas queseras/lácteas, acopio de leche, tiendas de forraje/insumos veterinarios y comercio en ferias. Heladas o sequía reducen el acopio de leche encareciendo el insumo lácteo, suben el precio del heno/afrecho y bajan la liquidez familiar.'
@@ -1406,17 +1406,17 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
             }
           : esPecuario
           ? {
-              titulo: 'Ganado y Producción Expuesta en la Zona',
+              titulo: 'Crianza y Producción Expuesta en la Zona',
               detalle: esMorochucos
                 ? 'Ganado vacuno lechero, ovinos y alpacas expuestos a quema de pastos cultivados y caída diaria de leche.'
                 : esAucayacu
-                ? 'Ganado vacuno tropical y porcinos expuestos a anegamiento de potreros y pérdida de condición corporal.'
+                ? 'Crianza familiar de gallinas/aves de corral, porcinos y vacuno tropical expuesta a humedad en galpones y corrales anegados.'
                 : 'Ganado vacuno, ovino y porcino familiar expuesto a corrales enlodados y menor acceso a pastoreo.',
             }
           : {
               titulo: 'Cultivos Principales Expuestos en la Zona',
               detalle: esAucayacu
-                ? 'Parcelas de cacao, plátano, café y yuca sensibles al exceso de lluvias, inundación y vientos fuertes.'
+                ? 'Parcelas de plátano, papaya, cacao y yuca muy sensibles al exceso de lluvias, encharcamiento y vientos.'
                 : esMorochucos
                 ? 'Campañas de papa, quinua, cebada y pastos cultivados (alfalfa/avena) vulnerables a heladas y lluvias frías.'
                 : 'Cultivos de papa nativa/blanca, maíz amiláceo y olluco en ladera expuestos a lluvias intensas y arrastre de suelo.',
@@ -1430,17 +1430,17 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
             }
           : esPecuario
           ? {
-              titulo: 'Nutrición Animal, Pastos y Sanidad (SENASA)',
+              titulo: 'Nutrición Animal, Galpones y Sanidad (SENASA)',
               detalle: esMorochucos
                 ? 'Riesgo de desnutrición del hato por escasez de pasto, abortos y neumonía en terneros si no hay heno ni cobertizo.'
                 : esAucayacu
-                ? 'Degradación de pasturas genera desnutrición; vigilar garrapatas, parásitos internos y rabia silvestre.'
+                ? 'Humedad dispara coccidiosis/males respiratorios en gallinas, peste porcina y garrapatas; elevar pisos de galpón y vacunar.'
                 : 'Suelo húmedo y barro favorecen pierna negra (carbunco), alicuya hepática y desnutrición por falta de forraje limpio.',
             }
           : {
               titulo: 'Plagas y Enfermedades del Cultivo (SENASA)',
               detalle: esAucayacu
-                ? 'Alta humedad dispara moniliasis y escoba de bruja en cacao, así como sigatoka negra y picudo en plátano.'
+                ? 'Alta humedad dispara sigatoka en plátano, pudrición de raíz/antracnosis en papaya y moniliasis en cacao.'
                 : esMorochucos
                 ? 'Cambios bruscos de frío y humedad favorecen quema foliar por helada, rancha en papa y mildiu en quinua.'
                 : 'Alta humedad dispara la rancha (tizón tardío) y pudrición de tubérculos en papa si no hay drenaje ni control oportuno.',

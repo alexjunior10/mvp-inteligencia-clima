@@ -2388,13 +2388,134 @@ function CopilotoClimaticoLightPage() {
                     </div>
                   </div>
 
-                  {/* Recomendaciones para la Evaluación */}
+                  {/* Recomendaciones para la Evaluación + Imagen Referencial por Zona y Sector */}
                   <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-6 print:col-span-6 print:p-3">
                     <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                       <span>Recomendaciones para la Evaluación ({recomendacionesAlineadas.length})</span>
                     </h3>
-                    <div className="mt-3 space-y-2.5">
+
+                    {(() => {
+                      const ubTxt = `${geo?.ubicacionFormateada || ""} ${provincia} ${distritoActual.distrito}`.toLowerCase();
+                      const esAuc =
+                        ubTxt.includes("leoncio") ||
+                        ubTxt.includes("aucayacu") ||
+                        ubTxt.includes("crespo") ||
+                        (tc.altitudMsnm > 0 && tc.altitudMsnm < 1400);
+                      const esMoro =
+                        ubTxt.includes("cangallo") ||
+                        ubTxt.includes("morochucos") ||
+                        ubTxt.includes("ayacucho") ||
+                        tc.altitudMsnm >= 3050;
+
+                      const zonaSlug = esAuc ? "aucayacu" : esMoro ? "morochucos" : "panao";
+                      const actSlug =
+                        actividad === "PYME"
+                          ? "pyme"
+                          : actividad === "PECUARIO"
+                          ? "pecuario"
+                          : "agricola";
+
+                      const metaVisual =
+                        zonaSlug === "aucayacu"
+                          ? actividad === "PYME"
+                            ? {
+                                badge: "Selva Alta · Comercio y Acopio",
+                                chips: ["Cacao y granos", "Fruta tropical", "Uso de parihuelas"],
+                                caption:
+                                  "Almacenamiento elevado sobre parihuelas para evitar moho y humedad en mercadería.",
+                              }
+                            : actividad === "PECUARIO"
+                            ? {
+                                badge: "Selva Alta · Aves y Crianza Menor",
+                                chips: ["Gallinas de corral", "Porcinos", "Galpón elevado"],
+                                caption:
+                                  "En selva alta predominan aves de corral y porcinos: priorizar galpones ventilados y secos.",
+                              }
+                            : {
+                                badge: "Selva Alta · Cultivos Tropicales",
+                                chips: ["Plátano / Banano", "Papaya", "Cacao"],
+                                caption:
+                                  "Drenaje limpio en plátano, papaya y cacao para prevenir pudrición radicular y moniliasis.",
+                              }
+                          : zonaSlug === "morochucos"
+                          ? actividad === "PYME"
+                            ? {
+                                badge: "Altoandino · Lácteos y Comercio",
+                                chips: ["Plantas queseras", "Insumos ganaderos", "Acopio local"],
+                                caption:
+                                  "Resguardo de insumos y continuidad de acopio lácteo ante heladas o lluvias en ruta.",
+                              }
+                            : actividad === "PECUARIO"
+                            ? {
+                                badge: "Altoandino · Cuenca Lechera",
+                                chips: ["Ganado vacuno lechero", "Reserva de heno", "Cobertizo térmico"],
+                                caption:
+                                  "Cobertizo térmico y reserva de alfalfa/heno para evitar desnutrición y caída de leche.",
+                              }
+                            : {
+                                badge: "Altoandino · Granos y Tubérculos",
+                                chips: ["Quinua", "Papa", "Pastos cultivados"],
+                                caption:
+                                  "Protección de brotes de quinua, papa y pastos forrajeros frente a heladas nocturnas.",
+                              }
+                          : actividad === "PYME"
+                          ? {
+                              badge: "Sierra Interandina · Acopio e Insumos",
+                              chips: ["Acopio de papa", "Agroquímicos", "Abarrotes"],
+                              caption:
+                                "Tarimas secas en almacén y previsión de stock ante retrasos viales por lluvias.",
+                            }
+                          : actividad === "PECUARIO"
+                          ? {
+                              badge: "Sierra Interandina · Ganadería Familiar",
+                              chips: ["Vacuno y ovino", "Cobertizo seco", "Sanidad SENASA"],
+                              caption:
+                                "Corrales drenados, forraje limpio y vacunación preventiva frente al barro y frío.",
+                            }
+                          : {
+                              badge: "Sierra Interandina · Zona Papera",
+                              chips: ["Papa nativa y blanca", "Maíz amiláceo", "Control de rancha"],
+                              caption:
+                                "Zanjas de desviación en ladera y manejo preventivo contra la rancha en papa.",
+                            };
+
+                      return (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                          <div className="relative h-36 w-full sm:h-40 print:h-28">
+                            <img
+                              src={`/images/copiloto/${zonaSlug}-${actSlug}.jpg`}
+                              alt={metaVisual.badge}
+                              className="h-full w-full object-cover"
+                              loading="lazy"
+                            />
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+                            <div className="absolute top-2.5 left-2.5">
+                              <span className="rounded-full bg-[#003A5D]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
+                                {metaVisual.badge}
+                              </span>
+                            </div>
+                            <div className="absolute right-2.5 bottom-2 left-2.5">
+                              <div className="flex flex-wrap gap-1">
+                                {metaVisual.chips.map((c) => (
+                                  <span
+                                    key={c}
+                                    className="rounded bg-amber-400/95 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-950"
+                                  >
+                                    {c}
+                                  </span>
+                                ))}
+                              </div>
+                              <p className="mt-1 text-[10.5px] leading-tight font-medium text-slate-100">
+                                {metaVisual.caption}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
+                    <div className="mt-2.5 space-y-2.5">
                       {recomendacionesAlineadas.map((rec, idx) => (
                         <div
                           key={idx}
