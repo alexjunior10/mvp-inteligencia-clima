@@ -705,14 +705,16 @@ export async function handleGetBoletinOficina(url: URL): Promise<Response> {
         if (est.tipo === 'Oficina') {
           const alertaPrincipal =
             meteo.tmin7d <= -1
-              ? `Frío fuerte / helada (${meteo.tmin7d} °C)`
-              : meteo.ppt7dMm >= 45
-              ? `Lluvias fuertes (${meteo.ppt7dMm} mm)`
+              ? 'Heladas nocturnas previstas'
+              : meteo.ppt7dMm >= 60
+              ? 'Lluvias muy fuertes previstas'
+              : meteo.ppt7dMm >= 25
+              ? 'Lluvias moderadas a fuertes'
               : meteo.tmin7d <= 3
-              ? `Noches frías (${meteo.tmin7d} °C)`
-              : meteo.ppt7dMm >= 18
-              ? `Lluvias moderadas (${meteo.ppt7dMm} mm)`
-              : 'Clima tranquilo esta semana';
+              ? 'Noches frías (cercanas a helada)'
+              : meteo.ppt7dMm >= 8
+              ? 'Lluvias ligeras esta semana'
+              : 'Pocas lluvias / Clima tranquilo';
           return {
             nombre: est.nombre,
             tipo: est.tipo,
