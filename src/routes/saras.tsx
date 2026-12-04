@@ -539,8 +539,22 @@ function CopilotoClimaticoLightPage() {
     }
 
     const q = `[out:json][timeout:9];(${parts.join("")});out geom 80;`;
-    fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(q)}`)
-      .then((r) => (r.ok ? r.json() : null))
+    const fetchOverpassWithFallback = async () => {
+      const mirrors = [
+        "https://overpass.private.coffee/api/interpreter",
+        "https://overpass-api.de/api/interpreter",
+      ];
+      for (const m of mirrors) {
+        try {
+          const r = await fetch(`${m}?data=${encodeURIComponent(q)}`);
+          if (r.ok) return await r.json();
+        } catch {
+          // siguiente espejo
+        }
+      }
+      return null;
+    };
+    fetchOverpassWithFallback()
       .then((data: any) => {
         if (cancelled || !data?.elements) {
           if (!cancelled && needRivers) {

@@ -428,16 +428,36 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
 }> {
   const query = `[out:json][timeout:7];(way["highway"~"trunk|primary|secondary|tertiary|unclassified|residential|track"](around:1800,${lat},${lng});way["highway"~"trunk|primary|secondary|tertiary|unclassified"]["name"](around:8000,${lat},${lng});way["highway"~"trunk|primary|secondary|tertiary"]["ref"](around:8000,${lat},${lng});way["waterway"~"river|stream|canal|ditch|drain"](around:2500,${lat},${lng});way["waterway"~"river|stream"]["name"](around:8000,${lat},${lng}););out geom 80;`;
   const endpoints = [
+    'https://overpass.private.coffee/api/interpreter',
     'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
   ];
+
+  let nominatimFallbackRoad: string | undefined;
+  const nominatimRoadPromise = fetch(
+    `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=jsonv2&zoom=16&accept-language=es`,
+    {
+      headers: { 'User-Agent': 'CajaLosAndes-CopilotoClima/1.0', Accept: 'application/json' },
+      signal: AbortSignal.timeout(3500),
+    }
+  )
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: any) => {
+      const road = d?.address?.road ? String(d.address.road).trim() : '';
+      const place = d?.address?.village || d?.address?.hamlet || d?.address?.suburb || '';
+      if (road) {
+        const formattedRoad = /^[A-Z]{2}-\d+/i.test(road) ? `Carretera / Ruta ${road}` : road;
+        nominatimFallbackRoad = place ? `${formattedRoad} (sector ${place})` : formattedRoad;
+      }
+    })
+    .catch(() => {});
 
   for (const endpoint of endpoints) {
     try {
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
+      const res = await fetch(`${endpoint}?data=${encodeURIComponent(query)}`, {
+        headers: {
+          'User-Agent': 'CajaLosAndes-CopilotoClima/1.0',
+          Accept: 'application/json',
+        },
         signal: AbortSignal.timeout(6500),
       });
 
@@ -579,7 +599,9 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
       puentesCercanos.sort((a, b) => a.distanciaMetros - b.distanciaMetros);
       trazosVias.sort((a, b) => a.distanciaMinimaMetros - b.distanciaMinimaMetros);
 
-      const bestRoad = closestRoadName || closestNamedRoad;
+      await nominatimRoadPromise;
+      const finalNamedRoad = closestNamedRoad || nominatimFallbackRoad;
+      const bestRoad = closestRoadName || finalNamedRoad;
       return {
         overpassOk: true,
         distanciaRedVialMetros: minRoadDist,
@@ -588,7 +610,7 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
         distanciaRioMetros: minWaterDist,
         ...(bestRoad ? { nombreViaMasCercana: bestRoad } : {}),
         ...(closestWaterName ? { nombreRioMasCercano: closestWaterName } : {}),
-        ...(closestNamedRoad ? { nombreViaConNombreMasCercana: closestNamedRoad } : {}),
+        ...(finalNamedRoad ? { nombreViaConNombreMasCercana: finalNamedRoad } : {}),
         distanciaViaConNombreMetros: minNamedRoadDist,
         ...(closestNamedWater ? { nombreRioConNombreMasCercano: closestNamedWater } : {}),
         distanciaRioConNombreMetros: minNamedWaterDist,
@@ -601,13 +623,20 @@ async function fetchOsmRoadAndRiverProximity(lat: number, lng: number): Promise<
     }
   }
 
-  // Si ningún espejo Overpass respondió a tiempo, NO dibujar curvas falsas repetidas
+  await nominatimRoadPromise;
+  // Si ningún espejo Overpass respondió a tiempo, conservar la vía real detectada por Nominatim
   return {
     overpassOk: false,
     distanciaRedVialMetros: 450,
     rutasDentro500m: 1,
     cercaRioQuebrada: false,
     distanciaRioMetros: null,
+    ...(nominatimFallbackRoad
+      ? {
+          nombreViaMasCercana: nominatimFallbackRoad,
+          nombreViaConNombreMasCercana: nominatimFallbackRoad,
+        }
+      : {}),
     distanciaViaConNombreMetros: null,
     distanciaRioConNombreMetros: null,
     puentesCercanos: [],
