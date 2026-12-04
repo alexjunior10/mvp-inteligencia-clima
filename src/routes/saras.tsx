@@ -1792,21 +1792,21 @@ function CopilotoClimaticoLightPage() {
 
                     const vWX = toWorldX(viewLng);
                     const vWY = toWorldY(viewLat);
-                    const toSvgX = (lng: number) => 250 + (toWorldX(lng) - vWX);
-                    const toSvgY = (lat: number) => 140 + (toWorldY(lat) - vWY);
+                    const toSvgX = (lng: number) => 300 + (toWorldX(lng) - vWX);
+                    const toSvgY = (lat: number) => 180 + (toWorldY(lat) - vWY);
 
                     const baseTileX = Math.floor(vWX / 256);
                     const baseTileY = Math.floor(vWY / 256);
                     const tiles: Array<{ tx: number; ty: number; x: number; y: number }> = [];
-                    for (let dx = -1; dx <= 1; dx++) {
+                    for (let dx = -2; dx <= 2; dx++) {
                       for (let dy = -1; dy <= 1; dy++) {
                         const tx = baseTileX + dx;
                         const ty = baseTileY + dy;
                         tiles.push({
                           tx,
                           ty,
-                          x: tx * 256 - vWX + 250,
-                          y: ty * 256 - vWY + 140,
+                          x: tx * 256 - vWX + 300,
+                          y: ty * 256 - vWY + 180,
                         });
                       }
                     }
@@ -1861,7 +1861,7 @@ function CopilotoClimaticoLightPage() {
 
                     return (
                       <svg
-                        viewBox="0 0 500 280"
+                        viewBox="0 0 600 360"
                         onPointerDown={(e) => setDragState({ x: e.clientX, y: e.clientY })}
                         onPointerMove={(e) => {
                           if (!dragState) return;
@@ -1884,7 +1884,7 @@ function CopilotoClimaticoLightPage() {
                             e.deltaY < 0 ? Math.min(17, z + 1) : Math.max(11, z - 1)
                           );
                         }}
-                        className="h-64 w-full cursor-grab select-none rounded-xl border border-slate-300 bg-[#E6EDF5] active:cursor-grabbing print:h-52"
+                        className="h-80 w-full cursor-grab select-none rounded-xl border border-slate-300 bg-[#E6EDF5] active:cursor-grabbing sm:h-[380px] print:h-64"
                       >
                         {/* Mapa hidrográfico/topográfico o satelital real por distrito */}
                         {tiles.map((t) => (
@@ -1915,9 +1915,9 @@ function CopilotoClimaticoLightPage() {
 
                         {/* Velo sutil para que resalten las capas de riesgo */}
                         <rect
-                          width="500"
-                          height="280"
-                          fill={mapLayer === "sat" ? "rgba(15, 23, 42, 0.22)" : "rgba(15, 23, 42, 0.14)"}
+                          width="600"
+                          height="360"
+                          fill={mapLayer === "sat" ? "rgba(15, 23, 42, 0.22)" : "rgba(15, 23, 42, 0.12)"}
                         />
 
                         {/* Círculos reales de distancia centrados en el punto evaluado */}
@@ -1952,43 +1952,55 @@ function CopilotoClimaticoLightPage() {
                           Franja crítica (~380 m)
                         </text>
 
-                        {/* Vías cercanas */}
+                        {/* Vías cercanas (halo blanco + línea oscura discontinua para visibilidad) */}
                         {vias.map((v) => {
                           const d = v.points
                             .map((p, i) => `${i === 0 ? "M" : "L"} ${toSvgX(p.lng).toFixed(1)} ${toSvgY(p.lat).toFixed(1)}`)
                             .join(" ");
                           return (
-                            <path
-                              key={v.id}
-                              d={d}
-                              fill="none"
-                              stroke="#334155"
-                              strokeWidth="2.5"
-                              strokeDasharray="5 3"
-                            />
-                          );
-                        })}
-
-                        {/* Quebradas / Ríos reales OSM (con halo blanco para resaltar sobre satélite y topo) */}
-                        {segmentos.map((seg) => {
-                          const d = seg.points
-                            .map((p, i) => `${i === 0 ? "M" : "L"} ${toSvgX(p.lng).toFixed(1)} ${toSvgY(p.lat).toFixed(1)}`)
-                            .join(" ");
-                          const isDanger = seg.distanciaMinimaMetros <= 450;
-                          return (
-                            <g key={seg.id}>
+                            <g key={v.id}>
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={isDanger ? "rgba(220,38,38,0.45)" : "rgba(255,255,255,0.75)"}
-                                strokeWidth="10"
+                                stroke="rgba(255,255,255,0.85)"
+                                strokeWidth="4.5"
                                 strokeLinecap="round"
                               />
                               <path
                                 d={d}
                                 fill="none"
-                                stroke={seg.intermitente ? "#FF5722" : "#00B4D8"}
-                                strokeWidth="4"
+                                stroke="#1E293B"
+                                strokeWidth="2.5"
+                                strokeDasharray="6 4"
+                              />
+                            </g>
+                          );
+                        })}
+
+                        {/* Quebradas / Ríos reales (Río en azul brillante; Quebrada / Paso de huayco en naranja-rojo con franja de riesgo) */}
+                        {segmentos.map((seg) => {
+                          const d = seg.points
+                            .map((p, i) => `${i === 0 ? "M" : "L"} ${toSvgX(p.lng).toFixed(1)} ${toSvgY(p.lat).toFixed(1)}`)
+                            .join(" ");
+                          const isHuaycoPath = seg.intermitente || seg.distanciaMinimaMetros <= 450;
+                          return (
+                            <g key={seg.id}>
+                              <path
+                                d={d}
+                                fill="none"
+                                stroke={
+                                  isHuaycoPath
+                                    ? "rgba(234, 88, 12, 0.35)"
+                                    : "rgba(255, 255, 255, 0.8)"
+                                }
+                                strokeWidth={isHuaycoPath ? "14" : "9"}
+                                strokeLinecap="round"
+                              />
+                              <path
+                                d={d}
+                                fill="none"
+                                stroke={seg.intermitente ? "#EA580C" : "#0284C7"}
+                                strokeWidth={seg.intermitente ? "4.5" : "4"}
                                 strokeLinecap="round"
                               />
                             </g>
@@ -2058,11 +2070,11 @@ function CopilotoClimaticoLightPage() {
 
                         {segmentos.length === 0 && (
                           <g transform="translate(12, 10)">
-                            <rect width="262" height="20" rx="5" fill="rgba(15,23,42,0.8)" />
-                            <text x="10" y="13.5" fill="#E2E8F0" fontSize="9" fontWeight="bold">
+                            <rect width="340" height="22" rx="6" fill="rgba(15,23,42,0.82)" />
+                            <text x="10" y="14.5" fill="#E2E8F0" fontSize="9.5" fontWeight="bold">
                               {clientRiverInfo.loading
-                                ? "Buscando ríos y quebradas cercanas..."
-                                : "Sin río o quebrada principal cerca del punto"}
+                                ? "Buscando ríos y quebradas cercanas en el mapa..."
+                                : "Sin cauce vectorizado cerca; revisa ríos/relieve en el mapa base"}
                             </text>
                           </g>
                         )}
@@ -2095,33 +2107,43 @@ function CopilotoClimaticoLightPage() {
                         })}
 
                         {/* Punto evaluado */}
-                        <circle cx={ptEvalX} cy={ptEvalY} r="7.5" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3" />
+                        <circle cx={ptEvalX} cy={ptEvalY} r="8" fill="#FFFFFF" stroke="#003A5D" strokeWidth="3.5" />
                         <text
-                          x={ptEvalX + 11}
+                          x={ptEvalX + 12}
                           y={ptEvalY + 4}
                           fill="#003A5D"
-                          fontSize="10"
+                          fontSize="10.5"
                           fontWeight="bold"
                           stroke="#FFFFFF"
                           strokeWidth="3"
                           paintOrder="stroke"
                         >
-                          {distritoActual.distrito.split(" (")[0]}
+                          {usarCoordenadaExacta
+                            ? geo?.distritoDetectado || "Punto evaluado"
+                            : distritoActual.distrito.split(" (")[0]}
                         </text>
 
-                        {/* Leyenda */}
-                        <g transform="translate(12, 245)">
-                          <rect width="476" height="26" rx="6" fill="rgba(15,23,42,0.8)" />
-                          <circle cx="18" cy="13" r="4.5" fill="#FFF" stroke="#003A5D" strokeWidth="2" />
-                          <text x="27" y="16" fill="#E2E8F0" fontSize="9">Ubicación</text>
-                          <line x1="88" y1="13" x2="108" y2="13" stroke="#F97316" strokeWidth="3" />
-                          <text x="114" y="16" fill="#E2E8F0" fontSize="9">Quebrada/Río</text>
-                          <polygon points="196,7 190,18 202,18" fill="#EF4444" stroke="#FFF" strokeWidth="1" />
-                          <text x="208" y="16" fill="#E2E8F0" fontSize="9">Punto Crítico SIGRID</text>
-                          <rect x="310" y="8" width="9" height="9" rx="2" fill="#FACC15" />
-                          <text x="324" y="16" fill="#E2E8F0" fontSize="9">Puente/Cruce</text>
-                          <line x1="398" y1="13" x2="416" y2="13" stroke="#CBD5E1" strokeWidth="2" strokeDasharray="4 2" />
-                          <text x="422" y="16" fill="#E2E8F0" fontSize="9">Vía</text>
+                        {/* Leyenda homologada 1:1 con los colores del mapa */}
+                        <g transform="translate(12, 322)">
+                          <rect width="576" height="28" rx="6" fill="rgba(15,23,42,0.88)" />
+                          <circle cx="18" cy="14" r="4.5" fill="#FFF" stroke="#003A5D" strokeWidth="2" />
+                          <text x="27" y="17.5" fill="#E2E8F0" fontSize="9.5">Ubicación</text>
+
+                          <line x1="82" y1="14" x2="100" y2="14" stroke="#0284C7" strokeWidth="3.5" strokeLinecap="round" />
+                          <text x="106" y="17.5" fill="#E2E8F0" fontSize="9.5">Río</text>
+
+                          <line x1="134" y1="14" x2="154" y2="14" stroke="#EA580C" strokeWidth="4" strokeLinecap="round" />
+                          <text x="160" y="17.5" fill="#FED7AA" fontSize="9.5" fontWeight="bold">Quebrada / Paso de huayco</text>
+
+                          <polygon points="306,8 300,19 312,19" fill="#EF4444" stroke="#FFF" strokeWidth="1" />
+                          <text x="317" y="17.5" fill="#E2E8F0" fontSize="9.5">Alerta oficial</text>
+
+                          <rect x="386" y="9" width="9" height="9" rx="2" fill="#FACC15" />
+                          <text x="400" y="17.5" fill="#E2E8F0" fontSize="9.5">Puente</text>
+
+                          <line x1="444" y1="14" x2="464" y2="14" stroke="#FFF" strokeWidth="3.5" />
+                          <line x1="444" y1="14" x2="464" y2="14" stroke="#1E293B" strokeWidth="2" strokeDasharray="4 2" />
+                          <text x="470" y="17.5" fill="#E2E8F0" fontSize="9.5">Vía / Carretera</text>
                         </g>
                       </svg>
                     );
