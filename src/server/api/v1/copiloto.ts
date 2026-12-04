@@ -850,15 +850,15 @@ async function generateCopilotoAiWithGemini(params: {
   const lluviaNivelTexto =
     params.telemetria.ppt14dMm >= 100
       ? 'Lluvias muy fuertes previstas para los próximos 14 días'
-      : params.telemetria.ppt14dMm >= 45
-      ? 'Lluvias moderadas previstas para los próximos 14 días'
-      : 'Pocas lluvias o tiempo seco previsto para los próximos 14 días';
+      : params.telemetria.ppt14dMm >= 65
+      ? 'Lluvias moderadas a fuertes previstas para los próximos 14 días'
+      : 'Pocas lluvias o lluvias ligeras previstas para los próximos 14 días';
 
   const frioNivelTexto =
     params.telemetria.tmin14d <= 0
-      ? 'Riesgo alto de heladas nocturnas'
-      : params.telemetria.tmin14d <= 5
-      ? 'Noches frías sin helada severa'
+      ? 'Riesgo crítico de heladas nocturnas'
+      : params.telemetria.tmin14d <= 4.5
+      ? 'Noches frías cercanas a helada'
       : 'Noches templadas, sin riesgo de heladas';
 
   const visitaDetalle = params.alertaCoherenciaVisita
@@ -1158,71 +1158,87 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       /detrito|huayco|desliz|flujo/i.test(p.peligro)
     );
 
-    // 3. Calcular niveles climáticos reales en base a CENEPRED/SIGRID, altitud, pronóstico 14d, anomalía ERA5 y red vial OSM
+    // 3. Reglas físicas homologadas (1 a 1 entre Diagnóstico, Mini-tarjetas y Semáforo)
+    const cercaCauceModerado = osm.distanciaRioMetros !== null && osm.distanciaRioMetros <= 900;
+    const enLaderaFuerte = Math.abs(topografiaLocal.diferenciaMetros) >= 18;
+
+    // Heladas: basadas estrictamente en la temperatura mínima prevista (próximos 14 días)
     const heladas: NivelAlertaNormal =
-      telemetria.altitudMsnm >= 3850 || telemetria.tmin14d <= -2
+      telemetria.tmin14d <= 0
         ? 'Crítica'
-        : telemetria.altitudMsnm >= 3200 || telemetria.tmin14d <= 3.0
+        : telemetria.tmin14d <= 4.5
         ? 'Alta'
         : 'Sin alerta';
 
+    // Lluvias e Inundación: requiere lluvia prevista importante o cercanía a río con lluvia
     const inundacion: NivelAlertaNormal =
       sigridMuyAltoInundacion ||
-      telemetria.ppt14dMm >= 95 ||
-      (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 45)
+      ((osm.cercaRioQuebrada || topografiaLocal.posicionRelativa === 'fondo_quebrada') &&
+        telemetria.ppt14dMm >= 60) ||
+      (topografiaLocal.posicionRelativa !== 'zona_alta' && telemetria.ppt14dMm >= 115)
         ? 'Crítica'
-        : sigridAltoInundacion || telemetria.ppt14dMm >= 45 || osm.cercaRioQuebrada
+        : sigridAltoInundacion ||
+          telemetria.ppt14dMm >= 65 ||
+          (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 35)
         ? 'Alta'
         : 'Sin alerta';
 
+    // Huaycos / Deslizamientos: si hay pocas lluvias (< 55 mm en 14d), NO se activa alerta de huayco
     const huayco: NivelAlertaNormal =
-      sigridMuyAltoHuayco ||
-      (telemetria.altitudMsnm >= 1800 &&
-        telemetria.altitudMsnm <= 3850 &&
-        (telemetria.ppt14dMm >= 80 || (osm.cercaRioQuebrada && telemetria.ppt14dMm >= 35)))
+      telemetria.ppt14dMm < 55 && !sigridMuyAltoHuayco
+        ? sigridAltoHuayco && telemetria.ppt14dMm >= 35
+          ? 'Alta'
+          : 'Sin alerta'
+        : sigridMuyAltoHuayco ||
+          ((osm.cercaRioQuebrada || topografiaLocal.posicionRelativa === 'fondo_quebrada') &&
+            telemetria.ppt14dMm >= 65)
         ? 'Crítica'
         : sigridAltoHuayco ||
-          (telemetria.altitudMsnm >= 1500 &&
-            telemetria.altitudMsnm <= 4100 &&
-            (telemetria.ppt14dMm >= 35 || osm.cercaRioQuebrada))
+          (cercaCauceModerado && telemetria.ppt14dMm >= 60) ||
+          (enLaderaFuerte && telemetria.ppt14dMm >= 85)
         ? 'Alta'
         : 'Sin alerta';
 
     const esSequiaCritica =
-      telemetria.anomaliaEra5_30dPct <= -25 ||
-      (depCoincidente === 'Puno' && telemetria.ppt14dMm <= 20);
+      telemetria.anomaliaEra5_30dPct <= -30 && telemetria.ppt14dMm < 35;
+    const esSequiaModerada =
+      !esSequiaCritica && telemetria.anomaliaEra5_30dPct <= -18 && telemetria.ppt14dMm < 30;
     const sequiaV3Categoria: 'Bajo (2.0)' | 'Alto (4.0)' | 'Muy alto (4.8)' =
-      telemetria.anomaliaEra5_30dPct <= -40
+      telemetria.anomaliaEra5_30dPct <= -40 && telemetria.ppt14dMm < 25
         ? 'Muy alto (4.8)'
         : esSequiaCritica
         ? 'Alto (4.0)'
         : 'Bajo (2.0)';
 
+    // Accesibilidad: coherente entre distancia real a vía y riesgo de corte por lluvia muy fuerte
     const accesoRutas: NivelAccesoRutas =
-      osm.distanciaRedVialMetros > 2000 || (osm.rutasDentro500m === 1 && inundacion === 'Crítica')
+      osm.distanciaRedVialMetros > 1500
         ? 'Crítico'
-        : osm.distanciaRedVialMetros > 500 || osm.rutasDentro500m < 2
+        : osm.distanciaRedVialMetros > 500 ||
+          (osm.rutasDentro500m <= 1 && telemetria.ppt14dMm >= 95)
         ? 'Alta'
         : 'Sin alerta';
 
     const fenInundacion: NivelAlertaNormal =
-      inundacion === 'Crítica' ? 'Crítica' : inundacion === 'Alta' ? 'Alta' : 'Sin alerta';
+      inundacion === 'Crítica' ? 'Crítica' : inundacion === 'Alta' && telemetria.ppt14dMm >= 85 ? 'Alta' : 'Sin alerta';
     const fenHuayco: NivelAlertaNormal =
-      huayco === 'Crítica' ? 'Crítica' : huayco === 'Alta' ? 'Alta' : 'Sin alerta';
+      huayco === 'Crítica' ? 'Crítica' : huayco === 'Alta' && telemetria.ppt14dMm >= 85 ? 'Alta' : 'Sin alerta';
     const fenSequia: NivelAlertaNormal =
       depCoincidente === 'Puno' || depCoincidente === 'Ayacucho' || depCoincidente === 'Huancavelica'
         ? esSequiaCritica
           ? 'Crítica'
-          : 'Alta'
+          : esSequiaModerada
+          ? 'Alta'
+          : 'Sin alerta'
         : 'Sin alerta';
 
-    // Cálculo de puntaje SARAS V5.24 para pasarle a Gemini
+    // Cálculo de puntaje integral
     const pts = (n: NivelAlertaNormal | NivelAccesoRutas) =>
       n === 'Crítica' || n === 'Crítico' ? 2 : n === 'Alta' ? 1 : 0;
     const p_in = pts(inundacion);
     const p_hu = pts(huayco);
     const p_he = esAgro ? pts(heladas) : 0;
-    const p_se = esAgro ? (esSequiaCritica ? 2 : 0) : 0;
+    const p_se = esAgro ? (esSequiaCritica ? 2 : esSequiaModerada ? 1 : 0) : 0;
     const alertaFenActiva =
       fenInundacion !== 'Sin alerta' ||
       fenHuayco !== 'Sin alerta' ||
@@ -1249,20 +1265,23 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       geo.provincia ? `Prov. ${geo.provincia}, ` : ''
     }Dpto. ${depCoincidente}`;
 
-    const avisoMeteorologico =
-      telemetria.tmin14d <= 0
-        ? `Pronóstico en ${ubicacionTexto}: noches con riesgo de helada y ${
-            telemetria.ppt14dMm >= 45 ? 'lluvias fuertes previstas' : 'lluvias ligeras'
-          } para los próximos 14 días.`
-        : `Pronóstico en ${ubicacionTexto}: ${
-            telemetria.ppt14dMm >= 100
-              ? 'lluvias muy fuertes previstas'
-              : telemetria.ppt14dMm >= 45
-              ? 'lluvias moderadas previstas'
-              : 'pocas lluvias previstas'
-          } para los próximos 14 días y noches templadas sin heladas.`;
+    const textoFrio =
+      heladas === 'Crítica'
+        ? 'noches con riesgo de heladas'
+        : heladas === 'Alta'
+        ? 'noches frías cercanas a helada'
+        : 'noches templadas sin riesgo de heladas';
 
-    // Detector de Contradicción en Visita (lluvia real últimos 7 días)
+    const textoLluvia =
+      telemetria.ppt14dMm >= 100
+        ? 'lluvias muy intensas previstas'
+        : telemetria.ppt14dMm >= 65
+        ? 'lluvias moderadas a fuertes previstas'
+        : 'pocas lluvias o lluvias ligeras previstas';
+
+    const avisoMeteorologico = `Pronóstico próximos 14 días en ${ubicacionTexto}: ${textoLluvia} y ${textoFrio}.`;
+
+    // Detector de Contradicción en Visita (lluvia real PASADA: últimos 7 días)
     const alertaCoherenciaVisita =
       telemetria.pptUltimos7dMm >= 35
         ? {
@@ -1270,14 +1289,14 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
             nivel: telemetria.pptUltimos7dMm >= 70 ? ('ALTA' as const) : ('MODERADA' as const),
             mensaje:
               telemetria.pptUltimos7dMm >= 70
-                ? 'En los últimos días llovió bastante en esta zona. Verificar que las fotos de la visita muestren el terreno húmedo o con barro y no completamente seco.'
-                : 'Se registraron lluvias moderadas en la última semana. Revisar que las fotos de campo coincidan con terreno húmedo o reciente lluvia.',
+                ? 'En la última semana llovió bastante en esta zona. Verificar que las fotos tomadas en la visita muestren el terreno húmedo o con barro.'
+                : 'En la última semana hubo lluvias moderadas. Revisar que las fotos de la visita coincidan con suelo húmedo.',
           }
         : {
             activa: false,
             nivel: 'NORMAL' as const,
             mensaje:
-              'Últimos días secos o con lluvia muy ligera. Coherente con fotos de terreno seco o en condiciones normales.',
+              'En los últimos 7 días casi no llovió en la zona (útil para validar que las fotos recientes de campo muestren terreno seco).',
           };
 
     // 4. Consultar a Gemini 2.5 Flash en vivo

@@ -678,18 +678,67 @@ function CopilotoClimaticoLightPage() {
   const tel = resultado?.telemetriaTiempoReal;
   const geo = resultado?.validacionGeografica;
 
+  const alertasHomologadas = useMemo(() => {
+    if (!tc || !tel) return null;
+    const distRio = tc.distanciaRioMetros ?? clientRiverInfo.distM;
+    const cercaCritica = distRio !== null && distRio <= 420;
+    const cercaModerada = distRio !== null && distRio > 420 && distRio <= 900;
+    const enLadera = Math.abs(tc.topografiaLocal?.diferenciaMetros ?? 0) >= 18;
+    const haySigrid = Boolean(tc.sigridOficial?.encontroRegistroOficial);
+
+    const nivelHeladas = tc.heladas; // "Crítica" | "Alta" | "Sin alerta"
+
+    const nivelLluvias =
+      tc.inundacion === "Crítica" || (cercaCritica && tel.pptAcumulada14dMm >= 60)
+        ? "Crítica"
+        : tc.inundacion === "Alta" || (cercaCritica && tel.pptAcumulada14dMm >= 35)
+        ? "Alta"
+        : "Sin alerta";
+
+    const nivelHuayco =
+      tel.pptAcumulada14dMm < 55 && !haySigrid
+        ? "Sin alerta"
+        : tc.huayco === "Crítica" || (cercaCritica && tel.pptAcumulada14dMm >= 65)
+        ? "Crítica"
+        : tc.huayco === "Alta" ||
+          (cercaModerada && tel.pptAcumulada14dMm >= 60) ||
+          (enLadera && tel.pptAcumulada14dMm >= 85)
+        ? "Alta"
+        : "Sin alerta";
+
+    const nivelAcceso =
+      tc.accesoRutas === "Crítico"
+        ? "Crítico"
+        : tc.accesoRutas === "Alta" || tc.accesoRutas === "Moderado"
+        ? "Alta"
+        : "Sin alerta";
+
+    return {
+      distRio,
+      cercaCritica,
+      cercaModerada,
+      enLadera,
+      nivelHeladas,
+      nivelLluvias,
+      nivelHuayco,
+      nivelAcceso,
+    };
+  }, [tc, tel, clientRiverInfo.distM]);
+
   const nivelIntegral = useMemo(() => {
-    if (!tc) return "Medio";
-    const alertasCriticas = [tc.inundacion, tc.huayco, tc.heladas, tc.accesoRutas].filter(
-      (x) => x === "Crítica" || x === "Crítico"
-    ).length;
-    const alertasAltas = [tc.inundacion, tc.huayco, tc.heladas, tc.accesoRutas].filter(
-      (x) => x === "Alta"
-    ).length;
+    if (!alertasHomologadas) return "Bajo";
+    const items = [
+      alertasHomologadas.nivelLluvias,
+      alertasHomologadas.nivelHuayco,
+      alertasHomologadas.nivelHeladas,
+      alertasHomologadas.nivelAcceso,
+    ];
+    const alertasCriticas = items.filter((x) => x === "Crítica" || x === "Crítico").length;
+    const alertasAltas = items.filter((x) => x === "Alta").length;
     if (alertasCriticas >= 1 || alertasAltas >= 3) return "Alto";
     if (alertasAltas >= 1) return "Medio";
     return "Bajo";
-  }, [tc]);
+  }, [alertasHomologadas]);
 
   const preguntasComite = useMemo(() => {
     if (resultado?.copilotoIa?.preguntasIndagacion?.length) {
@@ -1267,79 +1316,99 @@ function CopilotoClimaticoLightPage() {
                       ?.scrollIntoView({ behavior: "smooth", block: "center" });
                   };
 
+                  const nLluvias = alertasHomologadas?.nivelLluvias || tc.inundacion;
+                  const nHuayco = alertasHomologadas?.nivelHuayco || tc.huayco;
+                  const nHeladas = alertasHomologadas?.nivelHeladas || tc.heladas;
+                  const nAcceso = alertasHomologadas?.nivelAcceso || tc.accesoRutas;
+                  const cercaCrit = Boolean(alertasHomologadas?.cercaCritica);
+                  const cercaMod = Boolean(alertasHomologadas?.cercaModerada);
+
+                  const nFen =
+                    tc.fenInundacion && tc.fenInundacion !== "Sin alerta"
+                      ? tc.fenInundacion
+                      : tc.fenHuayco && tc.fenHuayco !== "Sin alerta"
+                      ? tc.fenHuayco
+                      : actividad !== "PYME" && tc.fenSequia && tc.fenSequia !== "Sin alerta"
+                      ? tc.fenSequia
+                      : "Sin alerta";
+
                   const semaforoItems = [
                     {
-                      nombre: "Lluvias e Inundación",
-                      nivel: tc.inundacion,
+                      nombre: "Lluvias (Próx. 14d)",
+                      nivel: nLluvias,
                       verMapaDist: rioDistRef,
                       motivo:
-                        tc.inundacion === "Crítica" || tc.inundacion === "Alta"
+                        nLluvias === "Crítica"
                           ? rioNombreReal
-                            ? `Lluvias intensas previstas. Cauce identificado: ${rioNombreReal}${
+                            ? `Lluvias muy fuertes previstas cerca de ${rioNombreReal}${
                                 fmtKm(rioDistRef) ? ` (${fmtKm(rioDistRef)})` : ""
-                              }, con riesgo de crecida o desborde en partes bajas.`
-                            : `Lluvias intensas previstas en la ${cuencaRef}; vigilar crecida de quebradas y empozamientos.`
-                          : rioNombreReal
-                          ? `Sin alerta crítica de inundación (río de referencia: ${rioNombreReal}).`
-                          : "Sin alerta crítica de inundación en la zona.",
+                              }; vigilar crecida o aniegos.`
+                            : `Lluvias muy fuertes previstas en la ${cuencaRef}; cuidar drenajes y posibles empozamientos.`
+                          : nLluvias === "Alta"
+                          ? tc.topografiaLocal?.posicionRelativa === "zona_alta" && !cercaCrit
+                            ? "Lluvias frecuentes a fuertes previstas (sin desborde de río en el punto por estar en parte alta, pero cuidar humedad)."
+                            : `Lluvias frecuentes a fuertes previstas${
+                                rioNombreReal ? ` en entorno de ${rioNombreReal}` : ""
+                              }; revisar salida de agua.`
+                          : "Pocas lluvias o lluvias ligeras previstas para las próximas dos semanas.",
                     },
                     {
-                      nombre: "Huaycos / Deslizamientos",
-                      nivel: tc.huayco,
+                      nombre: "Quebrada / Huaycos",
+                      nivel: nHuayco,
                       verMapaDist: rioDistRef,
                       motivo:
-                        tc.huayco === "Crítica" || tc.huayco === "Alta"
-                          ? rioNombreReal
-                            ? `Exposición en ladera y quebradas tributarias hacia ${rioNombreReal}${
-                                fmtKm(rioDistRef) ? ` (${fmtKm(rioDistRef)})` : ""
-                              }: lluvias fuertes pueden activar bajada de lodo o derrumbes.`
-                            : tieneQuebradaCercana
-                            ? `Quebrada estacional cercana en ladera (${cuencaRef}) que puede activarse con barro y piedras si llueve fuerte.`
-                            : `Terreno en pendiente dentro de la ${cuencaRef}; lluvias fuertes pueden causar deslizamientos.`
-                          : "Sin alerta crítica de huayco registrada.",
+                        nHuayco === "Crítica"
+                          ? `Cauce o quebrada muy cercana${
+                              rioNombreReal ? ` (${rioNombreReal})` : ""
+                            } combinada con lluvias fuertes previstas: riesgo directo de huayco o desborde.`
+                          : nHuayco === "Alta"
+                          ? cercaCrit || cercaMod
+                            ? `Quebrada a distancia media${
+                                rioNombreReal ? ` (${rioNombreReal})` : ""
+                              } con lluvias previstas: vigilar bajada de agua y lodo.`
+                            : "El punto está lejos de ríos (sin huayco de cauce), pero al estar en ladera con lluvias muy fuertes puede haber barro o derrumbes menores en pendiente."
+                          : tel.pptAcumulada14dMm < 55
+                          ? "Sin riesgo de huayco: se prevén pocas lluvias en los próximos 14 días."
+                          : "Sin riesgo directo en el punto: alejado de ríos/quebradas y sin pendiente crítica.",
                     },
                     {
-                      nombre: "Heladas / Frío Extremo",
-                      nivel: tc.heladas,
+                      nombre: "Heladas (Próx. 14d)",
+                      nivel: nHeladas,
                       verMapaDist: undefined,
                       motivo:
-                        tc.heladas === "Crítica" || tc.heladas === "Alta"
-                          ? "Se prevén noches con heladas o descenso fuerte de temperatura en esta altitud."
-                          : "Noches templadas o sin riesgo severo de heladas.",
+                        nHeladas === "Crítica"
+                          ? "Se prevén noches con heladas (temperaturas bajo cero) en los próximos 14 días."
+                          : nHeladas === "Alta"
+                          ? "Se prevén noches frías cercanas a helada; proteger cultivos sensibles o crías."
+                          : "Noches templadas o frescas sin riesgo de heladas en los próximos 14 días.",
                     },
                     {
-                      nombre: "Accesibilidad / Caminos",
-                      nivel: tc.accesoRutas,
+                      nombre: "Accesos / Caminos",
+                      nivel: nAcceso,
                       verMapaDist: viaDistRef,
                       motivo:
-                        tc.accesoRutas === "Crítico"
+                        nAcceso === "Crítico"
                           ? viaNombreReal
-                            ? `Punto alejado por trocha rural. La vía principal más cercana es ${viaNombreReal} (${
+                            ? `Acceso difícil por trocha rural. La vía principal más cercana es ${viaNombreReal} (${
                                 fmtKm(viaDistRef) || "lejana"
                               }); riesgo de corte con lluvias.`
-                            : `Punto alejado por trocha rural hacia el eje ${ejeVialRef}; riesgo de interrupción con lluvias.`
-                          : tc.accesoRutas === "Moderado"
+                            : `Acceso difícil y alejado hacia el eje ${ejeVialRef}; riesgo de corte con lluvias.`
+                          : nAcceso === "Alta"
                           ? viaNombreReal
-                            ? `Conexión a distancia media hacia ${viaNombreReal} (${fmtKm(viaDistRef)}).`
-                            : `Camino rural a distancia media hacia ${ejeVialRef}.`
+                            ? `Acceso regular: camino a distancia media o vía única (${viaNombreReal}) sensible a lluvias fuertes.`
+                            : `Acceso regular por camino rural hacia ${ejeVialRef}; precaución si llueve fuerte.`
                           : viaNombreReal
-                          ? `Acceso cercano por ${viaNombreReal}.`
-                          : "Vía o carretera cercana para acceso y cobranza.",
+                          ? `Fácil acceso por vía cercana (${viaNombreReal}).`
+                          : "Fácil acceso: vía o carretera cercana al punto evaluado.",
                     },
                     {
                       nombre: "Fenómeno El Niño",
-                      nivel:
-                        tc.fenInundacion && tc.fenInundacion !== "Sin alerta"
-                          ? tc.fenInundacion
-                          : tc.fenHuayco && tc.fenHuayco !== "Sin alerta"
-                          ? tc.fenHuayco
-                          : "Sin alerta",
+                      nivel: nFen,
                       verMapaDist: undefined,
                       motivo:
-                        (tc.fenInundacion && tc.fenInundacion !== "Sin alerta") ||
-                        (tc.fenHuayco && tc.fenHuayco !== "Sin alerta")
-                          ? "Zona sensible cuando se activa el Fenómeno El Niño (lluvias/huaycos)."
-                          : "Sin activación crítica adicional por El Niño.",
+                        nFen !== "Sin alerta"
+                          ? "Condición activa de lluvias fuertes o déficit hídrico asociada a sensibilidad climática regional."
+                          : "Sin anomalía extrema activa por Fenómeno El Niño en este momento.",
                     },
                   ];
 
@@ -1405,7 +1474,11 @@ function CopilotoClimaticoLightPage() {
                                     item.nivel
                                   )}`}
                                 >
-                                  {item.nivel === "Sin alerta" ? "Normal / Sin alerta" : item.nivel}
+                                  {item.nivel === "Sin alerta"
+                                    ? "Bajo / Sin riesgo"
+                                    : item.nivel === "Alta"
+                                    ? "Moderado / Alto"
+                                    : item.nivel}
                                 </span>
                               </div>
                               <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
@@ -1442,122 +1515,157 @@ function CopilotoClimaticoLightPage() {
                     {resultado.copilotoIa?.resumenEjecutivoIa || tel.avisoMeteorologico}
                   </p>
                   <div className="mt-3 grid grid-cols-2 gap-2 border-t border-sky-200 pt-2.5 sm:grid-cols-4">
-                    <div className="rounded-lg bg-white p-2.5 text-center">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
-                        <Snowflake className="h-3 w-3 text-sky-700" /> Heladas
-                      </span>
-                      <div
-                        className={`mt-1 text-xs font-extrabold ${
-                          tc.heladas !== "Sin alerta" ? "text-red-700" : "text-emerald-700"
-                        }`}
-                      >
-                        {tc.heladas !== "Sin alerta" ? `Nivel ${tc.heladas}` : "Sin riesgo"}
-                      </div>
-                      <div className="mt-0.5 text-[10px] text-slate-500">
-                        {tel.tminPronostico14d <= 0
-                          ? "Noches con riesgo de helada"
-                          : tel.tminPronostico14d <= 5
-                          ? "Noches frías moderadas"
-                          : "Noches templadas"}
-                      </div>
-                    </div>
+                    {/* 1. HELADAS (Homologado 1:1 con Semáforo) */}
+                    {(() => {
+                      const lvl = alertasHomologadas?.nivelHeladas || tc.heladas;
+                      return (
+                        <div className="rounded-lg bg-white p-2.5 text-center">
+                          <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                            <Snowflake className="h-3 w-3 text-sky-700" /> Heladas
+                          </span>
+                          <div
+                            className={`mt-1 text-xs font-extrabold ${
+                              lvl === "Crítica"
+                                ? "text-red-700"
+                                : lvl === "Alta"
+                                ? "text-amber-700"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {lvl === "Crítica" ? "Crítico" : lvl === "Alta" ? "Moderado / Alto" : "Sin riesgo"}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-500">
+                            {lvl === "Crítica"
+                              ? "Heladas nocturnas previstas"
+                              : lvl === "Alta"
+                              ? "Noches frías cercanas a helada"
+                              : "Noches templadas"}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
-                    <div className="rounded-lg bg-white p-2.5 text-center">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
-                        <Droplets className="h-3 w-3 text-indigo-700" /> Lluvias / Huaycos
-                      </span>
-                      <div
-                        className={`mt-1 text-xs font-extrabold ${
-                          tc.huayco === "Crítica" || tc.inundacion === "Crítica" || tel.pptAcumulada14dMm >= 100
-                            ? "text-red-700"
-                            : tel.pptAcumulada14dMm >= 45
-                            ? "text-amber-700"
-                            : "text-emerald-700"
-                        }`}
-                      >
-                        {tc.huayco === "Crítica" || tc.inundacion === "Crítica"
-                          ? "Crítico"
-                          : tel.pptAcumulada14dMm >= 100
-                          ? "Lluvias fuertes"
-                          : tel.pptAcumulada14dMm >= 45
-                          ? "Moderado"
-                          : "Bajo"}
-                      </div>
-                      <div className="mt-0.5 text-[10px] text-slate-500">
-                        {tc.huayco === "Crítica"
-                          ? "Peligro de huayco o deslizamiento"
-                          : tel.pptAcumulada14dMm >= 100
-                          ? "Lluvias muy intensas previstas"
-                          : tel.pptAcumulada14dMm >= 45
-                          ? "Lluvias frecuentes en la zona"
-                          : "Pocas lluvias previstas"}
-                      </div>
-                    </div>
+                    {/* 2. LLUVIAS PRÓX. 14D (Homologado 1:1 con Semáforo) */}
+                    {(() => {
+                      const lvl = alertasHomologadas?.nivelLluvias || tc.inundacion;
+                      return (
+                        <div className="rounded-lg bg-white p-2.5 text-center">
+                          <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                            <Droplets className="h-3 w-3 text-indigo-700" /> Lluvias (14d)
+                          </span>
+                          <div
+                            className={`mt-1 text-xs font-extrabold ${
+                              lvl === "Crítica"
+                                ? "text-red-700"
+                                : lvl === "Alta"
+                                ? "text-amber-700"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {lvl === "Crítica"
+                              ? "Crítico"
+                              : lvl === "Alta"
+                              ? "Moderado / Alto"
+                              : "Bajo / Ligero"}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-500">
+                            {lvl === "Crítica"
+                              ? "Lluvias muy intensas previstas"
+                              : lvl === "Alta"
+                              ? "Lluvias frecuentes a fuertes"
+                              : "Pocas lluvias previstas"}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
-                    <div className="rounded-lg bg-white p-2.5 text-center">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
-                        <Waves className="h-3 w-3 text-amber-700" /> Río / Quebrada
-                      </span>
-                      {(() => {
-                        const distRio = tc.distanciaRioMetros ?? clientRiverInfo.distM;
-                        const isCrit = distRio !== null && distRio <= 380;
-                        const isMod = distRio !== null && distRio > 380 && distRio <= 900;
-                        return (
-                          <>
-                            <div
-                              className={`mt-1 text-xs font-extrabold ${
-                                isCrit ? "text-red-700" : isMod ? "text-amber-700" : "text-emerald-700"
-                              }`}
-                            >
-                              {clientRiverInfo.loading
-                                ? "Verificando..."
-                                : isCrit
-                                ? "Cercanía crítica"
-                                : isMod
-                                ? "Cercanía moderada"
-                                : "Sin cercanía crítica"}
-                            </div>
-                            <div className="mt-0.5 text-[10px] text-slate-500">
-                              {distRio !== null
-                                ? `${tc.nombreRioMasCercano || clientRiverInfo.nombre || "Cauce cercano"}`
-                                : "Sin río o quebrada pegada"}
-                            </div>
-                          </>
-                        );
-                      })()}
-                    </div>
+                    {/* 3. QUEBRADA / HUAYCOS (Homologado 1:1 con Semáforo, sin contradicción) */}
+                    {(() => {
+                      const lvl = alertasHomologadas?.nivelHuayco || tc.huayco;
+                      const cerca =
+                        Boolean(alertasHomologadas?.cercaCritica) ||
+                        Boolean(alertasHomologadas?.cercaModerada);
+                      const nombreRio =
+                        tc.nombreRioConNombreMasCercano ||
+                        clientRiverInfo.namedRio ||
+                        tc.nombreRioMasCercano ||
+                        clientRiverInfo.nombre;
+                      return (
+                        <div className="rounded-lg bg-white p-2.5 text-center">
+                          <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                            <Waves className="h-3 w-3 text-amber-700" /> Quebrada / Huayco
+                          </span>
+                          <div
+                            className={`mt-1 text-xs font-extrabold ${
+                              lvl === "Crítica"
+                                ? "text-red-700"
+                                : lvl === "Alta"
+                                ? "text-amber-700"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {clientRiverInfo.loading && !tc.distanciaRioMetros
+                              ? "Verificando..."
+                              : lvl === "Crítica"
+                              ? "Crítico"
+                              : lvl === "Alta"
+                              ? cerca
+                                ? "Moderado / Alto"
+                                : "Ladera expuesta"
+                              : "Sin riesgo"}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-500">
+                            {lvl === "Crítica"
+                              ? nombreRio || "Cauce cercano + lluvias fuertes"
+                              : lvl === "Alta"
+                              ? cerca
+                                ? nombreRio || "Cauce a distancia media + lluvias"
+                                : "Lejos de río; cuidar pendiente"
+                              : cerca
+                              ? "Cauce cercano, pero pocas lluvias"
+                              : "Alejado de ríos y sin huayco"}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
-                    <div className="rounded-lg bg-white p-2.5 text-center">
-                      <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
-                        <RouteIcon className="h-3 w-3 text-slate-700" /> Accesos
-                      </span>
-                      <div
-                        className={`mt-1 text-xs font-extrabold ${
-                          tc.accesoRutas === "Crítico"
-                            ? "text-red-700"
-                            : tc.accesoRutas === "Moderado"
-                            ? "text-amber-700"
-                            : "text-emerald-700"
-                        }`}
-                      >
-                        {tc.accesoRutas === "Crítico"
-                          ? "Acceso difícil"
-                          : tc.accesoRutas === "Moderado"
-                          ? "Acceso regular"
-                          : "Fácil acceso"}
-                      </div>
-                      <div className="mt-0.5 text-[10px] text-slate-500">
-                        {tc.accesoRutas === "Crítico"
-                          ? "Lejos de carretera principal"
-                          : tc.accesoRutas === "Moderado"
-                          ? "Camino rural a distancia media"
-                          : "Vía o carretera cercana"}
-                      </div>
-                    </div>
+                    {/* 4. ACCESOS (Homologado 1:1 con Semáforo) */}
+                    {(() => {
+                      const lvl = alertasHomologadas?.nivelAcceso || tc.accesoRutas;
+                      return (
+                        <div className="rounded-lg bg-white p-2.5 text-center">
+                          <span className="flex items-center justify-center gap-1 text-[10px] font-bold uppercase text-slate-500">
+                            <RouteIcon className="h-3 w-3 text-slate-700" /> Accesos
+                          </span>
+                          <div
+                            className={`mt-1 text-xs font-extrabold ${
+                              lvl === "Crítico"
+                                ? "text-red-700"
+                                : lvl === "Alta"
+                                ? "text-amber-700"
+                                : "text-emerald-700"
+                            }`}
+                          >
+                            {lvl === "Crítico"
+                              ? "Crítico (Difícil)"
+                              : lvl === "Alta"
+                              ? "Acceso regular"
+                              : "Fácil acceso"}
+                          </div>
+                          <div className="mt-0.5 text-[10px] text-slate-500">
+                            {lvl === "Crítico"
+                              ? "Alejado de carretera principal"
+                              : lvl === "Alta"
+                              ? "Camino rural o expuesto a lluvias"
+                              : "Vía o carretera cercana"}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
 
-                {/* VERIFICACIÓN DE VISITA EN CAMPO (LLUVIA RECIENTE) */}
+                {/* CLIMA PASADO (ÚLTIMOS 7 DÍAS) PARA VALIDAR FOTOS DE VISITA */}
                 <div
                   className={`flex flex-col justify-between rounded-xl border p-4 md:col-span-4 print:col-span-4 print:p-3 ${
                     tel.alertaCoherenciaVisita?.activa
@@ -1566,20 +1674,25 @@ function CopilotoClimaticoLightPage() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider">
-                      <AlertTriangle
-                        className={`h-4 w-4 ${
-                          tel.alertaCoherenciaVisita?.activa ? "text-amber-700" : "text-emerald-700"
-                        }`}
-                      />
-                      <span>Verificación de Visita en Campo</span>
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider">
+                        <AlertTriangle
+                          className={`h-4 w-4 ${
+                            tel.alertaCoherenciaVisita?.activa ? "text-amber-700" : "text-emerald-700"
+                          }`}
+                        />
+                        <span>Últimos 7 Días (Fotos de Visita)</span>
+                      </div>
+                      <span className="rounded bg-white/80 px-1.5 py-0.5 text-[9px] font-bold uppercase text-slate-600">
+                        Clima pasado
+                      </span>
                     </div>
                     <div className="mt-2 text-base font-extrabold">
                       {tel.alertaCoherenciaVisita?.nivel === "ALTA"
-                        ? "Lluvias fuertes recientes"
+                        ? "Semana pasada muy lluviosa"
                         : tel.alertaCoherenciaVisita?.nivel === "MODERADA"
-                        ? "Lluvias moderadas recientes"
-                        : "Días secos o lluvia ligera"}
+                        ? "Semana pasada con lluvias"
+                        : "Semana pasada seca"}
                     </div>
                     <p className="mt-1.5 text-[11px] leading-snug">
                       {tel.alertaCoherenciaVisita?.mensaje}
