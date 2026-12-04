@@ -21,7 +21,7 @@ export interface NoticiaClimaticaItem {
   fuente: string;
   fecha: string;
   enlace: string;
-  alcance: 'Local' | 'Regional';
+  alcance: 'Local' | 'Regional' | 'Nacional';
 }
 
 export interface EstablecimientoClimaItem {
@@ -438,13 +438,64 @@ function decodeHtmlEntities(str: string): string {
 
 const MAX_NEWS_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
+const AMBIGUOUS_GEO_TERMS = new Set([
+  'melgar',
+  'grau',
+  'castilla',
+  'sucre',
+  'bolivar',
+  'bolívar',
+  'union',
+  'unión',
+  'la union',
+  'la unión',
+  'bolognesi',
+  'san martin',
+  'san martín',
+  'santa cruz',
+  'victor fajardo',
+  'víctor fajardo',
+]);
+
+const SPORTS_OR_NOISE_RE =
+  /\b(f[uú]tbol|futbolista|jugadores?|selecci[oó]n peruana|liga\s*1|sport boys|universitario|alianza lima|sporting cristal|cienciano|fbc melgar|amistoso|convoc[oó]|contrato finalizado|renovaci[oó]n|gol|goles|torneo|campeonato|estadio|cancha|entrenador|director t[eé]cnico|fpf|copa libertadores|copa sudamericana|mundial|far[aá]ndula|espect[aá]culos|hor[oó]scopo|condolencias.*futbol)\b/i;
+
+const SPORTS_SOURCES_RE =
+  /\b(l[ií]bero|diario l[ií]bero|depor|ovaci[oó]n|el boc[oó]n|espn|tyc sports|marca)\b/i;
+
+const RELEVANT_CLIMATE_FEN_ECON_RE =
+  /\b(fen|fen[oó]meno el ni[nñ]o|el ni[nñ]o|la ni[nñ]a|enfen|senamhi|coen|indeci|friaje|helada|heladas|lluvia|lluvias|precipitaci[oó]n|precipitaciones|sequ[ií]a|sequ[ií]as|inundaci[oó]n|inundaciones|huayco|huaico|huaycos|huaicos|desborde|deslizamiento|granizo|granizada|nevada|alerta meteorol[oó]gica|alerta clim[aá]tica|cambio clim[aá]tico|d[eé]ficit h[ií]drico|estr[eé]s h[ií]drico|inflaci[oó]n|precio|precios|canasta b[aá]sica|alimentos|cosecha|siembra|cultivo|cultivos|agro|agr[ií]cola|agrario|ganader[ií]a|ganado|alpaca|alpacas|papa|quinua|leche|riego|reservorio|fertilizante|bcrp|midagri|escasez|encarecimiento)\b/i;
+
+function isRelevantNewsItem(
+  titulo: string,
+  fuente: string,
+  oficina: OficinaBoletinItem
+): boolean {
+  if (SPORTS_OR_NOISE_RE.test(titulo) || SPORTS_SOURCES_RE.test(fuente)) {
+    return false;
+  }
+  if (!RELEVANT_CLIMATE_FEN_ECON_RE.test(titulo)) {
+    return false;
+  }
+  const depLower = oficina.departamento.toLowerCase();
+  if (depLower !== 'arequipa' && /\barequipa\b/i.test(titulo)) {
+    const mentionsTarget =
+      titulo.toLowerCase().includes(depLower) ||
+      titulo.toLowerCase().includes(oficina.nombreCorto.toLowerCase()) ||
+      /\b(fen|el ni[nñ]o|enfen|macro\s*sur|sur del per[uú])\b/i.test(titulo);
+    if (!mentionsTarget) return false;
+  }
+  return true;
+}
+
 async function fetchGoogleNewsRss(
   query: string,
-  alcance: 'Local' | 'Regional',
+  alcance: 'Local' | 'Regional' | 'Nacional',
+  oficina: OficinaBoletinItem,
   limit = 4
 ): Promise<Array<NoticiaClimaticaItem & { pubTimestamp: number }>> {
   try {
-    const queryWithWindow = `${query} when:14d`;
+    const queryWithWindow = `${query} -futbol -fútbol -liga1 -seleccion -selección -gol -fichaje -partido when:14d`;
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(
       queryWithWindow
     )}&hl=es-419&gl=PE&ceid=PE:es-419`;
@@ -455,14 +506,14 @@ async function fetchGoogleNewsRss(
     const itemMatches = xml.match(/<item>([\s\S]*?)<\/item>/g) || [];
     const cutoffMs = Date.now() - MAX_NEWS_AGE_MS;
 
-    for (const block of itemMatches.slice(0, 20)) {
+    for (const block of itemMatches.slice(0, 30)) {
       const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
       const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/);
       const pubDateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
       const sourceMatch = block.match(/<source[^>]*>([\s\S]*?)<\/source>/);
 
-      const titulo = decodeHtmlEntities(titleMatch?.[1] || '');
-      if (!titulo) continue;
+      const rawTitulo = decodeHtmlEntities(titleMatch?.[1] || '');
+      if (!rawTitulo) continue;
 
       const rawDate = (pubDateMatch?.[1] || '').trim();
       const pubTimestamp = rawDate ? Date.parse(rawDate) : NaN;
@@ -471,6 +522,11 @@ async function fetchGoogleNewsRss(
       }
 
       const fuente = decodeHtmlEntities(sourceMatch?.[1] || 'Prensa Peruana');
+      const titulo = rawTitulo.replace(new RegExp(`\\s*-\\s*${fuente}$`, 'i'), '').trim();
+      if (!isRelevantNewsItem(titulo, fuente, oficina)) {
+        continue;
+      }
+
       const fecha = new Date(pubTimestamp).toLocaleDateString('es-PE', {
         day: '2-digit',
         month: 'short',
@@ -478,7 +534,7 @@ async function fetchGoogleNewsRss(
       });
 
       items.push({
-        titulo: titulo.replace(new RegExp(`\\s*-\\s*${fuente}$`, 'i'), '').trim(),
+        titulo,
         fuente,
         fecha,
         enlace: (linkMatch?.[1] || '').trim(),
@@ -496,20 +552,28 @@ async function fetchGoogleNewsRss(
 
 async function fetchLocalAndRegionalNews(oficina: OficinaBoletinItem): Promise<NoticiaClimaticaItem[]> {
   const localTerms = oficina.keywordsNoticias
-    .slice(0, 3)
-    .map((k) => `"${k}"`)
+    .slice(0, 4)
+    .map((k) => {
+      const clean = k.trim();
+      if (AMBIGUOUS_GEO_TERMS.has(clean.toLowerCase())) {
+        return `"${clean} ${oficina.departamento}"`;
+      }
+      return `"${clean}"`;
+    })
     .join(' OR ');
-  const qLocal = `(${localTerms}) (helada OR lluvia OR sequia OR granizada OR huayco OR inundacion OR SENAMHI OR friaje OR "alerta climatica") Peru`;
-  const qRegional = `"${oficina.departamento}" (helada OR lluvia OR sequia OR huayco OR inundacion OR SENAMHI OR COEN OR emergencia OR agro) Peru`;
+  const qLocal = `(${localTerms}) (helada OR lluvia OR sequia OR granizada OR huayco OR inundacion OR SENAMHI OR friaje OR "El Niño" OR ENFEN OR precio OR inflacion OR agro OR cosecha) Peru`;
+  const qRegional = `"${oficina.departamento}" (SENAMHI OR helada OR lluvia OR sequia OR friaje OR inundacion OR huayco OR "El Niño" OR ENFEN OR precio OR inflacion OR agro) Peru`;
+  const qNacionalFen = `("Fenómeno El Niño" OR ENFEN OR SENAMHI OR "precios de alimentos" OR inflacion OR sequia OR inundaciones) Peru`;
 
-  const [locales, regionales] = await Promise.all([
-    fetchGoogleNewsRss(qLocal, 'Local', 4),
-    fetchGoogleNewsRss(qRegional, 'Regional', 5),
+  const [locales, regionales, nacionales] = await Promise.all([
+    fetchGoogleNewsRss(qLocal, 'Local', oficina, 4),
+    fetchGoogleNewsRss(qRegional, 'Regional', oficina, 4),
+    fetchGoogleNewsRss(qNacionalFen, 'Nacional', oficina, 4),
   ]);
 
   const seen = new Set<string>();
   const combined: NoticiaClimaticaItem[] = [];
-  for (const n of [...locales, ...regionales]) {
+  for (const n of [...locales, ...regionales, ...nacionales]) {
     const k = n.titulo.toLowerCase().slice(0, 55);
     if (seen.has(k)) continue;
     seen.add(k);
