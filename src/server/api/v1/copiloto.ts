@@ -902,6 +902,10 @@ async function generateCopilotoAiWithGemini(params: {
       : 'Cultivos locales expuestos a hongos/plagas por exceso de humedad, pérdida de floración o quema foliar por frío.';
 
   const modoEtiqueta = esPyme ? 'PYME / MYPE' : esPecuario ? 'PECUARIO (Ganadería)' : 'AGRÍCOLA (Cultivos)';
+  const esZonaEndemicaTropical = params.altitudMsnm < 1900;
+  const guiaEndemicaMinSalud = esZonaEndemicaTropical
+    ? 'ZONA ENDÉMICA ACTIVA (CDC Perú / MINSA): Riesgo real de dengue, malaria y leptospirosis tras lluvias en selva alta/valle cálido. En tarjeta3 y en la Recomendación 2 ("Salud Familiar y Continuidad de Pago"), indica explícitamente eliminar criaderos/agua empozada, usar mosquiteros/repelente y prever reemplazo de mano de obra + Microseguro de Vida si el titular enferma.'
+    : 'ZONA NO ENDÉMICA DE DENGUE/MALARIA (altitud de sierra): NO menciones dengue ni malaria; enfoca la salud familiar en infecciones respiratorias agudas (IRA), agua segura y abrigo.';
 
   const prompt = `Eres el Copiloto Climático y Sectorial de Caja Los Andes (Perú).
 Analiza la solicitud en ${params.ubicacionTexto} para un cliente del segmento ${modoEtiqueta} y devuelve ÚNICAMENTE un JSON válido.
@@ -911,6 +915,7 @@ REGLAS ESTRICTAS:
 2. ESPECIFICIDAD PRODUCTIVA Y SANITARIA REAL (SENASA / MIDAGRI / MINSA / BCRP):
    Usa esta inteligencia real de la zona evaluada:
    -> ${fichaZona}
+   -> ${guiaEndemicaMinSalud}
    Menciona explícitamente los productos, cultivos, ganado o rubros MYPE de esa zona y sus riesgos reales (ej. rancha en papa, moniliasis en cacao, sigatoka en plátano, desnutrición de ganado, caída de leche, pierna negra, garrapatas, moho en granos almacenados, alza de fletes/insumos, dengue/malaria/leptospirosis o infecciones respiratorias IRA).
 3. PROHIBIDO sugerir plazos en meses, montos exactos o tasas/porcentajes.
 4. CATÁLOGO PÚBLICO CAJA LOS ANDES (losandes.pe): Crédito Agropecuario (Agrícola/Pecuario con pagos según ciclo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua/drenaje/reservorios), Crédito PYME, Crédito Mujer Luchadora, Seguro Agrícola de Rendimiento, Seguro Multiriesgo (Negocio Seguro), Microseguro de Vida.
@@ -1377,7 +1382,7 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           : `Ofrecer ${seguroSugerido} como protección preventiva frente a plagas, clima o salud.`,
     };
 
-    const zonaCalidaOHumeda = telemetria.altitudMsnm < 2600;
+    const zonaCalidaOHumeda = telemetria.altitudMsnm < 1900;
     const ubLow = ubicacionTexto.toLowerCase();
     const esAucayacu = ubLow.includes('leoncio prado') || ubLow.includes('aucayacu') || ubLow.includes('crespo');
     const esMorochucos = ubLow.includes('cangallo') || ubLow.includes('morochucos');
