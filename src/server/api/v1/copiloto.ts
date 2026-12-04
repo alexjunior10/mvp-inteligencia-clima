@@ -751,6 +751,7 @@ async function generateCopilotoAiWithGemini(params: {
     tituloBloque: string;
     tarjeta1: { titulo: string; detalle: string };
     tarjeta2: { titulo: string; detalle: string };
+    tarjeta3?: { titulo: string; detalle: string };
   };
 } | null> {
   const apiKey = (process.env['GEMINI_API_KEY'] || '').trim();
@@ -802,85 +803,144 @@ async function generateCopilotoAiWithGemini(params: {
 
   const pisoEcologico =
     params.altitudMsnm < 1200
-      ? 'Selva / Ceja de Selva o Valle Cálido (clima húmedo/cálido)'
+      ? 'Selva Alta / Valle Tropical (clima cálido y húmedo)'
       : params.altitudMsnm <= 2800
       ? 'Valle Interandino / Quechua (clima templado de ladera)'
       : 'Sierra Alta / Altoandina (frío nocturno y heladas estacionales)';
 
   const esPyme = params.req.ruta === 'PYME';
+  const esPecuario = params.req.ruta === 'AGROPECUARIO' && params.req.subtipoAgro === 'PECUARIO';
 
-  const prompt = `Eres el Copiloto Climático de Caja Los Andes (Perú).
-Analiza la siguiente solicitud territorial y devuelve ÚNICAMENTE un objeto JSON válido con la estructura indicada.
-REGLAS ESTRICTAS DE LENGUAJE Y NEGOCIO:
-1. LENGUAJE CLARO Y BREVE PARA ASESORES: El asesor que lee esto necesita ideas rápidas, NO párrafos largos ni tecnicismos. Está PROHIBIDO usar "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM", "escorrentía" o distancias exactas en metros (como "a 450 metros"). Usa frases cortas y cotidianas.
-2. INTEGRA RIESGOS Y MATICES: Si hay nombre real de río/quebrada o vía cercana, menciónalo. Si el terreno está en parte alta pero llueve fuerte, señala el riesgo de deslizamientos o daños al camino/cultivo.
-3. PROHIBIDO sugerir plazos fijos en meses (ej. "12 meses"), montos exactos, tasas o porcentajes fijos.
-4. CATÁLOGO PÚBLICO DE PRODUCTOS CAJA LOS ANDES (losandes.pe) — úsalo según la actividad:
-   - Agropecuario / Rural: Crédito Agropecuario (Agrícola o Pecuario, con frecuencias según ciclo productivo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua, reservorios o drenajes rurales), Crédito Grupal.
-   - PYME / Comercio: Crédito PYME (capital de trabajo o activos fijos/resguardo del local), Crédito Mujer Luchadora, Tu Credi Chamba.
-   - Seguros públicos: Seguro Agrícola de Rendimiento (cubre cultivos ante lluvias excesivas, heladas y sequías), Seguro Multiriesgo (Negocio Seguro, cubre mercadería y local ante desastres naturales), Seguro de Desgravamen / Microseguro de Vida.
-5. MIRADA INTEGRAL SEGÚN ACTIVIDAD Y PISO ECOLÓGICO (${pisoEcologico}):
-   - ${
-     esPyme
-       ? `ENFOQUE PYME (Economía BCRP/INEI + Salud MINSA): Analiza cómo las lluvias/huaycos o bloqueos de carreteras encarecen alimentos, insumos y fletes (presión de precios/inflación local), reducen márgenes o ventas por menor tránsito, y qué riesgos de salud/operación existen (ej. dengue/leptospirosis tras lluvias en zonas cálidas/húmedas, IRA en sierra alta, cortes de luz/agua).`
-       : `ENFOQUE AGROPECUARIO (Cultivos/Ganado de la zona + Salud MINSA): Analiza qué cultivos o crianzas típicas de ${params.ubicacionTexto} (${pisoEcologico}) sufren más con este clima (ej. rancha/pudrición/hongos/roya por exceso de lluvia, quema de cultivos o estrés de ganado por helada, falta de pasto) Y qué riesgos de salud pueden afectar al titular o trabajadores según MINSA (dengue, malaria o leptospirosis en zonas cálidas/húmedas con agua empozada; infecciones respiratorias/IRA en sierra alta con heladas).`
-   }
-6. Preguntas de Comité: máximo 2 preguntas breves (1 línea) combinando riesgo climático/acceso y el impacto productivo, económico o de salud detectado.
-7. Recomendaciones: SOLO 2 puntos cortos y accionables (máximo 2 líneas por punto). No repitas la oferta comercial de crédito/seguro porque va en su propia tarjeta.
+  const ubLower = params.ubicacionTexto.toLowerCase();
+  const fichaZona =
+    ubLower.includes('pachitea') || ubLower.includes('panao') || ubLower.includes('chaglla') || ubLower.includes('molino') || ubLower.includes('umari')
+      ? esPyme
+        ? 'Zona Pachitea/Panao (Huánuco): MYPEs ligadas a acopio de papa, venta de fertilizantes/fungicidas, abarrotes y transporte rural. Derrumbes en la ruta Huánuco-Panao retrasan salida de cosecha, encarecen fletes e insumos y frenan ventas locales.'
+        : esPecuario
+        ? 'Zona Pachitea/Panao (Huánuco): Ganado vacuno, ovino y porcino familiar. Lluvias y barro dificultan pastoreo causando pérdida de peso/desnutrición, activan esporas de carbunco sintomático (pierna negra) en suelo húmedo, parásitos hepáticos (alicuya) y neumonía en crías.'
+        : 'Zona Pachitea/Panao (Huánuco): Principal zona papera (papa nativa y blanca), maíz amiláceo, olluco y granadilla. Con lluvias fuertes y humedad se dispara la RANCHA (tizón tardío, plaga más destructiva de la papa), pudrición de tubérculos, gorgojo de los Andes y lavado de abonos en ladera.'
+      : ubLower.includes('leoncio prado') || ubLower.includes('aucayacu') || ubLower.includes('crespo')
+      ? esPyme
+        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Acopiadores de cacao/plátano, bodegas, ferreterías y restaurantes en el eje de la Carretera Fernando Belaúnde Terry. Alta humedad genera moho/fermentación en granos y mercadería; huaycos encarecen fletes/alimentos; riesgo alto de dengue y leptospirosis en el personal.'
+        : esPecuario
+        ? 'Zona Aucayacu / Alto Huallaga (Huánuco): Ganado vacuno tropical (carne/doble propósito), porcinos y aves. Inundación de potreros degrada pasturas causando desnutrición, proliferación de garrapatas, parásitos gastrointestinales, rabia silvestre (murciélagos) y peste porcina sin vacunación.'
+        : 'Zona Aucayacu / Alto Huallaga (Huánuco): Cultivos eje de cacao, plátano/banano, café, arroz y yuca. Lluvias y calor disparan MONILIASIS (mazorcas manchadas/momificadas), escoba de bruja y mazorquero en cacao; sigatoka negra, picudo negro y caída de plantas por viento/inundación en plátano.'
+      : ubLower.includes('cangallo') || ubLower.includes('morochucos')
+      ? esPyme
+        ? 'Zona Los Morochucos / Cangallo (Ayacucho): Plantas queseras/lácteas, acopio de leche, tiendas de forraje/insumos veterinarios y comercio en ferias. Heladas o sequía reducen el acopio de leche encareciendo el insumo lácteo, suben el precio del heno/afrecho y bajan la liquidez familiar.'
+        : esPecuario
+        ? 'Zona Los Morochucos / Cangallo (Ayacucho): Cuenca vacuna lechera (quesos/lácteos), ovinos y alpacas. Heladas y sequía queman pastos naturales y cultivados (alfalfa, rye grass, avena), provocando DESNUTRICIÓN severa del hato, caída brusca de litros de leche diarios, abortos y neumonía en terneros.'
+        : 'Zona Los Morochucos / Cangallo (Ayacucho): Cultivos altoandinos de papa, quinua, cebada, haba y pastos cultivados (alfalfa, dactilis, avena forrajera). Heladas y granizadas queman brotes; lluvias frías favorecen rancha en papa y mildiu en quinua.'
+      : esPyme
+      ? 'Comercio local, acopio y servicios expuestos a encarecimiento de alimentos/insumos, alza de fletes por lluvias en carretera y menor flujo de clientes.'
+      : esPecuario
+      ? 'Crianza de vacunos, ovinos y animales menores expuesta a escasez/daño de pastos (desnutrición y menor producción), parásitos y afecciones respiratorias.'
+      : 'Cultivos locales expuestos a hongos/plagas por exceso de humedad, pérdida de floración o quema foliar por frío.';
 
-DATOS DETECTADOS EN LA ZONA:
-- Ubicación evaluada: ${params.ubicacionTexto} (${pisoEcologico})
-- Relieve / Ubicación del terreno: ${topoDetalle}
-- Zonas de peligro oficial cercanas: ${sigridDetalle}
-- Ríos o quebradas cercanas: ${rioDetalle}
-- Caminos o vías cercanas: ${viaDetalle}
-- Clima próximos 14 días: ${lluviaNivelTexto} | ${frioNivelTexto}
-- Lluvias recientes (coherencia de fotos de visita): ${visitaDetalle}
-- Alertas detectadas: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Accesibilidad=${params.clima.accesoRutas}, Fenómeno El Niño=${params.clima.alertaFenActiva ? 'Activo' : 'Sin alerta'}.
-- Nivel Climático: ${params.clima.nivelClima} | Riesgo Integral Final: ${params.clima.riesgoIntegral}.
+  const modoEtiqueta = esPyme ? 'PYME / MYPE' : esPecuario ? 'PECUARIO (Ganadería)' : 'AGRÍCOLA (Cultivos)';
 
-ACTIVIDAD PRODUCTIVA DEL CLIENTE:
-- Segmento: ${params.req.ruta} | Actividad: ${params.req.giroLabel}
+  const prompt = `Eres el Copiloto Climático y Sectorial de Caja Los Andes (Perú).
+Analiza la solicitud en ${params.ubicacionTexto} para un cliente del segmento ${modoEtiqueta} y devuelve ÚNICAMENTE un JSON válido.
 
-Devuelve EXACTAMENTE este esquema JSON en español sencillo, breve y directo:
+REGLAS ESTRICTAS:
+1. CERO TECNICISMOS METEOROLÓGICOS: Prohibido escribir "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM", "escorrentía" o distancias exactas en metros.
+2. ESPECIFICIDAD PRODUCTIVA Y SANITARIA REAL (SENASA / MIDAGRI / MINSA / BCRP):
+   Usa esta inteligencia real de la zona evaluada:
+   -> ${fichaZona}
+   Menciona explícitamente los productos, cultivos, ganado o rubros MYPE de esa zona y sus riesgos reales (ej. rancha en papa, moniliasis en cacao, sigatoka en plátano, desnutrición de ganado, caída de leche, pierna negra, garrapatas, moho en granos almacenados, alza de fletes/insumos, dengue/malaria/leptospirosis o infecciones respiratorias IRA).
+3. PROHIBIDO sugerir plazos en meses, montos exactos o tasas/porcentajes.
+4. CATÁLOGO PÚBLICO CAJA LOS ANDES (losandes.pe): Crédito Agropecuario (Agrícola/Pecuario con pagos según ciclo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua/drenaje/reservorios), Crédito PYME, Crédito Mujer Luchadora, Seguro Agrícola de Rendimiento, Seguro Multiriesgo (Negocio Seguro), Microseguro de Vida.
+5. CONCISIÓN: Cada campo debe tener de 1 a 2 líneas claras y directas, con alto valor práctico para Comité de Créditos.
+
+DATOS DE LA ZONA:
+- Ubicación: ${params.ubicacionTexto} (${pisoEcologico})
+- Terreno: ${topoDetalle} | Ríos/Quebradas: ${rioDetalle} | Vías: ${viaDetalle} | Alertas oficiales: ${sigridDetalle}
+- Pronóstico 14d: ${lluviaNivelTexto} | ${frioNivelTexto}
+- Visita reciente: ${visitaDetalle}
+- Semáforo: Huayco=${params.clima.huayco}, Inundación=${params.clima.inundacion}, Heladas=${params.clima.heladas}, Sequía=${params.clima.sequia}, Accesos=${params.clima.accesoRutas}, Riesgo Integral=${params.clima.riesgoIntegral}.
+
+Devuelve EXACTAMENTE este esquema JSON (3 preguntas de Comité y 3 recomendaciones accionables):
 {
-  "resumenEjecutivoIa": "Síntesis clara de máximo 2 a 3 líneas explicando la zona, las alertas críticas, la ubicación del terreno y ríos/caminos cercanos.",
+  "resumenEjecutivoIa": "Síntesis ejecutiva de 2 a 3 líneas conectando el clima previsto en el distrito con el impacto directo en la actividad ${modoEtiqueta} de esta zona y el estado de accesos/terreno.",
   "impactoAmpliadoIa": {
     "tituloBloque": "${
       esPyme
-        ? 'Impacto Económico, Precios y Salud'
-        : 'Riesgos en Producción de la Zona y Salud'
+        ? 'Impacto en Negocios Locales, Precios y Salud'
+        : esPecuario
+        ? 'Riesgos en Ganado, Nutrición Animal y Salud'
+        : 'Riesgos en Cultivos de la Zona, Plagas y Salud'
     }",
     "tarjeta1": {
       "titulo": "${
         esPyme
-          ? 'Precios, Insumos y Ventas (Visión Económica)'
-          : 'Cultivos o Crianzas Vulnerables en la Zona'
+          ? 'Negocios y Mercadería Expuesta en la Zona'
+          : esPecuario
+          ? 'Ganado y Producción Expuesta en la Zona'
+          : 'Cultivos Principales Expuestos en la Zona'
       }",
-      "detalle": "Máximo 2 líneas cortas y concretas sobre cómo el clima afecta precios/fletes/margen (si es PYME) o los productos agrícolas/pecuarios típicos de esta zona (si es Agro/Pecuario)."
+      "detalle": "1 a 2 líneas nombrando los cultivos, crianzas o negocios específicos de este distrito que pueden afectarse."
     },
     "tarjeta2": {
-      "titulo": "Salud del Titular y Continuidad (Visión MINSA)",
-      "detalle": "Máximo 2 líneas cortas sobre riesgos sanitarios reales de esta zona/clima (ej. dengue, malaria o leptospirosis por lluvias/pozamientos; o infecciones respiratorias por heladas) que puedan frenar el trabajo o pago."
+      "titulo": "${
+        esPyme
+          ? 'Precios, Fletes y Abastecimiento (BCRP/INEI)'
+          : esPecuario
+          ? 'Nutrición Animal, Pastos y Sanidad (SENASA)'
+          : 'Plagas y Enfermedades del Cultivo (SENASA)'
+      }",
+      "detalle": "1 a 2 líneas detallando plagas específicas (rancha, moniliasis, sigatoka), desnutrición/sanidad animal (caída de leche, pierna negra, parásitos) o alza de costos/moho en stock."
+    },
+    "tarjeta3": {
+      "titulo": "Salud Familiar y Mano de Obra (MINSA)",
+      "detalle": "1 a 2 líneas sobre riesgos de salud locales (dengue, malaria, leptospirosis o infecciones respiratorias IRA) que puedan frenar la campaña o atención del negocio."
     }
   },
   "preguntasIndagacion": [
     {
       "id": "IA-1",
-      "foco": "Título corto (3-5 palabras)",
-      "pregunta": "Pregunta directa de 1 línea para el asesor",
-      "queValidar": "Evidencia puntual en máximo 12 palabras"
+      "foco": "${
+        esPyme
+          ? 'Protección de stock y margen de precios'
+          : esPecuario
+          ? 'Reserva de alimento y sanidad del ganado'
+          : 'Control de plagas y manejo del cultivo'
+      }",
+      "pregunta": "Pregunta directa y específica para Comité sobre plagas/nutrición/stock en esta zona (1 línea)",
+      "queValidar": "Evidencia concreta a revisar por el asesor (máx. 12 palabras)"
+    },
+    {
+      "id": "IA-2",
+      "foco": "Infraestructura en campo y visita reciente",
+      "pregunta": "Pregunta directa sobre drenajes/cobertizo/local y coherencia de fotos de visita (1 línea)",
+      "queValidar": "Evidencia fotográfica fechada a validar (máx. 12 palabras)"
+    },
+    {
+      "id": "IA-3",
+      "foco": "Salida al mercado y continuidad de pago",
+      "pregunta": "Pregunta sobre cómo venderá o pagará si las lluvias afectan el camino o la salud familiar (1 línea)",
+      "queValidar": "Ruta alterna, comprador o canal digital de pago (máx. 12 palabras)"
     }
   ],
   "recomendacionesOtorgamiento": [
     {
-      "titulo": "1. Resguardo en Campo y Pagos",
-      "detalle": "Máximo 2 líneas cortas con medida física clave y canal de pago alterno.",
+      "titulo": "${
+        esPyme
+          ? '1. Protección de Mercadería y Precios'
+          : esPecuario
+          ? '1. Alimentación y Sanidad del Ganado'
+          : '1. Prevención de Plagas y Drenaje en Parcela'
+      }",
+      "detalle": "Medida práctica directa de 1 a 2 líneas según los productos/plagas/ganado de esta zona.",
       "prioridad": "ALTA"
     },
     {
-      "titulo": "2. Criterio Crediticio y Respaldo SBS",
-      "detalle": "Máximo 2 líneas cortas: evaluar frecuencia/periodo de gracia según producto rural o reprogramación preventiva SBS, más respaldo de salud/seguro.",
+      "titulo": "2. Salud Familiar y Continuidad de Pago",
+      "detalle": "1 a 2 líneas sobre prevención sanitaria (agua/vectores/abrigo) y asegurar canal de pago alterno ante cortes viales.",
+      "prioridad": "ALTA"
+    },
+    {
+      "titulo": "3. Estructura del Crédito y Respaldo SBS",
+      "detalle": "1 a 2 líneas alineando pagos al ciclo real (cosecha/leche/ventas), evaluando periodo de gracia condicional en rurales o reprogramación preventiva SBS.",
       "prioridad": "PREVENTIVA"
     }
   ]
@@ -1189,34 +1249,36 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
     const obsRioDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
     const obsAguaDefault: RespuestaCampo = osm.cercaRioQuebrada ? 'Sí' : 'No';
 
-    // Oportunidad de Producto Los Andes + Seguro Público (losandes.pe)
-    const esPecuario = body.subtipoAgro === 'PECUARIO';
+    // Oportunidad de Producto Los Andes + Seguro Público (losandes.pe) diferenciando Agrícola, Pecuario y PYME
+    const esPecuario = body.ruta === 'AGROPECUARIO' && body.subtipoAgro === 'PECUARIO';
     const productoCreditoSugerido =
-      body.ruta === 'AGROPECUARIO'
-        ? esSequiaCritica || inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
-          ? 'Crédito Agropecuario + Crédito Awa (obras de agua/drenaje)'
-          : 'Crédito Agropecuario / Crédito Estacional'
-        : 'Crédito PYME (capital de trabajo y resguardo del local)';
+      body.ruta === 'PYME'
+        ? 'Crédito PYME / Crédito Mujer Luchadora (capital y protección de local)'
+        : esPecuario
+        ? 'Crédito Agropecuario Pecuario (forraje, cobertizo y sanidad animal)'
+        : esSequiaCritica || inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
+        ? 'Crédito Agropecuario + Crédito Awa (drenaje o riego)'
+        : 'Crédito Agropecuario / Crédito Estacional';
 
     const seguroSugerido =
-      body.ruta === 'AGROPECUARIO'
-        ? esPecuario
-          ? 'Seguro Multiriesgo / Microseguro de Vida Los Andes'
-          : 'Seguro Agrícola de Rendimiento Los Andes'
-        : 'Seguro Multiriesgo (Negocio Seguro) Los Andes';
+      body.ruta === 'PYME'
+        ? 'Seguro Multiriesgo (Negocio Seguro) + Microseguro de Vida Los Andes'
+        : esPecuario
+        ? 'Seguro Multiriesgo + Microseguro de Vida Los Andes'
+        : 'Seguro Agrícola de Rendimiento + Microseguro de Vida Los Andes';
 
     const productoMitigacion =
-      heladas !== 'Sin alerta'
-        ? esPecuario
-          ? 'Cobertizo, cerco cortaviento y reserva de forraje seco.'
-          : 'Mallas/coberturas térmicas y abono foliar de recuperación.'
-        : inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
-        ? body.ruta === 'PYME'
-          ? 'Parihuelas/estanterías elevadas, canaletas y sellado de techo.'
-          : 'Zanjas de drenaje, defensa de borde y resguardo elevado de cosecha.'
-        : esSequiaCritica
-        ? 'Micro-reservorio, geomembrana o riego tecnificado.'
-        : 'Mantenimiento preventivo de drenajes y resguardo del negocio.';
+      body.ruta === 'PYME'
+        ? inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
+          ? 'Parihuelas/estanterías elevadas contra humedad y moho, canaletas y stock de seguridad ante alza de fletes.'
+          : 'Adecuación de almacén ventilado y capital de respaldo ante variación de precios de insumos.'
+        : esPecuario
+        ? heladas !== 'Sin alerta' || telemetria.altitudMsnm >= 2800
+          ? 'Reserva de heno/ensilado (evitar desnutrición y caída de leche), cobertizo térmico y kit veterinario SENASA.'
+          : 'Potreros altos con buen drenaje, suplemento mineral/forrajero y vacunación preventiva (pierna negra / parásitos).'
+        : heladas !== 'Sin alerta'
+        ? 'Abono foliar anti-estrés térmico, mallas/coberturas y semillas tolerantes al frío.'
+        : 'Control fitosanitario preventivo (rancha/moniliasis/sigatoka según cultivo), podas/zanjas de drenaje y almacén seco.';
 
     const oportunidadProductoYSeguro = {
       titulo:
@@ -1228,42 +1290,81 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       seguroSugerido,
       notaSeguro:
         riesgoIntegral === 'Alto'
-          ? `Por riesgo ${riesgoIntegral}, ofrecer activamente ${seguroSugerido} para proteger la inversión y el crédito.`
-          : `Ofrecer ${seguroSugerido} como respaldo voluntario frente a cambios del clima.`,
+          ? `Por riesgo ${riesgoIntegral}, vincular ${seguroSugerido} para respaldar la campaña/negocio y la continuidad familiar.`
+          : `Ofrecer ${seguroSugerido} como protección preventiva frente a plagas, clima o salud.`,
     };
 
     const zonaCalidaOHumeda = telemetria.altitudMsnm < 2600;
+    const ubLow = ubicacionTexto.toLowerCase();
+    const esAucayacu = ubLow.includes('leoncio prado') || ubLow.includes('aucayacu') || ubLow.includes('crespo');
+    const esMorochucos = ubLow.includes('cangallo') || ubLow.includes('morochucos');
+
     const impactoAmpliado = aiResult?.impactoAmpliadoIa || {
       tituloBloque:
         body.ruta === 'PYME'
-          ? 'Impacto Económico, Precios y Salud'
-          : 'Riesgos en Producción de la Zona y Salud',
+          ? 'Impacto en Negocios Locales, Precios y Salud'
+          : esPecuario
+          ? 'Riesgos en Ganado, Nutrición Animal y Salud'
+          : 'Riesgos en Cultivos de la Zona, Plagas y Salud',
       tarjeta1:
         body.ruta === 'PYME'
           ? {
-              titulo: 'Precios, Insumos y Ventas (Visión Económica)',
-              detalle:
-                inundacion !== 'Sin alerta' || huayco !== 'Sin alerta' || accesoRutas === 'Crítico'
-                  ? 'Lluvias y cortes de vía suelen encarecer alimentos, insumos y fletes locales (presión de precios), reduciendo margen y tránsito de clientes.'
-                  : 'Vigilar variaciones estacionales en precios de abarrotes o insumos agrícolas por cambios de clima en zonas proveedoras.',
+              titulo: 'Negocios y Mercadería Expuesta en la Zona',
+              detalle: esAucayacu
+                ? 'Acopio de cacao/plátano, bodegas y comercios expuestos a moho y fermentación de granos por alta humedad.'
+                : esMorochucos
+                ? 'Queserías, acopiadores lácteos y tiendas rurales sensibles a menor oferta de leche y menor flujo en ferias.'
+                : 'Acopio de papa, tiendas de insumos agrícolas y bodegas sensibles al retraso de cosechas y humedad en almacén.',
+            }
+          : esPecuario
+          ? {
+              titulo: 'Ganado y Producción Expuesta en la Zona',
+              detalle: esMorochucos
+                ? 'Ganado vacuno lechero, ovinos y alpacas expuestos a quema de pastos cultivados y caída diaria de leche.'
+                : esAucayacu
+                ? 'Ganado vacuno tropical y porcinos expuestos a anegamiento de potreros y pérdida de condición corporal.'
+                : 'Ganado vacuno, ovino y porcino familiar expuesto a corrales enlodados y menor acceso a pastoreo.',
             }
           : {
-              titulo: 'Cultivos o Crianzas Vulnerables en la Zona',
-              detalle:
-                heladas !== 'Sin alerta'
-                  ? 'Riesgo de quema por heladas en cultivos andinos y estrés térmico o falta de pasto en ganado.'
-                  : inundacion !== 'Sin alerta' || huayco !== 'Sin alerta'
-                  ? 'Exceso de humedad favorece hongos, pudrición de raíz/tubérculo y dificultad para sacar la cosecha a mercado.'
-                  : 'Condición climática moderada; mantener control preventivo de plagas y drenajes en parcela.',
+              titulo: 'Cultivos Principales Expuestos en la Zona',
+              detalle: esAucayacu
+                ? 'Parcelas de cacao, plátano, café y yuca sensibles al exceso de lluvias, inundación y vientos fuertes.'
+                : esMorochucos
+                ? 'Campañas de papa, quinua, cebada y pastos cultivados (alfalfa/avena) vulnerables a heladas y lluvias frías.'
+                : 'Cultivos de papa nativa/blanca, maíz amiláceo y olluco en ladera expuestos a lluvias intensas y arrastre de suelo.',
             },
-      tarjeta2: {
-        titulo: 'Salud del Titular y Continuidad (Visión MINSA)',
+      tarjeta2:
+        body.ruta === 'PYME'
+          ? {
+              titulo: 'Precios, Fletes y Abastecimiento (BCRP/INEI)',
+              detalle:
+                'Lluvias y derrumbes en carretera encarecen fletes, alimentos e insumos, reduciendo el margen comercial y la liquidez semanal.',
+            }
+          : esPecuario
+          ? {
+              titulo: 'Nutrición Animal, Pastos y Sanidad (SENASA)',
+              detalle: esMorochucos
+                ? 'Riesgo de desnutrición del hato por escasez de pasto, abortos y neumonía en terneros si no hay heno ni cobertizo.'
+                : esAucayacu
+                ? 'Degradación de pasturas genera desnutrición; vigilar garrapatas, parásitos internos y rabia silvestre.'
+                : 'Suelo húmedo y barro favorecen pierna negra (carbunco), alicuya hepática y desnutrición por falta de forraje limpio.',
+            }
+          : {
+              titulo: 'Plagas y Enfermedades del Cultivo (SENASA)',
+              detalle: esAucayacu
+                ? 'Alta humedad dispara moniliasis y escoba de bruja en cacao, así como sigatoka negra y picudo en plátano.'
+                : esMorochucos
+                ? 'Cambios bruscos de frío y humedad favorecen quema foliar por helada, rancha en papa y mildiu en quinua.'
+                : 'Alta humedad dispara la rancha (tizón tardío) y pudrición de tubérculos en papa si no hay drenaje ni control oportuno.',
+            },
+      tarjeta3: {
+        titulo: 'Salud Familiar y Mano de Obra (MINSA)',
         detalle:
           zonaCalidaOHumeda && (inundacion !== 'Sin alerta' || telemetria.ppt14dMm >= 45)
-            ? 'Agua empozada y humedad elevan riesgo de dengue, malaria o leptospirosis; puede afectar al titular o trabajadores en plena campaña.'
+            ? 'Agua empozada y lluvias elevan riesgo de dengue, malaria o leptospirosis, pudiendo incapacitar al titular o peones.'
             : telemetria.altitudMsnm >= 2800 || heladas !== 'Sin alerta'
-            ? 'Frío nocturno y humedad elevan infecciones respiratorias (IRA) en la familia o personal; prever respaldo de mano de obra y Microseguro de Vida.'
-            : 'Mantener higiene de agua y resguardo frente a cambios bruscos de temperatura para evitar paralización del negocio.',
+            ? 'Frío nocturno y humedad elevan infecciones respiratorias (IRA) en la familia; prever respaldo operativo.'
+            : 'Cambios bruscos de clima y humedad aumentan afecciones respiratorias o gastrointestinales en el hogar rural.',
       },
     };
 

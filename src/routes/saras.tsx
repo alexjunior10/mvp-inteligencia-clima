@@ -164,6 +164,7 @@ interface CopilotoResponsePayload {
     tituloBloque: string;
     tarjeta1: { titulo: string; detalle: string };
     tarjeta2: { titulo: string; detalle: string };
+    tarjeta3?: { titulo: string; detalle: string };
   };
   copilotoIa?: {
     modeloUtilizado: string;
@@ -446,15 +447,21 @@ function CopilotoClimaticoLightPage() {
     }
   };
 
-  // Evaluación automática inicial y al cambiar de distrito (en modo distrito)
+  // Centrar mapa al cambiar de distrito
   useEffect(() => {
     setMapPanOffset({ dLat: 0, dLng: 0 });
     setMapZoom(14);
+  }, [distritoId]);
+
+  // Evaluación automática inicial, al cambiar de distrito o al cambiar de Actividad (Agrícola / Pecuario / PYME)
+  useEffect(() => {
     if (!usarCoordenadaExacta) {
+      evaluarRiesgo();
+    } else if (direccionElegida || gpsStatus) {
       evaluarRiesgo();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [distritoId]);
+  }, [distritoId, actividad]);
 
   // Re-evaluar automáticamente al elegir una dirección en el buscador
   useEffect(() => {
@@ -623,42 +630,53 @@ function CopilotoClimaticoLightPage() {
 
   const preguntasComite = useMemo(() => {
     if (resultado?.copilotoIa?.preguntasIndagacion?.length) {
-      // Filtrar cualquier pregunta residual de residuos por seguridad
       return resultado.copilotoIa.preguntasIndagacion
         .filter((p) => !/residuos|contaminaci/i.test(p.pregunta + p.foco))
-        .slice(0, 2);
+        .slice(0, 3);
     }
     if (!tc || !tel) return [];
-    const list: Array<{ id: string; foco: string; pregunta: string; queValidar: string }> = [];
-    if (tc.cercaRioQuebradaDetectadoOsm || tc.inundacion !== "Sin alerta" || tc.huayco !== "Sin alerta") {
-      list.push({
+    return [
+      {
         id: "COM-1",
-        foco: `Riesgo Hídrico / Quebrada (${tc.distanciaRioMetros ? `a ${tc.distanciaRioMetros} m` : "zona de lluvias"})`,
+        foco:
+          actividad === "PYME"
+            ? "Protección de stock y margen de precios"
+            : actividad === "PECUARIO"
+            ? "Reserva de forraje y sanidad del ganado"
+            : "Control de plagas y manejo del cultivo",
         pregunta:
           actividad === "PYME"
-            ? "¿La mercadería está sobre parihuelas o estanterías elevadas y protegida de filtraciones ante las lluvias previstas?"
-            : `¿La parcela o corral tiene drenajes limpios y distancia prudente frente a ${tc.nombreRioMasCercano || "la quebrada cercana"}?`,
-        queValidar: "Adjuntar fotografía fechada de campo mostrando drenajes, defensas o ubicación respecto a la quebrada.",
-      });
-    }
-    list.push({
-      id: "COM-2",
-      foco:
-        tc.heladas !== "Sin alerta"
-          ? "Resguardo ante heladas"
-          : "Camino y continuidad de pago",
-      pregunta:
-        tc.heladas !== "Sin alerta"
-          ? "¿Qué resguardo físico (cobertizo, forraje o coberturas) tiene operativo el cliente para proteger su producción del frío?"
-          : "Si las lluvias interrumpen el camino principal, ¿por qué ruta alterna o canal digital (Yape/Agente) realizará sus pagos?",
-      queValidar: "Foto de campo y acuerdo de canal de pago alterno.",
-    });
-    return list.slice(0, 2);
+            ? "¿La mercadería o granos están sobre parihuelas en seco y cómo maneja el negocio un eventual alza de fletes?"
+            : actividad === "PECUARIO"
+            ? "¿El productor cuenta con reserva de heno/forraje y vacunas SENASA al día para evitar desnutrición o enfermedades?"
+            : "¿El agricultor aplica control preventivo contra plagas por humedad (rancha/moniliasis) y tiene zanjas de drenaje?",
+        queValidar:
+          actividad === "PYME"
+            ? "Fotos del almacén elevado y respaldo de proveedores."
+            : actividad === "PECUARIO"
+            ? "Reserva de alimento seco, cobertizo y carné de vacunación."
+            : "Estado sanitario del cultivo y zanjas limpias en visita.",
+      },
+      {
+        id: "COM-2",
+        foco: "Infraestructura en campo y visita reciente",
+        pregunta:
+          "¿Las fotos de la visita coinciden con las lluvias recientes y muestran resguardo físico operativo?",
+        queValidar: "Fotografías fechadas del terreno, corral o local.",
+      },
+      {
+        id: "COM-3",
+        foco: "Salida al mercado y continuidad de pago",
+        pregunta:
+          "Si las lluvias afectan el camino o la salud familiar, ¿qué apoyo operativo o canal digital de pago usará?",
+        queValidar: "Acuerdo de ruta alterna y canal digital (Yape/Agente).",
+      },
+    ];
   }, [resultado, tc, tel, actividad]);
 
   const recomendacionesAlineadas = useMemo(() => {
     if (resultado?.copilotoIa?.recomendacionesOtorgamiento?.length) {
-      return resultado.copilotoIa.recomendacionesOtorgamiento.slice(0, 2);
+      return resultado.copilotoIa.recomendacionesOtorgamiento.slice(0, 3);
     }
     if (!tc || !tel) return [];
     return [
@@ -1913,24 +1931,34 @@ function CopilotoClimaticoLightPage() {
                 </div>
               </section>
 
-              {/* 3B. IMPACTO SECTORIAL, ECONÓMICO (BCRP/INEI) Y SALUD (MINSA) */}
+              {/* 3B. IMPACTO SECTORIAL (SENASA/MIDAGRI), ECONÓMICO (BCRP/INEI) Y SALUD (MINSA) */}
               {resultado.impactoAmpliado && (
                 <section className="rounded-xl border border-slate-200 bg-white p-4 print:p-3 print:break-inside-avoid">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       {actividad === "PYME" ? (
                         <Store className="h-4 w-4 text-amber-600" />
+                      ) : actividad === "PECUARIO" ? (
+                        <HeartHandshake className="h-4 w-4 text-amber-700" />
                       ) : (
                         <Sprout className="h-4 w-4 text-emerald-700" />
                       )}
                       <span>{resultado.impactoAmpliado.tituloBloque}</span>
                     </h3>
                     <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[10px] font-bold text-slate-600">
-                      {actividad === "PYME" ? "Enfoque BCRP / INEI + MINSA" : "Enfoque Productivo + MINSA"}
+                      {actividad === "PYME"
+                        ? "Enfoque Comercial · BCRP/INEI · MINSA"
+                        : actividad === "PECUARIO"
+                        ? "Enfoque Ganadero · SENASA · MINSA"
+                        : "Enfoque Agrícola · SENASA · MINSA"}
                     </span>
                   </div>
-                  <div className="mt-2.5 grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <div
+                    className={`mt-2.5 grid grid-cols-1 gap-3 ${
+                      resultado.impactoAmpliado.tarjeta3 ? "md:grid-cols-3" : "md:grid-cols-2"
+                    }`}
+                  >
+                    <div className="rounded-lg border border-slate-200 border-t-4 border-t-[#003A5D] bg-slate-50/70 p-3">
                       <div className="text-xs font-extrabold text-[#003A5D]">
                         {resultado.impactoAmpliado.tarjeta1.titulo}
                       </div>
@@ -1938,7 +1966,7 @@ function CopilotoClimaticoLightPage() {
                         {resultado.impactoAmpliado.tarjeta1.detalle}
                       </p>
                     </div>
-                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                    <div className="rounded-lg border border-slate-200 border-t-4 border-t-amber-500 bg-slate-50/70 p-3">
                       <div className="text-xs font-extrabold text-[#003A5D]">
                         {resultado.impactoAmpliado.tarjeta2.titulo}
                       </div>
@@ -1946,6 +1974,16 @@ function CopilotoClimaticoLightPage() {
                         {resultado.impactoAmpliado.tarjeta2.detalle}
                       </p>
                     </div>
+                    {resultado.impactoAmpliado.tarjeta3 && (
+                      <div className="rounded-lg border border-slate-200 border-t-4 border-t-rose-500 bg-slate-50/70 p-3">
+                        <div className="text-xs font-extrabold text-[#003A5D]">
+                          {resultado.impactoAmpliado.tarjeta3.titulo}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                          {resultado.impactoAmpliado.tarjeta3.detalle}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </section>
               )}

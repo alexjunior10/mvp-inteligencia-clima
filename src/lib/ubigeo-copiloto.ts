@@ -1,9 +1,11 @@
 /**
- * Catálogo Territorial Departamento -> Provincia -> Distrito para el Copiloto Climático Light.
- * Construido a partir de la red de 37 oficinas / 67 establecimientos más distritos clave de los
- * 7 departamentos habilitados (con soporte de geocodificación libre para cualquier otro distrito).
+ * Catálogo Territorial acotado a las 3 Zonas Piloto del Copiloto Climático Light:
+ * 1. Panao / Pachitea (Huánuco)
+ * 2. José Crespo y Castillo - Aucayacu / Leoncio Prado (Huánuco)
+ * 3. Los Morochucos / Cangallo (Ayacucho)
+ * Incluye los 3 distritos sede piloto y los distritos inmediatos atendidos por esas 3 agencias.
  */
-import { OFICINAS_BOLETIN_CATALOG, type VocacionEconomica } from './oficinas-boletin-catalog';
+import { type VocacionEconomica } from './oficinas-boletin-catalog';
 
 export interface DistritoCopilotoItem {
   id: string;
@@ -24,8 +26,8 @@ export const AGENCIAS_PILOTO_IDS = [
   'morochucos-ayacucho',
 ] as const;
 
-const DISTRITOS_BASE: DistritoCopilotoItem[] = [
-  // 3 AGENCIAS PILOTO PRIORITARIAS (Acuerdo Riesgos: Panao, Aucayacu y Morochucos)
+const DISTRITOS_PILOTO_AMBITO: DistritoCopilotoItem[] = [
+  // 1. ZONA PILOTO PANAO (Pachitea, Huánuco)
   {
     id: 'panao-huanuco',
     departamento: 'Huánuco',
@@ -36,33 +38,8 @@ const DISTRITOS_BASE: DistritoCopilotoItem[] = [
     oficinaReferencia: 'OFICINA - PANAO',
     vocaciones: ['Agrícola', 'Pecuario'],
     piloto: true,
-    etiquetaPiloto: 'Piloto Riesgos · Centro Oriente',
+    etiquetaPiloto: 'Piloto Riesgos · Pachitea',
   },
-  {
-    id: 'aucayacu-huanuco',
-    departamento: 'Huánuco',
-    provincia: 'Leoncio Prado',
-    distrito: 'José Crespo y Castillo (Aucayacu)',
-    lat: -8.9269,
-    lng: -76.1156,
-    oficinaReferencia: 'OFICINA - AUCAYACU',
-    vocaciones: ['Agrícola', 'PYME'],
-    piloto: true,
-    etiquetaPiloto: 'Piloto Riesgos · Centro Oriente',
-  },
-  {
-    id: 'morochucos-ayacucho',
-    departamento: 'Ayacucho',
-    provincia: 'Cangallo',
-    distrito: 'Los Morochucos (Pampa Cangallo)',
-    lat: -13.5536,
-    lng: -74.1972,
-    oficinaReferencia: 'OFICINA - MOROCHUCOS',
-    vocaciones: ['Pecuario', 'Agrícola'],
-    piloto: true,
-    etiquetaPiloto: 'Piloto Riesgos · Ayacucho',
-  },
-  // Distritos adicionales frecuentes por departamento habilitado
   {
     id: 'chaglla-huanuco',
     departamento: 'Huánuco',
@@ -93,6 +70,34 @@ const DISTRITOS_BASE: DistritoCopilotoItem[] = [
     oficinaReferencia: 'OFICINA - PANAO',
     vocaciones: ['Agrícola'],
   },
+
+  // 2. ZONA PILOTO JOSÉ CRESPO Y CASTILLO - AUCAYACU (Leoncio Prado, Huánuco)
+  {
+    id: 'aucayacu-huanuco',
+    departamento: 'Huánuco',
+    provincia: 'Leoncio Prado',
+    distrito: 'José Crespo y Castillo (Aucayacu)',
+    lat: -8.9269,
+    lng: -76.1156,
+    oficinaReferencia: 'OFICINA - AUCAYACU',
+    vocaciones: ['Agrícola', 'PYME'],
+    piloto: true,
+    etiquetaPiloto: 'Piloto Riesgos · Alto Huallaga',
+  },
+
+  // 3. ZONA PILOTO LOS MOROCHUCOS (Cangallo, Ayacucho)
+  {
+    id: 'morochucos-ayacucho',
+    departamento: 'Ayacucho',
+    provincia: 'Cangallo',
+    distrito: 'Los Morochucos (Pampa Cangallo)',
+    lat: -13.5536,
+    lng: -74.1972,
+    oficinaReferencia: 'OFICINA - MOROCHUCOS',
+    vocaciones: ['Pecuario', 'Agrícola'],
+    piloto: true,
+    etiquetaPiloto: 'Piloto Riesgos · Cangallo',
+  },
   {
     id: 'cangallo-ayacucho',
     departamento: 'Ayacucho',
@@ -103,107 +108,9 @@ const DISTRITOS_BASE: DistritoCopilotoItem[] = [
     oficinaReferencia: 'OFICINA - MOROCHUCOS',
     vocaciones: ['Pecuario', 'Agrícola'],
   },
-  {
-    id: 'chupaca-junin',
-    departamento: 'Junín',
-    provincia: 'Chupaca',
-    distrito: 'Chupaca',
-    lat: -12.0617,
-    lng: -75.2883,
-    oficinaReferencia: 'OFICINA - HUANCAYO',
-    vocaciones: ['Agrícola', 'Pecuario', 'PYME'],
-  },
-  {
-    id: 'concepcion-junin',
-    departamento: 'Junín',
-    provincia: 'Concepción',
-    distrito: 'Concepción',
-    lat: -11.9186,
-    lng: -75.3128,
-    oficinaReferencia: 'OFICINA - HUANCAYO',
-    vocaciones: ['Pecuario', 'Agrícola'],
-  },
-  {
-    id: 'acobamba-huancavelica',
-    departamento: 'Huancavelica',
-    provincia: 'Acobamba',
-    distrito: 'Acobamba',
-    lat: -12.8428,
-    lng: -74.5683,
-    oficinaReferencia: 'OFICINA - HUANCAVELICA',
-    vocaciones: ['Agrícola', 'Pecuario'],
-  },
-  {
-    id: 'san-miguel-cajamarca',
-    departamento: 'Cajamarca',
-    provincia: 'San Miguel',
-    distrito: 'San Miguel',
-    lat: -7.0011,
-    lng: -78.8506,
-    oficinaReferencia: 'OFICINA - CAJAMARCA',
-    vocaciones: ['Pecuario', 'Agrícola'],
-  },
 ];
 
-const DEPARTAMENTOS_COPILOTO = new Set([
-  'Puno',
-  'Cusco',
-  'Ayacucho',
-  'Huancavelica',
-  'Junín',
-  'Huánuco',
-  'Cajamarca',
-]);
-
-function buildCatalog(): DistritoCopilotoItem[] {
-  const list: DistritoCopilotoItem[] = [...DISTRITOS_BASE];
-  const seen = new Set(
-    list.map((d) => `${d.departamento.toLowerCase()}|${d.distrito.toLowerCase()}`)
-  );
-
-  for (const ofi of OFICINAS_BOLETIN_CATALOG) {
-    if (!DEPARTAMENTOS_COPILOTO.has(ofi.departamento)) continue;
-    for (const est of ofi.establecimientosDetalle) {
-      const cleanDist = est.nombre
-        .replace(/^OFICINA\s*-\s*/i, '')
-        .replace(/^EOB\s+/i, '')
-        .trim();
-      const key = `${ofi.departamento.toLowerCase()}|${cleanDist.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      // Evitar duplicar si ya está Aucayacu / Panao / Morochucos como piloto
-      if (
-        (cleanDist.toLowerCase() === 'panao' && ofi.departamento === 'Huánuco') ||
-        (cleanDist.toLowerCase() === 'aucayacu' && ofi.departamento === 'Huánuco') ||
-        (cleanDist.toLowerCase() === 'morochucos' && ofi.departamento === 'Ayacucho')
-      ) {
-        continue;
-      }
-      seen.add(key);
-      list.push({
-        id: `${ofi.id}-${cleanDist.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        departamento: ofi.departamento,
-        provincia: ofi.provincia,
-        distrito: cleanDist,
-        lat: est.lat,
-        lng: est.lng,
-        oficinaReferencia: ofi.oficina,
-        vocaciones: est.vocacion,
-      });
-    }
-  }
-
-  return list.sort((a, b) => {
-    if (a.piloto && !b.piloto) return -1;
-    if (!a.piloto && b.piloto) return 1;
-    return (
-      a.departamento.localeCompare(b.departamento, 'es') ||
-      a.provincia.localeCompare(b.provincia, 'es') ||
-      a.distrito.localeCompare(b.distrito, 'es')
-    );
-  });
-}
-
-export const UBIGEO_COPILOTO_CATALOG: DistritoCopilotoItem[] = buildCatalog();
+export const UBIGEO_COPILOTO_CATALOG: DistritoCopilotoItem[] = DISTRITOS_PILOTO_AMBITO;
 
 export const DEPARTAMENTOS_UBIGEO: string[] = Array.from(
   new Set(UBIGEO_COPILOTO_CATALOG.map((d) => d.departamento))
