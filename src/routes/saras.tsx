@@ -2484,9 +2484,9 @@ function CopilotoClimaticoLightPage() {
                         tc.huayco === "Crítica" ||
                         tc.inundacion === "Crítica";
                       const lluviaModerada = !lluviaFuerte && tel.pptAcumulada14dMm >= 35;
-                      const heladaFlag = tc.helada === "Crítica" || tel.tminPronosticadaC <= 0;
-                      const frioFlag = !heladaFlag && (tc.helada === "Alta" || tel.tminPronosticadaC <= 4);
-                      const cercaRioFlag = tc.distanciaCauceMetros <= 380;
+                      const heladaFlag = tc.heladas === "Crítica" || tel.tminPronostico14d <= 0;
+                      const frioFlag = !heladaFlag && (tc.heladas === "Alta" || tel.tminPronostico14d <= 4);
+                      const cercaRioFlag = (tc.distanciaRioMetros ?? 9999) <= 380;
 
                       const afectacionProducto = productoSeleccionado
                         ? productoSeleccionado.getAfectacionSimple({
