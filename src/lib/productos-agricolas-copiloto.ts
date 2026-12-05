@@ -455,15 +455,25 @@ export const PRODUCTOS_AGRICOLAS_COPILOTO: ProductoAgricolaInfo[] = [
 ];
 
 export function getProductosOrdenadosPorZona(zona: ZonaPilotoSlug): ProductoAgricolaInfo[] {
-  const enZona = PRODUCTOS_AGRICOLAS_COPILOTO.filter(
+  return PRODUCTOS_AGRICOLAS_COPILOTO.filter(
     (p) => p.prioridadPorZona[zona] !== undefined
   ).sort(
     (a, b) => (a.prioridadPorZona[zona] ?? 99) - (b.prioridadPorZona[zona] ?? 99)
   );
-  const otros = PRODUCTOS_AGRICOLAS_COPILOTO.filter(
-    (p) => p.prioridadPorZona[zona] === undefined
-  );
-  return [...enZona, ...otros];
+}
+
+export function getEtiquetaProductoEnZona(
+  prod: ProductoAgricolaInfo,
+  zona: ZonaPilotoSlug
+): string {
+  const rank = prod.prioridadPorZona[zona];
+  const nombre =
+    prod.id === "maiz" && zona === "aucayacu"
+      ? "Maíz amarillo duro"
+      : prod.id === "maiz" && zona === "panao"
+      ? "Maíz blanco / amarillo"
+      : prod.nombre;
+  return rank === 1 ? `${nombre} (principal en la zona)` : nombre;
 }
 
 export function getProductoAgricolaById(id: string | null | undefined): ProductoAgricolaInfo | null {

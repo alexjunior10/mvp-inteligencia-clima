@@ -35,6 +35,7 @@ import {
 } from "../lib/ubigeo-copiloto";
 import {
   getProductosOrdenadosPorZona,
+  getEtiquetaProductoEnZona,
   getProductoAgricolaById,
   type ZonaPilotoSlug,
 } from "../lib/productos-agricolas-copiloto";
@@ -1059,7 +1060,7 @@ function CopilotoClimaticoLightPage() {
                   <option value="">Todos / General de la zona</option>
                   {productosZonaOrdenados.map((prod) => (
                     <option key={prod.id} value={prod.id}>
-                      {prod.etiquetaLista}
+                      {getEtiquetaProductoEnZona(prod, zonaSelectorSlug)}
                     </option>
                   ))}
                 </select>
