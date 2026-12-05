@@ -2101,9 +2101,9 @@ function CopilotoClimaticoLightPage() {
                 </div>
 
                 {/* Detalle lateral del mapa: Ubicación del terreno, Alertas oficiales y Caminos */}
-                <div className="flex flex-col justify-between gap-2.5 md:col-span-5 print:col-span-5">
+                <div className="flex flex-col gap-3 md:col-span-5 print:col-span-5">
                   {/* Card 1: Ubicación del Terreno / Riesgo de Empozamiento */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex flex-1 flex-col justify-center rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <Mountain className="h-4 w-4 text-amber-600" />
                       <span>Ubicación del Terreno</span>
@@ -2159,7 +2159,7 @@ function CopilotoClimaticoLightPage() {
                   </div>
 
                   {/* Card 2: Alertas Oficiales de Riesgo */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex flex-1 flex-col justify-center rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <ShieldAlert className="h-4 w-4 text-[#D9381E]" />
                       <span>Alertas Oficiales de Riesgo</span>
@@ -2180,7 +2180,7 @@ function CopilotoClimaticoLightPage() {
                   </div>
 
                   {/* Card 3: Caminos y Puentes Cercanos */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-3">
+                  <div className="flex flex-1 flex-col justify-center rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase text-[#003A5D]">
                       <RouteIcon className="h-4 w-4 text-sky-700" />
                       <span>Caminos y Puentes Cercanos</span>
