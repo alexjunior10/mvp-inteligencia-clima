@@ -33,6 +33,11 @@ import {
   DEPARTAMENTOS_UBIGEO,
   type DistritoCopilotoItem,
 } from "../lib/ubigeo-copiloto";
+import {
+  getProductosOrdenadosPorZona,
+  getProductoAgricolaById,
+  type ZonaPilotoSlug,
+} from "../lib/productos-agricolas-copiloto";
 
 export const Route = createFileRoute("/saras")({
   component: CopilotoClimaticoLightPage,
@@ -246,6 +251,20 @@ function CopilotoClimaticoLightPage() {
 
   // Actividad del cliente (2 clics)
   const [actividad, setActividad] = useState<ActividadTipo>("AGRICOLA");
+  const [productoAgricolaId, setProductoAgricolaId] = useState<string>("");
+  const zonaSelectorSlug: ZonaPilotoSlug = useMemo(() => {
+    const d = distritoId.toLowerCase();
+    if (d.includes("crespo") || d.includes("aucayacu")) return "aucayacu";
+    if (d.includes("morochucos")) return "morochucos";
+    return "panao";
+  }, [distritoId]);
+  const productosZonaOrdenados = useMemo(
+    () => getProductosOrdenadosPorZona(zonaSelectorSlug),
+    [zonaSelectorSlug]
+  );
+  useEffect(() => {
+    setProductoAgricolaId("");
+  }, [distritoId]);
   const actividadLabel =
     actividad === "AGRICOLA"
       ? "Actividad Agrícola"
@@ -1021,8 +1040,33 @@ function CopilotoClimaticoLightPage() {
             </div>
           </div>
 
-          {/* Fila secundaria: toggles opcionales + Botón Evaluar */}
-          <div className="mt-3 flex flex-wrap items-center justify-end gap-3">
+          {/* Fila secundaria: producto agrícola opcional + dirección + Botón Evaluar */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            {actividad === "AGRICOLA" ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <label
+                  htmlFor="producto-agricola-select"
+                  className="text-[11px] font-extrabold uppercase tracking-wider text-[#003A5D]"
+                >
+                  Cultivo (opcional):
+                </label>
+                <select
+                  id="producto-agricola-select"
+                  value={productoAgricolaId}
+                  onChange={(e) => setProductoAgricolaId(e.target.value)}
+                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:border-[#003A5D] focus:outline-none"
+                >
+                  <option value="">Todos / General de la zona</option>
+                  {productosZonaOrdenados.map((prod) => (
+                    <option key={prod.id} value={prod.id}>
+                      {prod.etiquetaLista}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div />
+            )}
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -2383,10 +2427,10 @@ function CopilotoClimaticoLightPage() {
                                   "En selva alta predominan aves de corral y porcinos: priorizar galpones ventilados y secos.",
                               }
                             : {
-                                badge: "Selva Alta · Cultivos Tropicales",
-                                chips: ["Plátano / Banano", "Papaya", "Cacao"],
+                                badge: "Selva Alta · Cultivos de la Zona",
+                                chips: ["Arroz", "Cacao", "Plátano y Piña"],
                                 caption:
-                                  "Drenaje limpio en plátano, papaya y cacao para prevenir pudrición radicular y moniliasis.",
+                                  "Cuidar pozas de arroz, drenajes en platanal y secado del cacao frente a lluvias fuertes.",
                               }
                           : zonaSlug === "morochucos"
                           ? actividad === "PYME"
@@ -2430,38 +2474,108 @@ function CopilotoClimaticoLightPage() {
                                 "Zanjas de desviación en ladera y manejo preventivo contra la rancha en papa.",
                             };
 
+                      const productoSeleccionado =
+                        actividad === "AGRICOLA"
+                          ? getProductoAgricolaById(productoAgricolaId)
+                          : null;
+                      const mesActual = new Date().getMonth() + 1;
+                      const lluviaFuerte =
+                        tel.pptAcumulada14dMm >= 80 ||
+                        tc.huayco === "Crítica" ||
+                        tc.inundacion === "Crítica";
+                      const lluviaModerada = !lluviaFuerte && tel.pptAcumulada14dMm >= 35;
+                      const heladaFlag = tc.helada === "Crítica" || tel.tminPronosticadaC <= 0;
+                      const frioFlag = !heladaFlag && (tc.helada === "Alta" || tel.tminPronosticadaC <= 4);
+                      const cercaRioFlag = tc.distanciaCauceMetros <= 380;
+
+                      const afectacionProducto = productoSeleccionado
+                        ? productoSeleccionado.getAfectacionSimple({
+                            zona: zonaSlug,
+                            lluviaFuerte,
+                            lluviaModerada,
+                            helada: heladaFlag,
+                            frio: frioFlag,
+                            cercaRio: cercaRioFlag,
+                          })
+                        : null;
+
+                      const imgSrc = productoSeleccionado
+                        ? productoSeleccionado.imagen
+                        : `/images/copiloto/${zonaSlug}-${actSlug}.jpg`;
+                      const visualBadge = productoSeleccionado
+                        ? productoSeleccionado.badge
+                        : metaVisual.badge;
+                      const visualChips = productoSeleccionado
+                        ? productoSeleccionado.chips
+                        : metaVisual.chips;
+                      const visualCaption = afectacionProducto
+                        ? afectacionProducto.titulo
+                        : metaVisual.caption;
+
                       return (
-                        <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                          <div className="relative h-36 w-full sm:h-40 print:h-28">
-                            <img
-                              src={`/images/copiloto/${zonaSlug}-${actSlug}.jpg`}
-                              alt={metaVisual.badge}
-                              className="h-full w-full object-cover"
-                              loading="lazy"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
-                            <div className="absolute top-2.5 left-2.5">
-                              <span className="rounded-full bg-[#003A5D]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
-                                {metaVisual.badge}
-                              </span>
-                            </div>
-                            <div className="absolute right-2.5 bottom-2 left-2.5">
-                              <div className="flex flex-wrap gap-1">
-                                {metaVisual.chips.map((c) => (
-                                  <span
-                                    key={c}
-                                    className="rounded bg-amber-400/95 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-950"
-                                  >
-                                    {c}
-                                  </span>
-                                ))}
+                        <>
+                          <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
+                            <div className="relative h-36 w-full sm:h-40 print:h-28">
+                              <img
+                                src={imgSrc}
+                                alt={visualBadge}
+                                className="h-full w-full object-cover"
+                                loading="lazy"
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent" />
+                              <div className="absolute top-2.5 left-2.5">
+                                <span className="rounded-full bg-[#003A5D]/90 px-2.5 py-0.5 text-[10px] font-extrabold text-white shadow-xs">
+                                  {visualBadge}
+                                </span>
                               </div>
-                              <p className="mt-1 text-[10.5px] leading-tight font-medium text-slate-100">
-                                {metaVisual.caption}
-                              </p>
+                              <div className="absolute right-2.5 bottom-2 left-2.5">
+                                <div className="flex flex-wrap gap-1">
+                                  {visualChips.map((c) => (
+                                    <span
+                                      key={c}
+                                      className="rounded bg-amber-400/95 px-1.5 py-0.5 text-[9.5px] font-extrabold text-slate-950"
+                                    >
+                                      {c}
+                                    </span>
+                                  ))}
+                                </div>
+                                <p className="mt-1 text-[10.5px] leading-tight font-medium text-slate-100">
+                                  {visualCaption}
+                                </p>
+                              </div>
                             </div>
                           </div>
-                        </div>
+
+                          {productoSeleccionado && afectacionProducto && (
+                            <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs text-slate-800">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-extrabold text-[#003A5D]">
+                                  Qué pasa hoy con este cultivo: {productoSeleccionado.nombre}
+                                </span>
+                                <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                                  Guía simple de campo
+                                </span>
+                              </div>
+                              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
+                                <strong>En esta época:</strong>{" "}
+                                {productoSeleccionado.getEpocaSimple(mesActual, zonaSlug)}
+                              </p>
+                              <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                                <strong>Con el clima de estos días:</strong> {afectacionProducto.resumen}
+                              </p>
+                              <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 p-2">
+                                <div className="text-[10.5px] font-extrabold uppercase tracking-wide text-[#003A5D]">
+                                  Qué mirar en la visita
+                                </div>
+                                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                                  {afectacionProducto.queMirar.map((item, i) => (
+                                    <li key={i}>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       );
                     })()}
 
