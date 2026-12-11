@@ -28,6 +28,7 @@ import {
 } from './sources';
 import { handleEditorialSession } from './auth';
 import { handleEvaluateCopiloto, handleGeocodeAddress } from './copiloto';
+import { handleGetCopilotoMetrics, handleTrackCopilotoEvent } from './copiloto-metrics';
 import { handleGetBoletinOficina } from './boletin-oficina';
 
 export async function handleApiV1Request(request: Request): Promise<Response> {
@@ -57,6 +58,10 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
 
       case '/api/v1/copiloto/geocode':
         response = await handleGeocodeAddress(url);
+        break;
+
+      case '/api/v1/copiloto/metrics':
+        response = await handleGetCopilotoMetrics(url);
         break;
 
       case '/api/v1/weather/forecast':
@@ -135,6 +140,8 @@ export async function handleApiV1Request(request: Request): Promise<Response> {
       response = await handleSyncSources(request);
     } else if (pathname === '/api/v1/copiloto/evaluate') {
       response = await handleEvaluateCopiloto(request);
+    } else if (pathname === '/api/v1/copiloto/track') {
+      response = await handleTrackCopilotoEvent(request);
     } else {
       response = new Response(
         JSON.stringify({
