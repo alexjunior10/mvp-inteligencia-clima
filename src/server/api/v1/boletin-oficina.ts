@@ -460,31 +460,133 @@ const AMBIGUOUS_GEO_TERMS = new Set([
 const SPORTS_OR_NOISE_RE =
   /\b(f[uú]tbol|futbolista|jugadores?|selecci[oó]n peruana|liga\s*1|sport boys|universitario|alianza lima|sporting cristal|cienciano|fbc melgar|amistoso|convoc[oó]|contrato finalizado|renovaci[oó]n|gol|goles|torneo|campeonato|estadio|cancha|entrenador|director t[eé]cnico|fpf|copa libertadores|copa sudamericana|mundial|far[aá]ndula|espect[aá]culos|hor[oó]scopo|condolencias.*futbol)\b/i;
 
-const SPORTS_SOURCES_RE =
-  /\b(l[ií]bero|diario l[ií]bero|depor|ovaci[oó]n|el boc[oó]n|espn|tyc sports|marca)\b/i;
+const BLOCKED_SOURCES_RE =
+  /\b(l[ií]bero|diario l[ií]bero|depor|ovaci[oó]n|el boc[oó]n|espn|tyc sports|marca|facebook|instagram|tiktok|twitter|youtube)\b/i;
 
 const RELEVANT_CLIMATE_FEN_ECON_RE =
   /\b(fen|fen[oó]meno el ni[nñ]o|el ni[nñ]o|la ni[nñ]a|enfen|senamhi|coen|indeci|friaje|helada|heladas|lluvia|lluvias|precipitaci[oó]n|precipitaciones|sequ[ií]a|sequ[ií]as|inundaci[oó]n|inundaciones|huayco|huaico|huaycos|huaicos|desborde|deslizamiento|granizo|granizada|nevada|alerta meteorol[oó]gica|alerta clim[aá]tica|cambio clim[aá]tico|d[eé]ficit h[ií]drico|estr[eé]s h[ií]drico|inflaci[oó]n|precio|precios|canasta b[aá]sica|alimentos|cosecha|siembra|cultivo|cultivos|agro|agr[ií]cola|agrario|ganader[ií]a|ganado|alpaca|alpacas|papa|quinua|leche|riego|reservorio|fertilizante|bcrp|midagri|escasez|encarecimiento)\b/i;
 
+const PERU_GEO_REGIONS: Array<{ dep: string; aliases: string[] }> = [
+  { dep: 'amazonas', aliases: ['amazonas', 'chachapoyas', 'bagua'] },
+  { dep: 'ancash', aliases: ['ancash', 'huaraz', 'chimbote'] },
+  { dep: 'apurimac', aliases: ['apurimac', 'abancay', 'andahuaylas'] },
+  { dep: 'arequipa', aliases: ['arequipa', 'camana', 'mollendo', 'caylloma'] },
+  { dep: 'ayacucho', aliases: ['ayacucho', 'huamanga', 'huanta'] },
+  { dep: 'cajamarca', aliases: ['cajamarca', 'jaen', 'chota'] },
+  { dep: 'callao', aliases: ['callao'] },
+  { dep: 'cusco', aliases: ['cusco', 'cuzco', 'sicuani', 'quillabamba'] },
+  { dep: 'huancavelica', aliases: ['huancavelica'] },
+  { dep: 'huanuco', aliases: ['huanuco', 'tingo maria', 'aucayacu'] },
+  { dep: 'ica', aliases: ['ica', 'chincha', 'pisco', 'nazca', 'nasca'] },
+  { dep: 'junin', aliases: ['junin', 'huancayo', 'satipo', 'tarma', 'chanchamayo'] },
+  { dep: 'la libertad', aliases: ['la libertad', 'trujillo', 'pacasmayo'] },
+  { dep: 'lambayeque', aliases: ['lambayeque', 'chiclayo'] },
+  { dep: 'lima', aliases: ['lima', 'chosica', 'chaclacayo', 'huarochiri', 'canete', 'barranca', 'huacho'] },
+  { dep: 'loreto', aliases: ['loreto', 'iquitos', 'yurimaguas'] },
+  { dep: 'madre de dios', aliases: ['madre de dios', 'puerto maldonado'] },
+  { dep: 'moquegua', aliases: ['moquegua', 'ilo'] },
+  { dep: 'pasco', aliases: ['pasco', 'cerro de pasco', 'oxapampa'] },
+  { dep: 'piura', aliases: ['piura', 'sullana', 'talara', 'paita', 'chulucanas'] },
+  { dep: 'puno', aliases: ['puno', 'juliaca', 'ayaviri', 'azangaro', 'ilave'] },
+  { dep: 'san martin', aliases: ['san martin', 'tarapoto', 'moyobamba', 'tocache'] },
+  { dep: 'tacna', aliases: ['tacna'] },
+  { dep: 'tumbes', aliases: ['tumbes', 'zarumilla'] },
+  { dep: 'ucayali', aliases: ['ucayali', 'pucallpa'] },
+];
+
+function normGeo(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsWholeWord(normText: string, term: string): boolean {
+  const clean = normGeo(term).trim();
+  if (!clean) return false;
+  return new RegExp(`\\b${escapeRegExp(clean)}\\b`, 'i').test(normText);
+}
+
+function stripStreetAndBridgeMentions(normText: string): string {
+  return normText.replace(
+    /\b(puentes?|avenidas?|av\.?|jiron(?:es)?|jr\.?|calles?|plazas?|parques?|mercados?|estadios?|hospital(?:es)?)\s+[a-z0-9\s]{1,28}/gi,
+    ' '
+  );
+}
+
 function isRelevantNewsItem(
   titulo: string,
   fuente: string,
-  oficina: OficinaBoletinItem
+  oficina: OficinaBoletinItem,
+  alcance: 'Local' | 'Regional' | 'Nacional'
 ): boolean {
-  if (SPORTS_OR_NOISE_RE.test(titulo) || SPORTS_SOURCES_RE.test(fuente)) {
+  if (titulo.length > 185 || /https?:\/\/|#[a-z0-9_]+/i.test(titulo)) {
+    return false;
+  }
+  if (SPORTS_OR_NOISE_RE.test(titulo) || BLOCKED_SOURCES_RE.test(fuente)) {
     return false;
   }
   if (!RELEVANT_CLIMATE_FEN_ECON_RE.test(titulo)) {
     return false;
   }
-  const depLower = oficina.departamento.toLowerCase();
-  if (depLower !== 'arequipa' && /\barequipa\b/i.test(titulo)) {
-    const mentionsTarget =
-      titulo.toLowerCase().includes(depLower) ||
-      titulo.toLowerCase().includes(oficina.nombreCorto.toLowerCase()) ||
-      /\b(fen|el ni[nñ]o|enfen|macro\s*sur|sur del per[uú])\b/i.test(titulo);
-    if (!mentionsTarget) return false;
+
+  const normFull = normGeo(titulo);
+  const normWithoutStreets = stripStreetAndBridgeMentions(normFull);
+  const targetDep = normGeo(oficina.departamento);
+  const targetShort = normGeo(oficina.nombreCorto);
+  const targetProv = normGeo(oficina.provincia);
+
+  // Detectar si menciona el departamento/oficina de forma real (no como nombre de puente o calle)
+  const mentionsTargetDep = containsWholeWord(normWithoutStreets, targetDep);
+  const mentionsTargetLocal =
+    containsWholeWord(normWithoutStreets, targetShort) ||
+    (!AMBIGUOUS_GEO_TERMS.has(targetProv) && containsWholeWord(normWithoutStreets, targetProv)) ||
+    oficina.keywordsNoticias.some((kw) => {
+      const k = normGeo(kw);
+      if (k === targetDep || AMBIGUOUS_GEO_TERMS.has(k)) return false;
+      return containsWholeWord(normWithoutStreets, k);
+    });
+
+  // Detectar menciones a otros departamentos o ciudades de fuera de la región
+  const foreignDeps: string[] = [];
+  for (const reg of PERU_GEO_REGIONS) {
+    if (reg.dep === targetDep) continue;
+    if (reg.aliases.some((alias) => containsWholeWord(normWithoutStreets, alias))) {
+      foreignDeps.push(reg.dep);
+    }
   }
+
+  // Rechazar si el titular abre explícitamente con otro departamento (ej. "Ica: Senamhi...", "¡Lima arde!")
+  const startsWithForeign = foreignDeps.some((dep) =>
+    new RegExp(`^[¡!"'\\s]*${escapeRegExp(dep)}\\b\\s*[:\\-!¡]`, 'i').test(normFull)
+  );
+  if (startsWithForeign && !mentionsTargetLocal) {
+    return false;
+  }
+
+  if (alcance === 'Local') {
+    if (!mentionsTargetLocal) return false;
+    if (foreignDeps.length > 0 && !mentionsTargetDep && !mentionsTargetLocal) return false;
+    return true;
+  }
+
+  if (alcance === 'Regional') {
+    // Exigir mención real al departamento o localidad (excluyendo nombres de puente/calle como "puentes Grau y Puno")
+    if (!mentionsTargetDep && !mentionsTargetLocal) return false;
+    // Si menciona una sola región ajena antes y no se trata de un listado multirregional que incluya al departamento
+    if (startsWithForeign) return false;
+    return true;
+  }
+
+  // Para alcance 'Nacional': solo noticias realmente nacionales / FEN / SENAMHI país (sin ser exclusivas de Ica, Lima, Piura, etc.)
+  if (foreignDeps.length > 0 && !mentionsTargetDep && !mentionsTargetLocal) {
+    return false;
+  }
+
   return true;
 }
 
@@ -506,7 +608,7 @@ async function fetchGoogleNewsRss(
     const itemMatches = xml.match(/<item>([\s\S]*?)<\/item>/g) || [];
     const cutoffMs = Date.now() - MAX_NEWS_AGE_MS;
 
-    for (const block of itemMatches.slice(0, 30)) {
+    for (const block of itemMatches.slice(0, 35)) {
       const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
       const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/);
       const pubDateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
@@ -523,7 +625,7 @@ async function fetchGoogleNewsRss(
 
       const fuente = decodeHtmlEntities(sourceMatch?.[1] || 'Prensa Peruana');
       const titulo = rawTitulo.replace(new RegExp(`\\s*-\\s*${fuente}$`, 'i'), '').trim();
-      if (!isRelevantNewsItem(titulo, fuente, oficina)) {
+      if (!isRelevantNewsItem(titulo, fuente, oficina, alcance)) {
         continue;
       }
 
