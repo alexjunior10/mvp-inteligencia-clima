@@ -20,6 +20,7 @@ import { Route as HeladasRouteImport } from './routes/heladas'
 import { Route as LluviasRouteImport } from './routes/lluvias'
 import { Route as MapaRouteImport } from './routes/mapa'
 import { Route as MatrizRouteImport } from './routes/matriz'
+import { Route as MetricasCopilotoRouteImport } from './routes/metricas-copiloto'
 import { Route as PronosticoRouteImport } from './routes/pronostico'
 import { Route as RiesgosRouteImport } from './routes/riesgos'
 import { Route as SarasRouteImport } from './routes/saras'
@@ -86,6 +87,11 @@ const MapaRoute = MapaRouteImport.update({
 const MatrizRoute = MatrizRouteImport.update({
   id: '/matriz',
   path: '/matriz',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MetricasCopilotoRoute = MetricasCopilotoRouteImport.update({
+  id: '/metricas-copiloto',
+  path: '/metricas-copiloto',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PronosticoRoute = PronosticoRouteImport.update({
@@ -161,6 +167,7 @@ export interface FileRoutesByFullPath {
   '/lluvias': typeof LluviasRoute
   '/mapa': typeof MapaRoute
   '/matriz': typeof MatrizRoute
+  '/metricas-copiloto': typeof MetricasCopilotoRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
   '/saras': typeof SarasRoute
@@ -186,6 +193,7 @@ export interface FileRoutesByTo {
   '/lluvias': typeof LluviasRoute
   '/mapa': typeof MapaRoute
   '/matriz': typeof MatrizRoute
+  '/metricas-copiloto': typeof MetricasCopilotoRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
   '/saras': typeof SarasRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/lluvias': typeof LluviasRoute
   '/mapa': typeof MapaRoute
   '/matriz': typeof MatrizRoute
+  '/metricas-copiloto': typeof MetricasCopilotoRoute
   '/pronostico': typeof PronosticoRoute
   '/riesgos': typeof RiesgosRoute
   '/saras': typeof SarasRoute
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/lluvias'
     | '/mapa'
     | '/matriz'
+    | '/metricas-copiloto'
     | '/pronostico'
     | '/riesgos'
     | '/saras'
@@ -264,6 +274,7 @@ export interface FileRouteTypes {
     | '/lluvias'
     | '/mapa'
     | '/matriz'
+    | '/metricas-copiloto'
     | '/pronostico'
     | '/riesgos'
     | '/saras'
@@ -289,6 +300,7 @@ export interface FileRouteTypes {
     | '/lluvias'
     | '/mapa'
     | '/matriz'
+    | '/metricas-copiloto'
     | '/pronostico'
     | '/riesgos'
     | '/saras'
@@ -315,6 +327,7 @@ export interface RootRouteChildren {
   LluviasRoute: typeof LluviasRoute
   MapaRoute: typeof MapaRoute
   MatrizRoute: typeof MatrizRoute
+  MetricasCopilotoRoute: typeof MetricasCopilotoRoute
   PronosticoRoute: typeof PronosticoRoute
   RiesgosRoute: typeof RiesgosRoute
   SarasRoute: typeof SarasRoute
@@ -406,6 +419,13 @@ declare module '@tanstack/react-router' {
       path: '/matriz'
       fullPath: '/matriz'
       preLoaderRoute: typeof MatrizRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/metricas-copiloto': {
+      id: '/metricas-copiloto'
+      path: '/metricas-copiloto'
+      fullPath: '/metricas-copiloto'
+      preLoaderRoute: typeof MetricasCopilotoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pronostico': {
@@ -507,6 +527,7 @@ const rootRouteChildren: RootRouteChildren = {
   LluviasRoute: LluviasRoute,
   MapaRoute: MapaRoute,
   MatrizRoute: MatrizRoute,
+  MetricasCopilotoRoute: MetricasCopilotoRoute,
   PronosticoRoute: PronosticoRoute,
   RiesgosRoute: RiesgosRoute,
   SarasRoute: SarasRoute,
