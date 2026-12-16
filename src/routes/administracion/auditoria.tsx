@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { CopilotoMetricsPanel } from "@/components/CopilotoMetricsPanel";
 import { ArrowLeft, History, ShieldCheck, FileSpreadsheet, CheckCircle2, Lock } from "lucide-react";
 
 export const Route = createFileRoute("/administracion/auditoria")({
@@ -83,6 +84,9 @@ function AdministracionAuditoriaComponent() {
           </div>
         </div>
       </div>
+
+      {/* Métricas de uso real del Copiloto Climático */}
+      <CopilotoMetricsPanel />
 
       {/* Tarjeta de principio de gobernanza */}
       <div className="rounded-xl border border-border bg-card p-5 space-y-3">

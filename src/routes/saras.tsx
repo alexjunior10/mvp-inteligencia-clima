@@ -27,9 +27,6 @@ import {
   ChevronUp,
   BadgeCheck,
   SlidersHorizontal,
-  BarChart3,
-  X,
-  Download,
 } from "lucide-react";
 import {
   UBIGEO_COPILOTO_CATALOG,
@@ -289,38 +286,6 @@ function CopilotoClimaticoLightPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [mostrarSemaforo, setMostrarSemaforo] = useState(false);
 
-  // Métricas de uso del Copiloto (Supabase)
-  const [showMetricsModal, setShowMetricsModal] = useState(false);
-  const [metricsDays, setMetricsDays] = useState<"7" | "30" | "all">("30");
-  const [metricsLoading, setMetricsLoading] = useState(false);
-  const [metricsError, setMetricsError] = useState<string | null>(null);
-  const [metricsData, setMetricsData] = useState<{
-    totalEvaluaciones: number;
-    totalDescargasPdf: number;
-    totalLinksCopiados: number;
-    tasaDescargaPct: number;
-    porZona: Array<{
-      zona: string;
-      distrito: string;
-      departamento: string;
-      evaluaciones: number;
-      descargasPdf: number;
-      linksCopiados: number;
-      ultimoUso: string;
-    }>;
-    porActividad: Array<{ actividad: string; evaluaciones: number; descargasPdf: number }>;
-    porProducto: Array<{ producto: string; evaluaciones: number; descargasPdf: number }>;
-    ultimosEventos: Array<{
-      fechaHora: string;
-      accion: string;
-      distrito: string;
-      departamento: string;
-      actividad: string;
-      producto: string | null;
-      riesgoIntegral: string | null;
-    }>;
-  } | null>(null);
-
   const trackCopilotoUso = (
     accion: "evaluacion" | "descarga_pdf" | "copiar_link",
     extra?: { riesgoIntegral?: string | null }
@@ -345,42 +310,6 @@ function CopilotoClimaticoLightPage() {
     } catch {
       // No bloquear nunca al usuario por telemetría
     }
-  };
-
-  const loadMetrics = async (days: "7" | "30" | "all" = metricsDays) => {
-    setMetricsLoading(true);
-    setMetricsError(null);
-    try {
-      const res = await fetch(`/api/v1/copiloto/metrics?days=${days}`);
-      const json = await res.json();
-      if (!res.ok || !json?.ok) {
-        setMetricsError(json?.error || "No se pudieron cargar las métricas.");
-      } else {
-        setMetricsData(json);
-      }
-    } catch {
-      setMetricsError("No se pudo conectar con el servidor de métricas.");
-    } finally {
-      setMetricsLoading(false);
-    }
-  };
-
-  const exportMetricsCsv = () => {
-    if (!metricsData) return;
-    const lines = [
-      "Zona,Distrito,Departamento,Evaluaciones,Descargas PDF,Links Copiados,Ultimo Uso",
-      ...metricsData.porZona.map(
-        (z) =>
-          `"${z.zona}","${z.distrito}","${z.departamento}",${z.evaluaciones},${z.descargasPdf},${z.linksCopiados},"${z.ultimoUso}"`
-      ),
-    ];
-    const blob = new Blob([`\uFEFF${lines.join("\n")}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `uso-copiloto-${metricsDays}d.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   // Estado interactivo del mapa (zoom, pan, capa Ríos/Topo/Satélite y respaldo Overpass desde navegador)
@@ -986,18 +915,6 @@ function CopilotoClimaticoLightPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setShowMetricsModal(true);
-                loadMetrics(metricsDays);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-[#003A5D] hover:bg-sky-50"
-            >
-              <BarChart3 className="h-3.5 w-3.5 text-[#003A5D]" />
-              <span>Métricas de uso</span>
-            </button>
-
             <button
               type="button"
               onClick={() => {
@@ -2793,211 +2710,6 @@ function CopilotoClimaticoLightPage() {
           </article>
         ) : null}
       </main>
-
-      {showMetricsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 print:hidden">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-[#003A5D] px-5 py-3.5 text-white">
-              <div className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5 text-amber-300" />
-                <div>
-                  <h2 className="text-sm font-extrabold">Métricas de Uso · Copiloto Climático</h2>
-                  <p className="text-[11px] text-sky-100">
-                    Conteo real de evaluaciones, descargas de PDF y zonas consultadas
-                  </p>
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={metricsDays}
-                  onChange={(e) => {
-                    const next = e.target.value as "7" | "30" | "all";
-                    setMetricsDays(next);
-                    loadMetrics(next);
-                  }}
-                  className="rounded-lg border border-white/25 bg-white/10 px-2.5 py-1 text-xs font-bold text-white focus:outline-none"
-                >
-                  <option value="7" className="text-slate-900">Últimos 7 días</option>
-                  <option value="30" className="text-slate-900">Últimos 30 días</option>
-                  <option value="all" className="text-slate-900">Todo el historial</option>
-                </select>
-                <button
-                  type="button"
-                  onClick={exportMetricsCsv}
-                  disabled={!metricsData || metricsData.porZona.length === 0}
-                  className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1 text-xs font-extrabold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Excel (CSV)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowMetricsModal(false)}
-                  className="rounded-lg bg-white/15 p-1.5 text-white hover:bg-white/25"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-4 p-5 text-xs">
-              {metricsLoading ? (
-                <div className="py-10 text-center text-slate-500">Cargando métricas desde Supabase...</div>
-              ) : metricsError ? (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
-                  {metricsError}
-                </div>
-              ) : metricsData ? (
-                <>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-500">Evaluaciones</div>
-                      <div className="mt-1 text-2xl font-black text-[#003A5D]">
-                        {metricsData.totalEvaluaciones}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-500">Descargas PDF</div>
-                      <div className="mt-1 text-2xl font-black text-emerald-700">
-                        {metricsData.totalDescargasPdf}
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-500">% descarga PDF</div>
-                      <div className="mt-1 text-2xl font-black text-amber-600">
-                        {metricsData.tasaDescargaPct}%
-                      </div>
-                    </div>
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="text-[10px] font-bold uppercase text-slate-500">Links copiados</div>
-                      <div className="mt-1 text-2xl font-black text-slate-700">
-                        {metricsData.totalLinksCopiados}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                    <div className="rounded-xl border border-slate-200 p-3">
-                      <h3 className="text-[11px] font-extrabold uppercase text-[#003A5D]">
-                        Uso por Zona / Distrito
-                      </h3>
-                      {metricsData.porZona.length === 0 ? (
-                        <p className="mt-3 text-slate-500">Aún no hay evaluaciones registradas en este periodo.</p>
-                      ) : (
-                        <div className="mt-2 overflow-x-auto">
-                          <table className="w-full text-left text-[11px]">
-                            <thead>
-                              <tr className="border-b border-slate-200 text-slate-500">
-                                <th className="py-1.5 pr-2">Zona</th>
-                                <th className="py-1.5 px-2 text-right">Eval.</th>
-                                <th className="py-1.5 px-2 text-right">PDFs</th>
-                                <th className="py-1.5 pl-2 text-right">Último uso</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {metricsData.porZona.map((z) => (
-                                <tr key={z.zona} className="border-b border-slate-100">
-                                  <td className="py-1.5 pr-2 font-semibold text-slate-800">{z.zona}</td>
-                                  <td className="py-1.5 px-2 text-right font-bold text-[#003A5D]">{z.evaluaciones}</td>
-                                  <td className="py-1.5 px-2 text-right font-bold text-emerald-700">{z.descargasPdf}</td>
-                                  <td className="py-1.5 pl-2 text-right text-slate-500">{z.ultimoUso}</td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-slate-200 p-3">
-                        <h3 className="text-[11px] font-extrabold uppercase text-[#003A5D]">
-                          Por Rubro
-                        </h3>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {metricsData.porActividad.length === 0 ? (
-                            <span className="text-slate-500">Sin registros aún.</span>
-                          ) : (
-                            metricsData.porActividad.map((a) => (
-                              <span
-                                key={a.actividad}
-                                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-800"
-                              >
-                                {a.actividad}: <strong>{a.evaluaciones}</strong> eval ·{" "}
-                                <strong className="text-emerald-700">{a.descargasPdf}</strong> PDF
-                              </span>
-                            ))
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200 p-3">
-                        <h3 className="text-[11px] font-extrabold uppercase text-[#003A5D]">
-                          Cultivos más consultados
-                        </h3>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {metricsData.porProducto.length === 0 ? (
-                            <span className="text-slate-500">Sin cultivos específicos seleccionados aún.</span>
-                          ) : (
-                            metricsData.porProducto.map((p) => (
-                              <span
-                                key={p.producto}
-                                className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-950"
-                              >
-                                {p.producto}: <strong>{p.evaluaciones}</strong> eval ·{" "}
-                                <strong>{p.descargasPdf}</strong> PDF
-                              </span>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {metricsData.ultimosEventos.length > 0 && (
-                    <div className="rounded-xl border border-slate-200 p-3">
-                      <h3 className="text-[11px] font-extrabold uppercase text-[#003A5D]">
-                        Últimos movimientos
-                      </h3>
-                      <div className="mt-2 max-h-48 overflow-y-auto">
-                        <table className="w-full text-left text-[11px]">
-                          <thead>
-                            <tr className="border-b border-slate-200 text-slate-500">
-                              <th className="py-1 pr-2">Fecha</th>
-                              <th className="py-1 px-2">Acción</th>
-                              <th className="py-1 px-2">Zona</th>
-                              <th className="py-1 px-2">Rubro / Cultivo</th>
-                              <th className="py-1 pl-2">Riesgo</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {metricsData.ultimosEventos.map((ev, i) => (
-                              <tr key={i} className="border-b border-slate-100">
-                                <td className="py-1 pr-2 text-slate-500">{ev.fechaHora}</td>
-                                <td className="py-1 px-2 font-bold text-[#003A5D]">{ev.accion}</td>
-                                <td className="py-1 px-2 text-slate-800">
-                                  {ev.distrito} ({ev.departamento})
-                                </td>
-                                <td className="py-1 px-2 text-slate-700">
-                                  {ev.actividad}
-                                  {ev.producto ? ` · ${ev.producto}` : ""}
-                                </td>
-                                <td className="py-1 pl-2 font-semibold text-slate-700">
-                                  {ev.riesgoIntegral || "-"}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : null}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
