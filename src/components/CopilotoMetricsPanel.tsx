@@ -3,6 +3,7 @@ import { BarChart3, Download, RefreshCw } from "lucide-react";
 
 interface CopilotoMetricsPayload {
   ok: boolean;
+  dispositivosUnicos: number;
   totalEvaluaciones: number;
   totalDescargasPdf: number;
   totalLinksCopiados: number;
@@ -11,10 +12,17 @@ interface CopilotoMetricsPayload {
     zona: string;
     distrito: string;
     departamento: string;
+    dispositivosUnicos: number;
     evaluaciones: number;
     descargasPdf: number;
     linksCopiados: number;
     ultimoUso: string;
+  }>;
+  porSemana?: Array<{
+    semanaInicio: string;
+    dispositivosUnicos: number;
+    evaluaciones: number;
+    descargasPdf: number;
   }>;
   porActividad: Array<{ actividad: string; evaluaciones: number; descargasPdf: number }>;
   porProducto: Array<{ producto: string; evaluaciones: number; descargasPdf: number }>;
@@ -61,10 +69,10 @@ export function CopilotoMetricsPanel() {
   const exportCsv = () => {
     if (!data) return;
     const lines = [
-      "Zona,Distrito,Departamento,Evaluaciones,Descargas PDF,Links Copiados,Ultimo Uso",
+      "Zona,Distrito,Departamento,Dispositivos Unicos,Evaluaciones,Descargas PDF,Links Copiados,Ultimo Uso",
       ...data.porZona.map(
         (z) =>
-          `"${z.zona}","${z.distrito}","${z.departamento}",${z.evaluaciones},${z.descargasPdf},${z.linksCopiados},"${z.ultimoUso}"`
+          `"${z.zona}","${z.distrito}","${z.departamento}",${z.dispositivosUnicos},${z.evaluaciones},${z.descargasPdf},${z.linksCopiados},"${z.ultimoUso}"`
       ),
     ];
     const blob = new Blob([`\uFEFF${lines.join("\n")}`], { type: "text/csv;charset=utf-8;" });
@@ -130,7 +138,12 @@ export function CopilotoMetricsPanel() {
           <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{error}</div>
         ) : data ? (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              <div className="rounded-xl border border-sky-200 bg-sky-50/70 p-3">
+                <div className="text-[10px] font-bold uppercase text-[#003A5D]">Dispositivos únicos</div>
+                <div className="mt-1 text-2xl font-black text-[#003A5D]">{data.dispositivosUnicos ?? 0}</div>
+                <div className="text-[10px] text-slate-600">Equipos/asesores distintos</div>
+              </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="text-[10px] font-bold uppercase text-slate-500">Evaluaciones</div>
                 <div className="mt-1 text-2xl font-black text-[#003A5D]">{data.totalEvaluaciones}</div>
@@ -162,6 +175,7 @@ export function CopilotoMetricsPanel() {
                       <thead>
                         <tr className="border-b border-slate-200 text-slate-500">
                           <th className="py-1.5 pr-2">Zona</th>
+                          <th className="py-1.5 px-2 text-right">Únicos</th>
                           <th className="py-1.5 px-2 text-right">Eval.</th>
                           <th className="py-1.5 px-2 text-right">PDFs</th>
                           <th className="py-1.5 pl-2 text-right">Último uso</th>
@@ -171,6 +185,7 @@ export function CopilotoMetricsPanel() {
                         {data.porZona.map((z) => (
                           <tr key={z.zona} className="border-b border-slate-100">
                             <td className="py-1.5 pr-2 font-semibold text-slate-800">{z.zona}</td>
+                            <td className="py-1.5 px-2 text-right font-bold text-sky-700">{z.dispositivosUnicos ?? 0}</td>
                             <td className="py-1.5 px-2 text-right font-bold text-[#003A5D]">{z.evaluaciones}</td>
                             <td className="py-1.5 px-2 text-right font-bold text-emerald-700">{z.descargasPdf}</td>
                             <td className="py-1.5 pl-2 text-right text-slate-500">{z.ultimoUso}</td>
@@ -224,6 +239,36 @@ export function CopilotoMetricsPanel() {
                 </div>
               </div>
             </div>
+
+            {data.porSemana && data.porSemana.length > 0 && (
+              <div className="rounded-xl border border-slate-200 p-3">
+                <h3 className="text-[11px] font-extrabold uppercase text-[#003A5D]">
+                  Corte Semanal (para seguimiento de adopción)
+                </h3>
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-left text-[11px]">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-500">
+                        <th className="py-1.5 pr-2">Semana (desde lunes)</th>
+                        <th className="py-1.5 px-2 text-right">Dispositivos únicos</th>
+                        <th className="py-1.5 px-2 text-right">Evaluaciones</th>
+                        <th className="py-1.5 pl-2 text-right">Descargas PDF</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.porSemana.map((s) => (
+                        <tr key={s.semanaInicio} className="border-b border-slate-100">
+                          <td className="py-1.5 pr-2 font-semibold text-slate-800">{s.semanaInicio}</td>
+                          <td className="py-1.5 px-2 text-right font-bold text-sky-700">{s.dispositivosUnicos}</td>
+                          <td className="py-1.5 px-2 text-right font-bold text-[#003A5D]">{s.evaluaciones}</td>
+                          <td className="py-1.5 pl-2 text-right font-bold text-emerald-700">{s.descargasPdf}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
 
             {data.ultimosEventos.length > 0 && (
               <div className="rounded-xl border border-slate-200 p-3">

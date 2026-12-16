@@ -7,6 +7,7 @@ export type CopilotoTrackAction = 'evaluacion' | 'descarga_pdf' | 'copiar_link';
 
 interface TrackPayload {
   accion?: CopilotoTrackAction;
+  deviceId?: string;
   departamento?: string;
   provincia?: string;
   distrito?: string;
@@ -65,6 +66,7 @@ export async function handleTrackCopilotoEvent(request: Request): Promise<Respon
     const actividad = cleanText(body.actividad, 40) || 'AGRICOLA';
     const producto = cleanText(body.producto, 60) || null;
     const riesgoIntegral = cleanText(body.riesgoIntegral, 30) || null;
+    const deviceId = cleanText(body.deviceId, 80) || null;
     const modoUbicacion =
       body.modoUbicacion === 'gps' || body.modoUbicacion === 'direccion'
         ? body.modoUbicacion
@@ -75,12 +77,13 @@ export async function handleTrackCopilotoEvent(request: Request): Promise<Respon
       entidad: COPILOTO_ENTIDAD,
       entidad_id: COPILOTO_ENTIDAD_ID,
       accion: `copiloto_${accion}`,
-      actor_id: 'asesor_campo',
+      actor_id: deviceId || 'asesor_campo',
       actor_rol: 'Asesor Piloto',
       es_servicio: false,
       estado_nuevo: riesgoIntegral,
       motivo: `${distrito} · ${actividad}${producto ? ` (${producto})` : ''}`,
       detalle: {
+        deviceId,
         departamento,
         provincia,
         distrito,
@@ -145,6 +148,7 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
     let totalEvaluaciones = 0;
     let totalDescargasPdf = 0;
     let totalLinksCopiados = 0;
+    const dispositivosSet = new Set<string>();
 
     const zonaMap = new Map<
       string,
@@ -156,6 +160,7 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
         evaluaciones: number;
         descargasPdf: number;
         linksCopiados: number;
+        dispositivosSet: Set<string>;
         ultimoUso: string;
       }
     >();
@@ -174,6 +179,26 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
       string,
       { fecha: string; evaluaciones: number; descargasPdf: number }
     >();
+
+    const weekMap = new Map<
+      string,
+      {
+        semanaInicio: string;
+        evaluaciones: number;
+        descargasPdf: number;
+        dispositivosSet: Set<string>;
+      }
+    >();
+
+    const getWeekStartLima = (limaDateStr: string): string => {
+      const [y, m, d] = limaDateStr.split('-').map(Number);
+      if (!y || !m || !d) return limaDateStr;
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dayOfWeek = dt.getUTCDay(); // 0=Dom, 1=Lun
+      const diff = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      dt.setUTCDate(dt.getUTCDate() + diff);
+      return dt.toISOString().slice(0, 10);
+    };
 
     const ultimosEventos: Array<{
       fechaHora: string;
@@ -194,6 +219,7 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
       const actividad = cleanText(det['actividad'], 40) || 'AGRICOLA';
       const producto = cleanText(det['producto'], 60) || null;
       const riesgoIntegral = cleanText(det['riesgoIntegral'] || row.estado_nuevo, 30) || null;
+      const deviceId = cleanText(det['deviceId'], 80);
       const createdAt = String(row.created_at || new Date().toISOString());
 
       const isEval = acc === 'copiloto_evaluacion';
@@ -203,6 +229,9 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
       if (isEval) totalEvaluaciones += 1;
       if (isPdf) totalDescargasPdf += 1;
       if (isLink) totalLinksCopiados += 1;
+      if (deviceId && (isEval || isPdf)) {
+        dispositivosSet.add(deviceId);
+      }
 
       const zonaKey = `${distrito}||${departamento}`;
       const z = zonaMap.get(zonaKey) || {
@@ -213,11 +242,13 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
         evaluaciones: 0,
         descargasPdf: 0,
         linksCopiados: 0,
+        dispositivosSet: new Set<string>(),
         ultimoUso: formatLimaDateTime(createdAt),
       };
       if (isEval) z.evaluaciones += 1;
       if (isPdf) z.descargasPdf += 1;
       if (isLink) z.linksCopiados += 1;
+      if (deviceId && (isEval || isPdf)) z.dispositivosSet.add(deviceId);
       zonaMap.set(zonaKey, z);
 
       const actLabel =
@@ -246,6 +277,18 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
       if (isPdf) d.descargasPdf += 1;
       dayMap.set(dayKey, d);
 
+      const weekKey = getWeekStartLima(dayKey);
+      const w = weekMap.get(weekKey) || {
+        semanaInicio: weekKey,
+        evaluaciones: 0,
+        descargasPdf: 0,
+        dispositivosSet: new Set<string>(),
+      };
+      if (isEval) w.evaluaciones += 1;
+      if (isPdf) w.descargasPdf += 1;
+      if (deviceId && (isEval || isPdf)) w.dispositivosSet.add(deviceId);
+      weekMap.set(weekKey, w);
+
       if (ultimosEventos.length < 20) {
         ultimosEventos.push({
           fechaHora: formatLimaDateTime(createdAt),
@@ -273,19 +316,39 @@ export async function handleGetCopilotoMetrics(url: URL): Promise<Response> {
         ok: true,
         periodoDias: daysNum ?? 'all',
         totalEventos: rows.length,
+        dispositivosUnicos: dispositivosSet.size,
         totalEvaluaciones,
         totalDescargasPdf,
         totalLinksCopiados,
         tasaDescargaPct,
-        porZona: Array.from(zonaMap.values()).sort(
-          (a, b) => b.evaluaciones + b.descargasPdf - (a.evaluaciones + a.descargasPdf)
-        ),
+        porZona: Array.from(zonaMap.values())
+          .map((z) => ({
+            zona: z.zona,
+            distrito: z.distrito,
+            provincia: z.provincia,
+            departamento: z.departamento,
+            evaluaciones: z.evaluaciones,
+            descargasPdf: z.descargasPdf,
+            linksCopiados: z.linksCopiados,
+            dispositivosUnicos: z.dispositivosSet.size,
+            ultimoUso: z.ultimoUso,
+          }))
+          .sort((a, b) => b.evaluaciones + b.descargasPdf - (a.evaluaciones + a.descargasPdf)),
         porActividad: Array.from(actMap.values()).sort(
           (a, b) => b.evaluaciones - a.evaluaciones
         ),
         porProducto: Array.from(prodMap.values()).sort(
           (a, b) => b.evaluaciones - a.evaluaciones
         ),
+        porSemana: Array.from(weekMap.values())
+          .map((w) => ({
+            semanaInicio: w.semanaInicio,
+            dispositivosUnicos: w.dispositivosSet.size,
+            evaluaciones: w.evaluaciones,
+            descargasPdf: w.descargasPdf,
+          }))
+          .sort((a, b) => b.semanaInicio.localeCompare(a.semanaInicio))
+          .slice(0, 12),
         porDia: Array.from(dayMap.values())
           .sort((a, b) => a.fecha.localeCompare(b.fecha))
           .slice(-14),

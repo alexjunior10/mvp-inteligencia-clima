@@ -286,18 +286,36 @@ function CopilotoClimaticoLightPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [mostrarSemaforo, setMostrarSemaforo] = useState(false);
 
+  const getOrCreateDeviceId = (): string => {
+    try {
+      const key = "andes_copiloto_device_id";
+      const existing = window.localStorage.getItem(key);
+      if (existing) return existing;
+      const generated =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `dev-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(key, generated);
+      return generated;
+    } catch {
+      return "anon-session";
+    }
+  };
+
   const trackCopilotoUso = (
     accion: "evaluacion" | "descarga_pdf" | "copiar_link",
     extra?: { riesgoIntegral?: string | null }
   ) => {
     try {
       const prodObj = actividad === "AGRICOLA" ? getProductoAgricolaById(productoAgricolaId) : null;
+      const deviceId = getOrCreateDeviceId();
       fetch("/api/v1/copiloto/track", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         keepalive: true,
         body: JSON.stringify({
           accion,
+          deviceId,
           departamento: resultado?.validacionGeografica?.departamentoDetectado || departamento,
           provincia: resultado?.validacionGeografica?.provinciaDetectada || provincia,
           distrito: resultado?.validacionGeografica?.distritoDetectado || distritoActual.distrito,
