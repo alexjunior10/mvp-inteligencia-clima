@@ -1284,13 +1284,6 @@ function CopilotoClimaticoLightPage() {
 
                 <div className="flex flex-col items-end gap-1.5">
                   <div className="flex flex-wrap items-center justify-end gap-2">
-                    <span
-                      className={`rounded-lg px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider shadow-xs ${badgeRiesgoStyle(
-                        nivelIntegral
-                      )}`}
-                    >
-                      Riesgo Climático Integral: {nivelIntegral}
-                    </span>
                     <button
                       type="button"
                       onClick={() => setMostrarSemaforo((v) => !v)}
@@ -1493,23 +1486,23 @@ function CopilotoClimaticoLightPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
-                            Semáforo de Alertas Climáticas — ¿Por qué sale {nivelIntegral}?
+                            Semáforo Climático de la Zona
                           </h3>
                           <p className="mt-0.5 text-xs text-slate-700">
                             {criticas.length > 0
-                              ? `El resultado es ${nivelIntegral} principalmente por alerta en: ${criticas.join(", ")}.`
-                              : "Todas las variables principales están en nivel bajo o sin alerta."}
+                              ? `Aspectos a considerar en tu visita y evaluación: ${criticas.join(", ")}.`
+                              : "Condiciones estables en las variables principales para los próximos días."}
                           </p>
                         </div>
                         <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-600">
                           <span className="inline-flex items-center gap-1">
-                            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Crítico
+                            <span className="h-2.5 w-2.5 rounded-full bg-red-600" /> Atención alta
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Alto / Moderado
+                            <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Precaución
                           </span>
                           <span className="inline-flex items-center gap-1">
-                            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Sin alerta
+                            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Estable
                           </span>
                         </div>
                       </div>
@@ -1525,19 +1518,6 @@ function CopilotoClimaticoLightPage() {
                                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-slate-800">
                                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor(item.nivel)}`} />
                                   {item.nombre}
-                                </span>
-                              </div>
-                              <div className="mt-1.5">
-                                <span
-                                  className={`inline-block rounded border px-2 py-0.5 text-[10px] font-extrabold uppercase ${pillColor(
-                                    item.nivel
-                                  )}`}
-                                >
-                                  {item.nivel === "Sin alerta"
-                                    ? "Bajo / Sin riesgo"
-                                    : item.nivel === "Alta"
-                                    ? "Moderado / Alto"
-                                    : item.nivel}
                                 </span>
                               </div>
                               <p className="mt-1.5 text-[11px] leading-snug text-slate-600">
@@ -1591,14 +1571,14 @@ function CopilotoClimaticoLightPage() {
                                 : "text-emerald-700"
                             }`}
                           >
-                            {lvl === "Crítica" ? "Crítico" : lvl === "Alta" ? "Moderado / Alto" : "Sin riesgo"}
+                            {lvl === "Crítica" ? "Heladas fuertes" : lvl === "Alta" ? "Noches frías" : "Noches templadas"}
                           </div>
                           <div className="mt-0.5 text-[10px] text-slate-500">
                             {lvl === "Crítica"
-                              ? "Heladas nocturnas previstas"
+                              ? "Temperaturas bajo cero"
                               : lvl === "Alta"
-                              ? "Noches frías cercanas a helada"
-                              : "Noches templadas"}
+                              ? "Cercanas a helada"
+                              : "Sin riesgo de frío severo"}
                           </div>
                         </div>
                       );
@@ -1622,16 +1602,16 @@ function CopilotoClimaticoLightPage() {
                             }`}
                           >
                             {lvl === "Crítica"
-                              ? "Crítico"
+                              ? "Lluvias intensas"
                               : lvl === "Alta"
-                              ? "Moderado / Alto"
-                              : "Bajo / Ligero"}
+                              ? "Lluvias moderadas"
+                              : "Lluvias ligeras"}
                           </div>
                           <div className="mt-0.5 text-[10px] text-slate-500">
                             {lvl === "Crítica"
-                              ? "Lluvias muy intensas previstas"
+                              ? "Cuidar drenajes y pozas"
                               : lvl === "Alta"
-                              ? "Lluvias frecuentes a fuertes"
+                              ? "Lluvias frecuentes en la zona"
                               : "Pocas lluvias previstas"}
                           </div>
                         </div>
@@ -1666,23 +1646,23 @@ function CopilotoClimaticoLightPage() {
                             {clientRiverInfo.loading && !tc.distanciaRioMetros
                               ? "Verificando..."
                               : lvl === "Crítica"
-                              ? "Crítico"
+                              ? "Cauce cercano"
                               : lvl === "Alta"
                               ? cerca
-                                ? "Moderado / Alto"
-                                : "Ladera expuesta"
-                              : "Sin riesgo"}
+                                ? "Cauce a dist. media"
+                                : "Zona en ladera"
+                              : "Alejado de ríos"}
                           </div>
                           <div className="mt-0.5 text-[10px] text-slate-500">
                             {lvl === "Crítica"
-                              ? nombreRio || "Cauce cercano + lluvias fuertes"
+                              ? nombreRio || "Vigilar crecida con lluvia"
                               : lvl === "Alta"
                               ? cerca
-                                ? nombreRio || "Cauce a distancia media + lluvias"
-                                : "Lejos de río; cuidar pendiente"
+                                ? nombreRio || "Vigilar escurrimiento"
+                                : "Cuidar pendiente"
                               : cerca
-                              ? "Cauce cercano, pero pocas lluvias"
-                              : "Alejado de ríos y sin huayco"}
+                              ? "Cauce cercano, pocas lluvias"
+                              : "Sin quebrada cercana"}
                           </div>
                         </div>
                       );
@@ -1706,10 +1686,10 @@ function CopilotoClimaticoLightPage() {
                             }`}
                           >
                             {lvl === "Crítico"
-                              ? "Crítico (Difícil)"
+                              ? "Trocha vulnerable"
                               : lvl === "Alta"
-                              ? "Acceso regular"
-                              : "Fácil acceso"}
+                              ? "Camino rural"
+                              : "Vía cercana"}
                           </div>
                           <div className="mt-0.5 text-[10px] text-slate-500">
                             {lvl === "Crítico"
@@ -2412,175 +2392,194 @@ function CopilotoClimaticoLightPage() {
                 </section>
               )}
 
-              {/* 4. PREGUNTAS + RECOMENDACIONES (2 COLUMNAS BALANCEADAS) + OPORTUNIDAD COMERCIAL LOS ANDES */}
+              {/* 4. BLOQUE ÚNICO PARA EL ASESOR (PREGUNTAS + RECOMENDACIONES SIN REPETIR) + SUGERENCIA COMERCIAL OPCIONAL */}
               <div className="space-y-4 print:space-y-3">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-12 print:grid-cols-12 print:gap-3 print:break-inside-avoid">
-                  {/* Preguntas Clave para Comité */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-6 print:col-span-6 print:p-3">
-                    <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
-                      <HelpCircle className="h-4 w-4 text-amber-600" />
-                      <span>Preguntas Clave para Comité ({preguntasComite.length})</span>
-                    </h3>
-                    <div className="mt-3 space-y-2.5">
-                      {preguntasComite.map((q, idx) => (
-                        <div
-                          key={q.id}
-                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#003A5D] text-[10px] font-extrabold text-white">
-                              {idx + 1}
-                            </span>
-                            <span className="font-extrabold text-[#003A5D]">{q.foco}</span>
-                          </div>
-                          <p className="mt-1.5 font-semibold leading-snug text-slate-900">
-                            {q.pregunta}
-                          </p>
-                          <div className="mt-2 inline-flex items-start gap-1.5 rounded-md bg-white px-2.5 py-1 text-[11px] text-slate-600 ring-1 ring-slate-200">
-                            <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
-                            <span>
-                              <strong className="text-slate-800">Evidencia:</strong> {q.queValidar}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Recomendaciones para la Evaluación + Imagen Referencial por Zona y Sector */}
-                  <div className="rounded-xl border border-slate-200 bg-white p-4 md:col-span-6 print:col-span-6 print:p-3">
+                <section className="rounded-xl border border-slate-200 bg-white p-4 print:p-3 print:break-inside-avoid">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
                       <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                      <span>Recomendaciones para la Evaluación ({recomendacionesAlineadas.length})</span>
+                      <span>Guía Práctica y Recomendaciones para el Asesor</span>
                     </h3>
+                    <span className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[10px] font-bold text-[#003A5D] ring-1 ring-sky-200">
+                      Apoyo para la evaluación en campo
+                    </span>
+                  </div>
 
-                    {(() => {
-                      const ubTxt = `${geo?.ubicacionFormateada || ""} ${provincia} ${distritoActual.distrito}`.toLowerCase();
-                      const esAuc =
-                        ubTxt.includes("leoncio") ||
-                        ubTxt.includes("aucayacu") ||
-                        ubTxt.includes("crespo") ||
-                        (tc.altitudMsnm > 0 && tc.altitudMsnm < 1400);
-                      const esMoro =
-                        ubTxt.includes("cangallo") ||
-                        ubTxt.includes("morochucos") ||
-                        ubTxt.includes("ayacucho") ||
-                        tc.altitudMsnm >= 3050;
+                  {(() => {
+                    const ubTxt = `${geo?.ubicacionFormateada || ""} ${provincia} ${distritoActual.distrito}`.toLowerCase();
+                    const esAuc =
+                      ubTxt.includes("leoncio") ||
+                      ubTxt.includes("aucayacu") ||
+                      ubTxt.includes("crespo") ||
+                      (tc.altitudMsnm > 0 && tc.altitudMsnm < 1400);
+                    const esMoro =
+                      ubTxt.includes("cangallo") ||
+                      ubTxt.includes("morochucos") ||
+                      ubTxt.includes("ayacucho") ||
+                      tc.altitudMsnm >= 3050;
 
-                      const zonaSlug = esAuc ? "aucayacu" : esMoro ? "morochucos" : "panao";
-                      const actSlug =
-                        actividad === "PYME"
-                          ? "pyme"
-                          : actividad === "PECUARIO"
-                          ? "pecuario"
-                          : "agricola";
+                    const zonaSlug = esAuc ? "aucayacu" : esMoro ? "morochucos" : "panao";
+                    const actSlug =
+                      actividad === "PYME"
+                        ? "pyme"
+                        : actividad === "PECUARIO"
+                        ? "pecuario"
+                        : "agricola";
 
-                      const metaVisual =
-                        zonaSlug === "aucayacu"
-                          ? actividad === "PYME"
-                            ? {
-                                badge: "Selva Alta · Comercio y Acopio",
-                                chips: ["Cacao y granos", "Fruta tropical", "Uso de parihuelas"],
-                                caption:
-                                  "Almacenamiento elevado sobre parihuelas para evitar moho y humedad en mercadería.",
-                              }
-                            : actividad === "PECUARIO"
-                            ? {
-                                badge: "Selva Alta · Aves y Crianza Menor",
-                                chips: ["Gallinas de corral", "Porcinos", "Galpón elevado"],
-                                caption:
-                                  "En selva alta predominan aves de corral y porcinos: priorizar galpones ventilados y secos.",
-                              }
-                            : {
-                                badge: "Selva Alta · Cultivos de la Zona",
-                                chips: ["Arroz", "Cacao", "Plátano y Piña"],
-                                caption:
-                                  "Cuidar pozas de arroz, drenajes en platanal y secado del cacao frente a lluvias fuertes.",
-                              }
-                          : zonaSlug === "morochucos"
-                          ? actividad === "PYME"
-                            ? {
-                                badge: "Altoandino · Lácteos y Comercio",
-                                chips: ["Plantas queseras", "Insumos ganaderos", "Acopio local"],
-                                caption:
-                                  "Resguardo de insumos y continuidad de acopio lácteo ante heladas o lluvias en ruta.",
-                              }
-                            : actividad === "PECUARIO"
-                            ? {
-                                badge: "Altoandino · Cuenca Lechera",
-                                chips: ["Ganado vacuno lechero", "Reserva de heno", "Cobertizo térmico"],
-                                caption:
-                                  "Cobertizo térmico y reserva de alfalfa/heno para evitar desnutrición y caída de leche.",
-                              }
-                            : {
-                                badge: "Altoandino · Granos y Tubérculos",
-                                chips: ["Quinua", "Papa", "Pastos cultivados"],
-                                caption:
-                                  "Protección de brotes de quinua, papa y pastos forrajeros frente a heladas nocturnas.",
-                              }
-                          : actividad === "PYME"
+                    const metaVisual =
+                      zonaSlug === "aucayacu"
+                        ? actividad === "PYME"
                           ? {
-                              badge: "Sierra Interandina · Acopio e Insumos",
-                              chips: ["Acopio de papa", "Agroquímicos", "Abarrotes"],
+                              badge: "Selva Alta · Comercio y Acopio",
+                              chips: ["Cacao y granos", "Fruta tropical", "Uso de parihuelas"],
                               caption:
-                                "Tarimas secas en almacén y previsión de stock ante retrasos viales por lluvias.",
+                                "Almacenamiento elevado sobre parihuelas para evitar moho y humedad en mercadería.",
                             }
                           : actividad === "PECUARIO"
                           ? {
-                              badge: "Sierra Interandina · Ganadería Familiar",
-                              chips: ["Vacuno y ovino", "Cobertizo seco", "Sanidad SENASA"],
+                              badge: "Selva Alta · Aves y Crianza Menor",
+                              chips: ["Gallinas de corral", "Porcinos", "Galpón elevado"],
                               caption:
-                                "Corrales drenados, forraje limpio y vacunación preventiva frente al barro y frío.",
+                                "En selva alta predominan aves de corral y porcinos: priorizar galpones ventilados y secos.",
                             }
                           : {
-                              badge: "Sierra Interandina · Zona Papera",
-                              chips: ["Papa nativa y blanca", "Maíz amiláceo", "Control de rancha"],
+                              badge: "Selva Alta · Cultivos de la Zona",
+                              chips: ["Arroz", "Cacao", "Plátano y Piña"],
                               caption:
-                                "Zanjas de desviación en ladera y manejo preventivo contra la rancha en papa.",
-                            };
+                                "Cuidar pozas de arroz, drenajes en platanal y secado del cacao frente a lluvias fuertes.",
+                            }
+                        : zonaSlug === "morochucos"
+                        ? actividad === "PYME"
+                          ? {
+                              badge: "Altoandino · Lácteos y Comercio",
+                              chips: ["Plantas queseras", "Insumos ganaderos", "Acopio local"],
+                              caption:
+                                "Resguardo de insumos y continuidad de acopio lácteo ante heladas o lluvias en ruta.",
+                            }
+                          : actividad === "PECUARIO"
+                          ? {
+                              badge: "Altoandino · Cuenca Lechera",
+                              chips: ["Ganado vacuno lechero", "Reserva de heno", "Cobertizo térmico"],
+                              caption:
+                                "Cobertizo térmico y reserva de alfalfa/heno para evitar desnutrición y caída de leche.",
+                            }
+                          : {
+                              badge: "Altoandino · Granos y Tubérculos",
+                              chips: ["Quinua", "Papa", "Pastos cultivados"],
+                              caption:
+                                "Protección de brotes de quinua, papa y pastos forrajeros frente a heladas nocturnas.",
+                            }
+                        : actividad === "PYME"
+                        ? {
+                            badge: "Sierra Interandina · Acopio e Insumos",
+                            chips: ["Acopio de papa", "Agroquímicos", "Abarrotes"],
+                            caption:
+                              "Tarimas secas en almacén y previsión de stock ante retrasos viales por lluvias.",
+                          }
+                        : actividad === "PECUARIO"
+                        ? {
+                            badge: "Sierra Interandina · Ganadería Familiar",
+                            chips: ["Vacuno y ovino", "Cobertizo seco", "Sanidad SENASA"],
+                            caption:
+                              "Corrales drenados, forraje limpio y vacunación preventiva frente al barro y frío.",
+                          }
+                        : {
+                            badge: "Sierra Interandina · Zona Papera",
+                            chips: ["Papa nativa y blanca", "Maíz amiláceo", "Control de rancha"],
+                            caption:
+                              "Zanjas de desviación en ladera y manejo preventivo contra la rancha en papa.",
+                          };
 
-                      const productoSeleccionado =
-                        actividad === "AGRICOLA"
-                          ? getProductoAgricolaById(productoAgricolaId)
-                          : null;
-                      const mesActual = new Date().getMonth() + 1;
-                      const lluviaFuerte =
-                        tel.pptAcumulada14dMm >= 80 ||
-                        tc.huayco === "Crítica" ||
-                        tc.inundacion === "Crítica";
-                      const lluviaModerada = !lluviaFuerte && tel.pptAcumulada14dMm >= 35;
-                      const heladaFlag = tc.heladas === "Crítica" || tel.tminPronostico14d <= 0;
-                      const frioFlag = !heladaFlag && (tc.heladas === "Alta" || tel.tminPronostico14d <= 4);
-                      const cercaRioFlag = (tc.distanciaRioMetros ?? 9999) <= 380;
-
-                      const afectacionProducto = productoSeleccionado
-                        ? productoSeleccionado.getAfectacionSimple({
-                            zona: zonaSlug,
-                            lluviaFuerte,
-                            lluviaModerada,
-                            helada: heladaFlag,
-                            frio: frioFlag,
-                            cercaRio: cercaRioFlag,
-                          })
+                    const productoSeleccionado =
+                      actividad === "AGRICOLA"
+                        ? getProductoAgricolaById(productoAgricolaId)
                         : null;
+                    const mesActual = new Date().getMonth() + 1;
+                    const lluviaFuerte =
+                      tel.pptAcumulada14dMm >= 80 ||
+                      tc.huayco === "Crítica" ||
+                      tc.inundacion === "Crítica";
+                    const lluviaModerada = !lluviaFuerte && tel.pptAcumulada14dMm >= 35;
+                    const heladaFlag = tc.heladas === "Crítica" || tel.tminPronostico14d <= 0;
+                    const frioFlag = !heladaFlag && (tc.heladas === "Alta" || tel.tminPronostico14d <= 4);
+                    const cercaRioFlag = (tc.distanciaRioMetros ?? 9999) <= 380;
 
-                      const imgSrc = productoSeleccionado
-                        ? productoSeleccionado.imagen
-                        : `/images/copiloto/${zonaSlug}-${actSlug}.jpg`;
-                      const visualBadge = productoSeleccionado
-                        ? productoSeleccionado.badge
-                        : metaVisual.badge;
-                      const visualChips = productoSeleccionado
-                        ? productoSeleccionado.chips
-                        : metaVisual.chips;
-                      const visualCaption = afectacionProducto
-                        ? afectacionProducto.titulo
-                        : metaVisual.caption;
+                    const afectacionProducto = productoSeleccionado
+                      ? productoSeleccionado.getAfectacionSimple({
+                          zona: zonaSlug,
+                          lluviaFuerte,
+                          lluviaModerada,
+                          helada: heladaFlag,
+                          frio: frioFlag,
+                          cercaRio: cercaRioFlag,
+                        })
+                      : null;
 
-                      return (
-                        <>
-                          <div className="mt-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-900">
-                            <div className="relative h-36 w-full sm:h-40 print:h-28">
+                    const imgSrc = productoSeleccionado
+                      ? productoSeleccionado.imagen
+                      : `/images/copiloto/${zonaSlug}-${actSlug}.jpg`;
+                    const visualBadge = productoSeleccionado
+                      ? productoSeleccionado.badge
+                      : metaVisual.badge;
+                    const visualChips = productoSeleccionado
+                      ? productoSeleccionado.chips
+                      : metaVisual.chips;
+                    const visualCaption = afectacionProducto
+                      ? afectacionProducto.titulo
+                      : metaVisual.caption;
+
+                    // Unificar preguntas y recomendaciones sin duplicar temas
+                    const normTopic = (s: string) =>
+                      s
+                        .toLowerCase()
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "");
+
+                    const seenTopics = new Set<string>();
+                    const detectTopicKey = (text: string): string => {
+                      const n = normTopic(text);
+                      if (/(drenaje|zanja|encharc|rancha|mildi|plaga|fungicida)/.test(n)) return "plagas_drenaje";
+                      if (/(acceso|via|carretera|mercado|cosecha|traslad|acopio)/.test(n)) return "salida_mercado";
+                      if (/(helada|frio|abrigo|cobertizo|salud)/.test(n)) return "frio_salud";
+                      if (/(cuota|pago|gracia|credito|sbs|flujo)/.test(n)) return "estructura_pago";
+                      return n.slice(0, 32);
+                    };
+
+                    const unifiedItems: Array<{
+                      tipo: "pregunta" | "recomendacion";
+                      titulo: string;
+                      detalle: string;
+                      evidencia?: string;
+                    }> = [];
+
+                    for (const q of preguntasComite) {
+                      const key = detectTopicKey(`${q.foco} ${q.pregunta}`);
+                      if (seenTopics.has(key)) continue;
+                      seenTopics.add(key);
+                      unifiedItems.push({
+                        tipo: "pregunta",
+                        titulo: q.foco,
+                        detalle: q.pregunta,
+                        evidencia: q.queValidar,
+                      });
+                    }
+
+                    for (const rec of recomendacionesAlineadas) {
+                      const key = detectTopicKey(`${rec.titulo} ${rec.detalle}`);
+                      if (seenTopics.has(key)) continue;
+                      seenTopics.add(key);
+                      unifiedItems.push({
+                        tipo: "recomendacion",
+                        titulo: rec.titulo,
+                        detalle: rec.detalle,
+                      });
+                    }
+
+                    return (
+                      <>
+                        <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-12">
+                          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-900 md:col-span-5">
+                            <div className="relative h-44 w-full md:h-full md:min-h-[175px] print:h-32">
                               <img
                                 src={imgSrc}
                                 alt={visualBadge}
@@ -2611,104 +2610,144 @@ function CopilotoClimaticoLightPage() {
                             </div>
                           </div>
 
-                          {productoSeleccionado && afectacionProducto && (
-                            <div className="mt-2.5 rounded-xl border border-amber-300 bg-amber-50/70 p-3 text-xs text-slate-800">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="font-extrabold text-[#003A5D]">
-                                  Qué pasa hoy con este cultivo: {productoSeleccionado.nombre}
-                                </span>
-                                <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-950">
-                                  Guía simple de campo
-                                </span>
-                              </div>
-                              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
-                                <strong>En esta época:</strong>{" "}
-                                {productoSeleccionado.getEpocaSimple(mesActual, zonaSlug)}
-                              </p>
-                              <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
-                                <strong>Con el clima de estos días:</strong> {afectacionProducto.resumen}
-                              </p>
-                              <div className="mt-2 rounded-lg border border-amber-200 bg-white/80 p-2">
-                                <div className="text-[10.5px] font-extrabold uppercase tracking-wide text-[#003A5D]">
-                                  Qué mirar en la visita
+                          <div className="md:col-span-7">
+                            {productoSeleccionado && afectacionProducto ? (
+                              <div className="h-full rounded-xl border border-amber-300 bg-amber-50/70 p-3.5 text-xs text-slate-800">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-extrabold text-[#003A5D]">
+                                    Qué pasa hoy con este cultivo: {productoSeleccionado.nombre}
+                                  </span>
+                                  <span className="rounded-full bg-amber-200/80 px-2 py-0.5 text-[10px] font-bold text-amber-950">
+                                    Guía simple de campo
+                                  </span>
                                 </div>
-                                <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
-                                  {afectacionProducto.queMirar.map((item, i) => (
-                                    <li key={i}>{item}</li>
-                                  ))}
-                                </ul>
+                                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
+                                  <strong>En esta época:</strong>{" "}
+                                  {productoSeleccionado.getEpocaSimple(mesActual, zonaSlug)}
+                                </p>
+                                <p className="mt-1 text-[11px] leading-relaxed text-slate-700">
+                                  <strong>Con el clima de estos días:</strong> {afectacionProducto.resumen}
+                                </p>
+                                <div className="mt-2 rounded-lg border border-amber-200 bg-white/85 p-2.5">
+                                  <div className="text-[10.5px] font-extrabold uppercase tracking-wide text-[#003A5D]">
+                                    Qué mirar en la visita
+                                  </div>
+                                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[11px] text-slate-700">
+                                    {afectacionProducto.queMirar.map((item, i) => (
+                                      <li key={i}>{item}</li>
+                                    ))}
+                                  </ul>
+                                </div>
                               </div>
-                            </div>
-                          )}
-                        </>
-                      );
-                    })()}
-
-                    <div className="mt-2.5 space-y-2.5">
-                      {recomendacionesAlineadas.map((rec, idx) => (
-                        <div
-                          key={idx}
-                          className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-extrabold text-[#003A5D]">{rec.titulo}</span>
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
-                                rec.prioridad === "ALTA"
-                                  ? "bg-red-100 text-red-800"
-                                  : "bg-sky-100 text-sky-800"
-                              }`}
-                            >
-                              {rec.prioridad === "ALTA" ? "Prioridad Alta" : "Preventiva"}
-                            </span>
+                            ) : (
+                              <div className="flex h-full flex-col justify-center rounded-xl border border-sky-200 bg-sky-50/60 p-3.5 text-xs text-slate-800">
+                                <div className="font-extrabold text-[#003A5D]">
+                                  Enfoque práctico para tu visita en {distritoActual.distrito}
+                                </div>
+                                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
+                                  {metaVisual.caption}
+                                </p>
+                                <p className="mt-2 text-[11px] text-slate-600">
+                                  <strong>Tip:</strong> si evalúas un cliente agrícola, puedes elegir arriba su cultivo específico para ver recomendaciones exactas de su chacra.
+                                </p>
+                              </div>
+                            )}
                           </div>
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
-                            {rec.detalle}
-                          </p>
                         </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
 
-                {/* Oportunidad Comercial · Catálogo Público Caja Los Andes */}
+                        <div className="mt-3.5 grid grid-cols-1 gap-3 md:grid-cols-2">
+                          {unifiedItems.map((item, idx) => (
+                            <div
+                              key={idx}
+                              className="flex flex-col justify-between rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                            >
+                              <div>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="flex items-center gap-2 font-extrabold text-[#003A5D]">
+                                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#003A5D] text-[10px] font-extrabold text-white">
+                                      {idx + 1}
+                                    </span>
+                                    {item.titulo}
+                                  </span>
+                                  <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold text-sky-900">
+                                    {item.tipo === "pregunta" ? "Para conversar" : "Sugerencia"}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 text-[11px] leading-relaxed text-slate-700">
+                                  {item.detalle}
+                                </p>
+                              </div>
+                              {item.evidencia && (
+                                <div className="mt-2 inline-flex items-start gap-1.5 rounded-md bg-white px-2.5 py-1 text-[11px] text-slate-600 ring-1 ring-slate-200">
+                                  <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald-600" />
+                                  <span>
+                                    <strong className="text-slate-800">Qué validar:</strong> {item.evidencia}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    );
+                  })()}
+                </section>
+
+                {/* Oportunidad Comercial Opcional · Comunicación amigable con CTA */}
                 {resultado.oportunidadProductoYSeguro && (
-                  <div className="rounded-xl border border-emerald-300 bg-emerald-50/80 p-4 text-xs text-emerald-950 print:p-3 print:break-inside-avoid">
+                  <div className="rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-amber-50 via-white to-emerald-50 p-4 text-xs text-slate-900 shadow-xs print:p-3 print:break-inside-avoid">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 font-extrabold uppercase tracking-wider text-emerald-900">
-                        <BadgeCheck className="h-4 w-4 text-emerald-700" />
-                        <span>{resultado.oportunidadProductoYSeguro.titulo}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#003A5D] text-amber-300">
+                          <BadgeCheck className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <div className="text-xs font-extrabold uppercase tracking-wider text-[#003A5D]">
+                            ¿Cómo ayudar más a tu cliente? · Productos Sugeridos (Opcional)
+                          </div>
+                          <div className="text-[11px] text-slate-600">
+                            Alternativas para proteger su campaña o mejorar su negocio si el cliente lo desea
+                          </div>
+                        </div>
                       </div>
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200">
-                        Portafolio público Caja Los Andes
+                      <span className="rounded-full bg-amber-300/90 px-3 py-1 text-[10px] font-extrabold text-slate-950">
+                        Sugerencia opcional · Según capacidad de pago
                       </span>
                     </div>
 
                     <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <div className="rounded-lg bg-white/90 p-3 ring-1 ring-emerald-200">
-                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-                          Producto de Crédito y Mitigación
+                      <div className="rounded-xl border border-amber-200 bg-white p-3.5 shadow-2xs">
+                        <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-800">
+                          1. Opción de Financiamiento / Mejora
                         </div>
                         {resultado.oportunidadProductoYSeguro.productoCreditoSugerido && (
-                          <div className="mt-1 text-xs font-extrabold text-[#003A5D]">
+                          <div className="mt-1 text-sm font-extrabold text-[#003A5D]">
                             {resultado.oportunidadProductoYSeguro.productoCreditoSugerido}
                           </div>
                         )}
                         <p className="mt-1 text-[11px] leading-snug text-slate-700">
                           {resultado.oportunidadProductoYSeguro.productoMitigacion}
                         </p>
+                        <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-amber-100/80 px-2.5 py-1 text-[10.5px] font-bold text-amber-950">
+                          <Sparkles className="h-3 w-3 text-amber-700" />
+                          <span>Ofrécelo si necesita financiar mejoras o adecuar sus cuotas</span>
+                        </div>
                       </div>
 
-                      <div className="rounded-lg bg-white/90 p-3 ring-1 ring-emerald-200">
+                      <div className="rounded-xl border border-emerald-200 bg-white p-3.5 shadow-2xs">
                         <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800">
-                          Seguro Recomendado
+                          2. Opción de Protección / Seguro
                         </div>
-                        <div className="mt-1 text-xs font-extrabold text-[#003A5D]">
+                        <div className="mt-1 text-sm font-extrabold text-[#003A5D]">
                           {resultado.oportunidadProductoYSeguro.seguroSugerido}
                         </div>
                         <p className="mt-1 text-[11px] leading-snug text-slate-700">
                           {resultado.oportunidadProductoYSeguro.notaSeguro}
                         </p>
+                        <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-emerald-100/80 px-2.5 py-1 text-[10.5px] font-bold text-emerald-950">
+                          <ShieldCheck className="h-3 w-3 text-emerald-700" />
+                          <span>Conversar como respaldo voluntario si su flujo lo permite</span>
+                        </div>
                       </div>
                     </div>
                   </div>
