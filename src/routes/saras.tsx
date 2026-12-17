@@ -845,24 +845,24 @@ function CopilotoClimaticoLightPage() {
             : "¿El agricultor aplica control preventivo contra plagas por humedad (rancha/moniliasis) y tiene zanjas de drenaje?",
         queValidar:
           actividad === "PYME"
-            ? "Fotos del almacén elevado y respaldo de proveedores."
+            ? "Ver en visita mercadería sobre tarimas y conversar sobre abastecimiento."
             : actividad === "PECUARIO"
-            ? "Reserva de alimento seco, cobertizo y carné de vacunación."
-            : "Estado sanitario del cultivo y zanjas limpias en visita.",
+            ? "Ver pasto/heno guardado, techo del corral y preguntar por vacunas."
+            : "Ver en visita hojas sanas (sin manchas) y zanjas limpias.",
       },
       {
         id: "COM-2",
-        foco: "Infraestructura en campo y visita reciente",
+        foco: "Estado del terreno en visita reciente",
         pregunta:
-          "¿Las fotos de la visita coinciden con las lluvias recientes y muestran resguardo físico operativo?",
-        queValidar: "Fotografías fechadas del terreno, corral o local.",
+          "¿Lo que viste y fotografiaste en campo coincide con el clima de estos días y muestra buen resguardo?",
+        queValidar: "Fotos recientes de la chacra, corral o local.",
       },
       {
         id: "COM-3",
-        foco: "Salida al mercado y continuidad de pago",
+        foco: "Salida de cosecha y forma de pago",
         pregunta:
-          "Si las lluvias afectan el camino o la salud familiar, ¿qué apoyo operativo o canal digital de pago usará?",
-        queValidar: "Acuerdo de ruta alterna y canal digital (Yape/Agente).",
+          "Si las lluvias complican el camino o hay un imprevisto en casa, ¿por dónde saca su producto o cómo realiza su pago?",
+        queValidar: "Conversar ruta alterna, feria cercana y uso de Yape/Agente.",
       },
     ];
   }, [resultado, tc, tel, actividad]);
@@ -884,12 +884,12 @@ function CopilotoClimaticoLightPage() {
             : "Verificar limpieza de acequias y surcos de desagüe; en zonas altas, prever medidas contra heladas antes de la madrugada.",
       },
       {
-        titulo: "2. Prudencia Crediticia y Marco Normativo",
-        prioridad: "ALTA" as const,
+        titulo: "2. Alinear el Pago al Ciclo del Cliente",
+        prioridad: "PREVENTIVA" as const,
         detalle:
           actividad === "PYME"
-            ? "Estructurar la operación conforme al Reglamento de Créditos vigente. Si un evento climático severo afecta el comercio, evaluar oportunamente medidas de reprogramación preventiva según lineamientos SBS."
-            : "Alinear el cronograma al ciclo real del cultivo/campaña según el Reglamento de Créditos vigente. De aplicar en el producto rural, evaluar periodo de gracia condicional o reprogramación preventiva conforme a lineamientos SBS si ocurre evento severo.",
+            ? "Adecuar las fechas de pago al movimiento real del negocio y recordar al cliente que puede usar canales cercanos (agente o Yape) si llueve fuerte."
+            : "Conversar con el cliente cuándo realmente vende su cosecha o ganado para que sus cuotas coincidan con sus ingresos, evaluando periodo de gracia si el producto lo permite.",
       },
     ];
   }, [resultado, tc, tel, actividad, nivelIntegral]);

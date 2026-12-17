@@ -911,15 +911,16 @@ async function generateCopilotoAiWithGemini(params: {
 Analiza la solicitud en ${params.ubicacionTexto} para un cliente del segmento ${modoEtiqueta} y devuelve ÚNICAMENTE un JSON válido.
 
 REGLAS ESTRICTAS:
-1. CERO TECNICISMOS METEOROLÓGICOS: Prohibido escribir "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM", "escorrentía" o distancias exactas en metros.
-2. ESPECIFICIDAD PRODUCTIVA Y SANITARIA REAL (SENASA / MIDAGRI / MINSA / BCRP):
+1. CERO TECNICISMOS METEOROLÓGICOS NI AGRONÓMICOS: Prohibido escribir "mm", "m s. n. m.", "anomalía %", "CENEPRED", "SIGRID", "ANA", "OSM", "escorrentía" o distancias exactas en metros. Además, el asesor de créditos NO es ingeniero agrónomo ni fitosanitario: PROHIBIDO usar términos como "fitosanitario", "estrés térmico", "fertilización foliar", "tizón tardío", "antracnosis", "coccidiosis" o "protocolo sanitario". Explica todo en palabras simples de campo (ej. "manchas o pudrición en hojas/frutos", "remedio o abono en casa", "agua estancada", "zanjas limpias").
+2. CLIENTES INFORMALES (EVIDENCIA SOLO OBSERVACIONAL, CERO FACTURAS NI CONTRATOS): Los clientes evaluados son pequeños productores o comerciantes rurales informales que NO tienen facturas, boletas ni contratos firmados. PROHIBIDO pedir "facturas", "boletas", "contratos con acopiadores", "guías de remisión" o "carnés". Todo lo que el asesor valide ("queValidar") debe ser OBSERVABLE en la visita o conversado en campo (ej. "Ver si tiene zanjas limpias y hojas sanas en chacra", "Foto del corral techado o pasto guardado", "Confirmar cómo saca el producto y si usa Yape o agente").
+3. ESPECIFICIDAD PRODUCTIVA Y SANITARIA REAL DE LA ZONA (en lenguaje sencillo):
    Usa esta inteligencia real de la zona evaluada:
    -> ${fichaZona}
    -> ${guiaEndemicaMinSalud}
-   Menciona explícitamente los productos, cultivos, ganado o rubros MYPE de esa zona y sus riesgos reales (ej. rancha en papa, moniliasis en cacao, sigatoka en plátano, desnutrición de ganado, caída de leche, pierna negra, garrapatas, moho en granos almacenados, alza de fletes/insumos, dengue/malaria/leptospirosis o infecciones respiratorias IRA).
-3. PROHIBIDO sugerir plazos en meses, montos exactos o tasas/porcentajes.
-4. CATÁLOGO PÚBLICO CAJA LOS ANDES (losandes.pe): Crédito Agropecuario (Agrícola/Pecuario con pagos según ciclo y opción de periodo de gracia según producto), Crédito Estacional, Crédito Awa (agua/drenaje/reservorios), Crédito PYME, Crédito Mujer Luchadora, Seguro Agrícola de Rendimiento, Seguro Multiriesgo (Negocio Seguro), Microseguro de Vida.
-5. CONCISIÓN: Cada campo debe tener de 1 a 2 líneas claras y directas, con alto valor práctico para Comité de Créditos.
+   Menciona los cultivos, crianzas o negocios reales de esa zona y lo que se ve en campo (ej. rancha/manchas en papa, pudrición de mazorca en cacao, caída/hojas manchadas en plátano, falta de pasto o frío en terneros, moho en granos, alza de fletes, gripe/tos por frío o dengue/malaria por agua empozada).
+4. PROHIBIDO sugerir plazos en meses, montos exactos, tasas/porcentajes o usar tono alarmista de rechazo.
+5. CATÁLOGO PÚBLICO CAJA LOS ANDES (losandes.pe): Crédito Agropecuario (pagos según cosecha/venta), Crédito Estacional, Crédito Awa (agua/drenaje), Crédito PYME, Crédito Mujer Luchadora, Seguro Agrícola de Rendimiento, Seguro Multiriesgo (Negocio Seguro), Microseguro de Vida.
+6. CONCISIÓN Y SIN REPETICIONES: Cada campo debe tener de 1 a 2 líneas claras y directas, sin repetir el mismo tema entre preguntas y recomendaciones.
 
 DATOS DE LA ZONA:
 - Ubicación: ${params.ubicacionTexto} (${pisoEcologico})
@@ -1362,11 +1363,11 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
           : 'Adecuación de almacén ventilado y capital de respaldo ante variación de precios de insumos.'
         : esPecuario
         ? heladas !== 'Sin alerta' || telemetria.altitudMsnm >= 2800
-          ? 'Reserva de heno/ensilado (evitar desnutrición y caída de leche), cobertizo térmico y kit veterinario SENASA.'
-          : 'Potreros altos con buen drenaje, suplemento mineral/forrajero y vacunación preventiva (pierna negra / parásitos).'
+          ? 'Reserva de heno o pasto seco guardado, corral techado contra el frío y vacunas al día.'
+          : 'Potreros en parte alta con buen drenaje, sal/forraje limpio y vacunas preventivas para el ganado.'
         : heladas !== 'Sin alerta'
-        ? 'Abono foliar anti-estrés térmico, mallas/coberturas y semillas tolerantes al frío.'
-        : 'Control fitosanitario preventivo (rancha/moniliasis/sigatoka según cultivo), podas/zanjas de drenaje y almacén seco.';
+        ? 'Abono para fortalecer la planta frente al frío, mallas o coberturas y semillas resistentes.'
+        : 'Cuidado preventivo de hojas y frutos contra manchas o pudrición por humedad, zanjas limpias y almacén seco.';
 
     const oportunidadProductoYSeguro = {
       titulo:
@@ -1378,8 +1379,8 @@ export async function handleEvaluateCopiloto(request: Request): Promise<Response
       seguroSugerido,
       notaSeguro:
         riesgoIntegral === 'Alto'
-          ? `Por riesgo ${riesgoIntegral}, vincular ${seguroSugerido} para respaldar la campaña/negocio y la continuidad familiar.`
-          : `Ofrecer ${seguroSugerido} como protección preventiva frente a plagas, clima o salud.`,
+          ? `Sugerencia opcional: ofrecer ${seguroSugerido} si el cliente desea respaldar su campaña/negocio y su flujo lo permite.`
+          : `Sugerencia opcional: ofrecer ${seguroSugerido} como respaldo voluntario frente a clima o imprevistos.`,
     };
 
     const zonaCalidaOHumeda = telemetria.altitudMsnm < 1900;
