@@ -24,6 +24,7 @@ import {
   Layers,
   Building2,
   BarChart3,
+  Smartphone,
 } from "lucide-react";
 import { USUARIO, ULTIMA_ACTUALIZACION, type RolInstitucional } from "@/lib/climate-data";
 
@@ -44,6 +45,7 @@ const BOTTOM_NAV = [
   { to: "/boletines", label: "Boletín General", icon: Newspaper },
   { to: "/boletin-oficinas?app=1", label: "Boletín por Oficina", icon: Building2, badge: "PILOTO" },
   { to: "/saras?app=1", label: "Copiloto Climático", icon: ShieldCheck, badge: "PILOTO" },
+  { to: "/clientes?app=1", label: "Portal Clientes", icon: Smartphone, badge: "NUEVO" },
   { to: "/metricas-copiloto", label: "Métricas Copiloto", icon: BarChart3 },
 ] as const;
 
