@@ -1,0 +1,1101 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  MapPin,
+  Sprout,
+  HeartHandshake,
+  Store,
+  Droplets,
+  Snowflake,
+  Waves,
+  Route as RouteIcon,
+  ChevronRight,
+  X,
+  Sun,
+  CloudRain,
+  CloudDrizzle,
+  ShieldCheck,
+  Smartphone,
+  LocateFixed,
+  Sparkles,
+  Check,
+  HeartPulse,
+  Bug,
+  ArrowLeft,
+} from "lucide-react";
+import { UBIGEO_COPILOTO_CATALOG, type DistritoCopilotoItem } from "../lib/ubigeo-copiloto";
+import {
+  getProductosOrdenadosPorZona,
+  getProductoAgricolaById,
+  type ZonaPilotoSlug,
+} from "../lib/productos-agricolas-copiloto";
+
+export const Route = createFileRoute("/clientes")({
+  component: PortalClientesPage,
+});
+
+type ActividadCliente = "AGRICOLA" | "PECUARIO" | "PYME";
+type DetalleModalTipo =
+  | null
+  | "lluvias"
+  | "frio"
+  | "rio"
+  | "caminos"
+  | "plagas"
+  | "salud"
+  | "zona";
+
+interface DiaPronosticoCliente {
+  fecha: string;
+  etiquetaDia: string;
+  pptMm: number;
+  tmin: number;
+  tmax: number;
+}
+
+const MENSAJES_CARGA = [
+  {
+    frase: "En Caja Los Andes caminamos contigo en cada campaña, desde la siembra hasta tu cosecha.",
+    consejo: "Consejo: Limpiar tus zanjas antes de la lluvia protege todo tu cultivo.",
+    foto: "/images/clientes/asesora-agricultor.jpg",
+  },
+  {
+    frase: "Tu esfuerzo vale mucho: preparamos un aviso claro para cuidar tu chacra, ganado o negocio.",
+    consejo: "Consejo: Cuando llueve fuerte, puedes pagar sin viajar usando Yape o Agente.",
+    foto: "/images/clientes/asesor-papa.jpg",
+  },
+  {
+    frase: "Cuidar hoy tu parcela o almacén evita gastos grandes mañana. Estamos contigo.",
+    consejo: "Consejo: Sube tus sacos y mercadería sobre maderas o tarimas para evitar humedad.",
+    foto: "/images/clientes/asesor-celular.jpg",
+  },
+];
+
+function formatDiaCorto(isoDate: string, idx: number): string {
+  if (idx === 0) return "Hoy";
+  if (idx === 1) return "Mañana";
+  try {
+    const [y, m, d] = isoDate.split("-").map(Number);
+    const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, d || 1, 12, 0, 0));
+    return new Intl.DateTimeFormat("es-PE", {
+      weekday: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(dt);
+  } catch {
+    return isoDate;
+  }
+}
+
+function getLluviaDiaSimple(pptMm: number): { label: string; color: string; tipo: "fuerte" | "mod" | "lig" | "seco" } {
+  if (pptMm >= 15) return { label: "Lluvia fuerte", color: "text-red-700 bg-red-50 border-red-200", tipo: "fuerte" };
+  if (pptMm >= 5) return { label: "Lluvia moderada", color: "text-amber-800 bg-amber-50 border-amber-200", tipo: "mod" };
+  if (pptMm >= 1) return { label: "Llovizna", color: "text-sky-800 bg-sky-50 border-sky-200", tipo: "lig" };
+  return { label: "Seco / Sol", color: "text-emerald-800 bg-emerald-50 border-emerald-200", tipo: "seco" };
+}
+
+function PortalClientesPage() {
+  const defaultDist =
+    UBIGEO_COPILOTO_CATALOG.find((d) => d.id === "panao-huanuco") || UBIGEO_COPILOTO_CATALOG[0]!;
+
+  const [paso, setPaso] = useState<"onboarding" | "cargando" | "resultado">("onboarding");
+  const [distritoId, setDistritoId] = useState<string>(defaultDist.id);
+  const [actividad, setActividad] = useState<ActividadCliente>("AGRICOLA");
+  const [productoId, setProductoId] = useState<string>("papa");
+  const [usarGps, setUsarGps] = useState(false);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsMsg, setGpsMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [msgIdx, setMsgIdx] = useState(0);
+  const [progreso, setProgreso] = useState(25);
+  const [resultado, setResultado] = useState<any>(null);
+  const [pronostico7d, setPronostico7d] = useState<DiaPronosticoCliente[]>([]);
+  const [detalleModal, setDetalleModal] = useState<DetalleModalTipo>(null);
+  const [mapZoom, setMapZoom] = useState(14);
+
+  const distritoActual: DistritoCopilotoItem = useMemo(
+    () => UBIGEO_COPILOTO_CATALOG.find((d) => d.id === distritoId) || defaultDist,
+    [distritoId, defaultDist]
+  );
+
+  const zonaSlug: ZonaPilotoSlug = useMemo(() => {
+    const d = distritoActual.id.toLowerCase();
+    if (d.includes("crespo") || d.includes("aucayacu")) return "aucayacu";
+    if (d.includes("morochucos")) return "morochucos";
+    return "panao";
+  }, [distritoActual.id]);
+
+  const productosZona = useMemo(() => getProductosOrdenadosPorZona(zonaSlug), [zonaSlug]);
+
+  useEffect(() => {
+    if (productosZona.length > 0 && !productosZona.some((p) => p.id === productoId)) {
+      setProductoId(productosZona[0]!.id);
+    }
+  }, [productosZona, productoId]);
+
+  useEffect(() => {
+    if (paso !== "cargando") return;
+    setProgreso(20);
+    const t1 = setInterval(() => {
+      setProgreso((p) => (p < 88 ? p + 12 : p));
+    }, 350);
+    const t2 = setInterval(() => {
+      setMsgIdx((i) => (i + 1) % MENSAJES_CARGA.length);
+    }, 2100);
+    return () => {
+      clearInterval(t1);
+      clearInterval(t2);
+    };
+  }, [paso]);
+
+  const handleUsarGps = () => {
+    if (!navigator.geolocation) {
+      setGpsMsg("Tu celular no permite ubicación automática. Elige tu distrito abajo.");
+      return;
+    }
+    setGpsMsg("Buscando tu ubicación...");
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setUsarGps(true);
+        setGpsMsg("¡Listo! Ubicación detectada.");
+      },
+      () => {
+        setGpsMsg("No se pudo activar el GPS. Elige tu distrito en la lista.");
+      },
+      { enableHighAccuracy: true, timeout: 7000 }
+    );
+  };
+
+  const consultarClimaCliente = async () => {
+    setErrorMsg(null);
+    setPaso("cargando");
+    const lat = usarGps && gpsCoords ? gpsCoords.lat : distritoActual.lat;
+    const lng = usarGps && gpsCoords ? gpsCoords.lng : distritoActual.lng;
+    const startTs = Date.now();
+
+    try {
+      const evalPromise = fetch("/api/v1/copiloto/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lat,
+          lng,
+          modoUbicacion: usarGps ? "gps" : "distrito",
+          departamentoSeleccionado: usarGps ? undefined : distritoActual.departamento,
+          provinciaSeleccionada: usarGps ? undefined : distritoActual.provincia,
+          distritoSeleccionado: usarGps ? undefined : distritoActual.distrito,
+          ruta: actividad === "PYME" ? "PYME" : "AGROPECUARIO",
+          subtipoAgro: actividad === "PYME" ? undefined : actividad,
+          giroLabel:
+            actividad === "AGRICOLA"
+              ? "Chacra / Cultivos"
+              : actividad === "PECUARIO"
+              ? "Ganado / Crianza"
+              : "Tienda / Negocio",
+        }),
+      }).then((r) => r.json());
+
+      const meteoPromise = fetch(
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&daily=temperature_2m_min,temperature_2m_max,precipitation_sum&forecast_days=7&timezone=America/Lima`
+      )
+        .then((r) => r.json())
+        .catch(() => null);
+
+      const [evalJson, meteoJson] = await Promise.all([evalPromise, meteoPromise]);
+
+      // Pausa breve para que el cliente alcance a leer el mensaje positivo de Caja Los Andes
+      const elapsed = Date.now() - startTs;
+      if (elapsed < 1600) {
+        await new Promise((r) => setTimeout(r, 1600 - elapsed));
+      }
+
+      if (!evalJson?.validacionGeografica?.permitido) {
+        setErrorMsg(
+          evalJson?.validacionGeografica?.mensaje ||
+            "Por ahora solo cubrimos zonas seleccionadas de piloto. Elige un distrito de la lista."
+        );
+        setPaso("onboarding");
+        return;
+      }
+
+      const days: DiaPronosticoCliente[] = [];
+      if (Array.isArray(meteoJson?.daily?.time)) {
+        for (let i = 0; i < Math.min(7, meteoJson.daily.time.length); i++) {
+          days.push({
+            fecha: meteoJson.daily.time[i],
+            etiquetaDia: formatDiaCorto(meteoJson.daily.time[i], i),
+            pptMm: Number(meteoJson.daily.precipitation_sum?.[i] ?? 0),
+            tmin: Number(meteoJson.daily.temperature_2m_min?.[i] ?? 8),
+            tmax: Number(meteoJson.daily.temperature_2m_max?.[i] ?? 18),
+          });
+        }
+      }
+      setPronostico7d(days);
+      setResultado(evalJson);
+      setProgreso(100);
+      setPaso("resultado");
+    } catch {
+      setErrorMsg("Hubo un problema de conexión. Intenta nuevamente en unos segundos.");
+      setPaso("onboarding");
+    }
+  };
+
+  const tc = resultado?.territorioYClima;
+  const tel = resultado?.telemetriaTiempoReal;
+  const geo = resultado?.validacionGeografica;
+  const productoSel = actividad === "AGRICOLA" ? getProductoAgricolaById(productoId) : null;
+
+  // Niveles simples para las 4 tarjetas macro
+  const lluviaFuerte = Boolean(tel?.pptAcumulada14dMm >= 80 || tc?.inundacion === "Crítica");
+  const lluviaMod = !lluviaFuerte && Boolean(tel?.pptAcumulada14dMm >= 35 || tc?.inundacion === "Alta");
+  const heladaFuerte = Boolean(tc?.heladas === "Crítica" || (tel?.tminPronostico14d ?? 10) <= 0);
+  const nocheFria = !heladaFuerte && Boolean(tc?.heladas === "Alta" || (tel?.tminPronostico14d ?? 10) <= 4);
+  const rioCerca = tc?.huayco === "Crítica";
+  const rioMedio = !rioCerca && tc?.huayco === "Alta";
+  const caminoDificil = tc?.accesoRutas === "Crítico";
+  const caminoRural = !caminoDificil && (tc?.accesoRutas === "Alta" || tc?.accesoRutas === "Moderado");
+
+  const mesActual = new Date().getMonth() + 1;
+  const afectacionProd =
+    productoSel && tc && tel
+      ? productoSel.getAfectacionSimple({
+          zona: zonaSlug,
+          lluviaFuerte,
+          lluviaModerada: lluviaMod,
+          helada: heladaFuerte,
+          frio: nocheFria,
+          cercaRio: (tc.distanciaRioMetros ?? 9999) <= 380,
+        })
+      : null;
+
+  const tituloZona =
+    geo?.distritoDetectado && geo?.departamentoDetectado
+      ? `${geo.distritoDetectado} · ${geo.departamentoDetectado}`
+      : `${distritoActual.distrito.split(" (")[0]} · ${distritoActual.departamento}`;
+
+  // =========================================================================
+  // PANTALLA 1: ONBOARDING SIMPLE (3 TOQUES)
+  // =========================================================================
+  if (paso === "onboarding") {
+    return (
+      <div className="min-h-screen bg-[#F0F6FC] pb-10 text-slate-900">
+        <header className="bg-[#003A5D] text-white shadow-sm">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4">
+            <div>
+              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#E6B800]">
+                Caja Los Andes · Tu Clima
+              </div>
+              <h1 className="mt-0.5 text-lg font-extrabold leading-tight sm:text-xl">
+                ¡Hola! Mira el clima para tu chacra o negocio en 3 pasos
+              </h1>
+            </div>
+            <img
+              src="/images/clientes/asesor-papa.jpg"
+              alt="Asesor y productor Caja Los Andes"
+              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#E6B800] object-cover sm:h-16 sm:w-16"
+            />
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-2xl space-y-4 px-4 pt-5">
+          {errorMsg && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+              {errorMsg}
+            </div>
+          )}
+
+          {/* PASO 1: UBICACIÓN */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <div className="text-sm font-extrabold text-[#003A5D]">
+              1. ¿Dónde está tu chacra o negocio?
+            </div>
+            <button
+              type="button"
+              onClick={handleUsarGps}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-extrabold text-[#003A5D] transition active:scale-[0.99] hover:bg-sky-100"
+            >
+              <LocateFixed className="h-4 w-4 text-[#003A5D]" />
+              <span>Usar mi ubicación actual (GPS)</span>
+            </button>
+            {gpsMsg && <p className="mt-1.5 text-center text-xs font-semibold text-sky-800">{gpsMsg}</p>}
+
+            <div className="mt-3">
+              <label className="block text-xs font-bold text-slate-600">
+                O elige tu distrito / agencia:
+              </label>
+              <select
+                value={distritoId}
+                onChange={(e) => {
+                  setDistritoId(e.target.value);
+                  setUsarGps(false);
+                  setGpsMsg(null);
+                }}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-bold text-slate-900 focus:border-[#003A5D] focus:outline-none"
+              >
+                {UBIGEO_COPILOTO_CATALOG.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.distrito} — {d.departamento}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </section>
+
+          {/* PASO 2: ACTIVIDAD */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+            <div className="text-sm font-extrabold text-[#003A5D]">2. ¿Qué trabajas?</div>
+            <div className="mt-3 grid grid-cols-3 gap-2.5">
+              {(
+                [
+                  { id: "AGRICOLA", label: "Chacra / Cultivos", icon: Sprout },
+                  { id: "PECUARIO", label: "Ganado / Crianza", icon: HeartHandshake },
+                  { id: "PYME", label: "Tienda / Negocio", icon: Store },
+                ] as const
+              ).map((item) => {
+                const Icon = item.icon;
+                const active = actividad === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActividad(item.id)}
+                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3.5 text-center transition ${
+                      active
+                        ? "border-[#003A5D] bg-[#003A5D] text-white shadow-sm"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    <Icon className={`h-6 w-6 ${active ? "text-[#E6B800]" : "text-[#003A5D]"}`} />
+                    <span className="text-xs font-extrabold leading-tight">{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* PASO 3: CULTIVO (SOLO SI ELIGE CHACRA) */}
+          {actividad === "AGRICOLA" && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <div className="text-sm font-extrabold text-[#003A5D]">
+                3. Elige tu cultivo principal
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {productosZona.map((prod) => {
+                  const active = productoId === prod.id;
+                  return (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      onClick={() => setProductoId(prod.id)}
+                      className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
+                        active
+                          ? "border-[#E6B800] bg-amber-50 text-[#003A5D] shadow-2xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{prod.nombre}</span>
+                      {active && <Check className="h-3.5 w-3.5 text-emerald-700" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          <button
+            type="button"
+            onClick={consultarClimaCliente}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E6B800] px-6 py-4 text-base font-black text-slate-950 shadow-md transition active:scale-[0.99] hover:bg-amber-400"
+          >
+            <span>Ver mi aviso de clima</span>
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          <p className="text-center text-[11px] text-slate-500">
+            Servicio informativo gratuito de Caja Los Andes · No solicitamos DNI ni datos personales.
+          </p>
+        </main>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PANTALLA 2: CARGA POSITIVA CON FOTO REAL Y MENSAJE DE CONFIANZA
+  // =========================================================================
+  if (paso === "cargando") {
+    const actualMsg = MENSAJES_CARGA[msgIdx] || MENSAJES_CARGA[0]!;
+    return (
+      <div className="flex min-h-screen flex-col bg-[#F0F6FC] text-slate-900">
+        <header className="bg-[#003A5D] px-4 py-3.5 text-center text-white">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-[#E6B800]">
+            Caja Los Andes · Tu Clima
+          </div>
+        </header>
+
+        <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-5 py-8">
+          <div className="w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
+            <img
+              src={actualMsg.foto}
+              alt="Caja Los Andes en campo"
+              className="h-56 w-full object-cover"
+            />
+            <div className="space-y-4 p-5 text-center">
+              <div>
+                <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
+                  <div
+                    className="h-full rounded-full bg-[#E6B800] transition-all duration-300"
+                    style={{ width: `${progreso}%` }}
+                  />
+                </div>
+                <p className="mt-2 text-xs font-bold text-slate-500">
+                  Preparando tu aviso de clima para {distritoActual.distrito.split(" (")[0]}...
+                </p>
+              </div>
+
+              <p className="text-base font-extrabold leading-snug text-[#003A5D]">
+                “{actualMsg.frase}”
+              </p>
+
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+                {actualMsg.consejo}
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  // =========================================================================
+  // PANTALLA 3: RESULTADOS MACRO + BOTONES TÁCTILES DE DETALLE (MOBILE + WEB)
+  // =========================================================================
+  const centerLat = geo?.latEvaluada ?? distritoActual.lat;
+  const centerLng = geo?.lngEvaluada ?? distritoActual.lng;
+  const rioNombre =
+    tc?.nombreRioConNombreMasCercano || tc?.nombreRioMasCercano || "Río o quebrada de la zona";
+  const viaNombre =
+    tc?.nombreViaConNombreMasCercana || tc?.nombreViaMasCercana || "Carretera o vía cercana";
+
+  const fotoActividad =
+    productoSel?.imagen ||
+    (actividad === "PYME"
+      ? "/images/clientes/asesor-pyme.jpg"
+      : actividad === "PECUARIO"
+      ? "/images/clientes/asesor-rural.jpg"
+      : "/images/clientes/agricola-persona.jpg");
+
+  return (
+    <div className="min-h-screen bg-[#F0F6FC] pb-12 text-slate-900">
+      {/* CABECERA CERCANA */}
+      <header className="border-b-4 border-b-[#E6B800] bg-[#003A5D] text-white">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4">
+          <div className="flex items-center gap-3">
+            <img
+              src="/images/clientes/asesor-papa.jpg"
+              alt="Caja Los Andes"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#E6B800] object-cover"
+            />
+            <div>
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#E6B800]">
+                Caja Los Andes · Aviso de Clima para tu Campaña
+              </div>
+              <h1 className="text-lg font-black leading-tight sm:text-xl">{tituloZona}</h1>
+              <p className="text-xs text-sky-100">
+                {actividad === "AGRICOLA" && productoSel
+                  ? `Tu cultivo: ${productoSel.nombre}`
+                  : actividad === "PECUARIO"
+                  ? "Actividad: Ganado / Crianza"
+                  : "Actividad: Tienda / Negocio"}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPaso("onboarding")}
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Cambiar</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl space-y-5 px-4 pt-5">
+        {/* BLOQUE 1: CLIMA MACRO EN 4 BOTONES TÁCTILES */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+              ¿Cómo viene el clima esta semana?
+            </h2>
+            <span className="text-[11px] font-semibold text-slate-500">
+              Toca una tarjeta para ver más detalle
+            </span>
+          </div>
+
+          <p className="mt-1.5 text-sm leading-snug text-slate-700">
+            {lluviaFuerte
+              ? "Se esperan lluvias fuertes en los próximos días. Limpia tus zanjas y cuida tu salida al camino."
+              : lluviaMod
+              ? "Habrá lluvias moderadas esta semana. Buena humedad, cuidando que no se empoce el agua."
+              : heladaFuerte
+              ? "Se esperan madrugadas muy frías con heladas. Abriga bien tus cultivos y animales."
+              : "Semana con pocas lluvias y clima tranquilo para avanzar en tu chacra o negocio."}
+          </p>
+
+          <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* LLUVIAS */}
+            <button
+              type="button"
+              onClick={() => setDetalleModal("lluvias")}
+              className={`flex flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98] ${
+                lluviaFuerte
+                  ? "border-red-300 bg-red-50/70"
+                  : lluviaMod
+                  ? "border-amber-300 bg-amber-50/70"
+                  : "border-emerald-200 bg-emerald-50/60"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <Droplets
+                  className={`h-6 w-6 ${
+                    lluviaFuerte ? "text-red-600" : lluviaMod ? "text-amber-600" : "text-emerald-600"
+                  }`}
+                />
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Lluvias</div>
+                <div className="text-sm font-black text-slate-900">
+                  {lluviaFuerte ? "Lluvias fuertes" : lluviaMod ? "Moderadas" : "Pocas lluvias"}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">
+                  Ver los 7 días ›
+                </div>
+              </div>
+            </button>
+
+            {/* NOCHES / FRÍO */}
+            <button
+              type="button"
+              onClick={() => setDetalleModal("frio")}
+              className={`flex flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98] ${
+                heladaFuerte
+                  ? "border-red-300 bg-red-50/70"
+                  : nocheFria
+                  ? "border-amber-300 bg-amber-50/70"
+                  : "border-emerald-200 bg-emerald-50/60"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <Snowflake
+                  className={`h-6 w-6 ${
+                    heladaFuerte ? "text-red-600" : nocheFria ? "text-amber-600" : "text-emerald-600"
+                  }`}
+                />
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Noches</div>
+                <div className="text-sm font-black text-slate-900">
+                  {heladaFuerte ? "Heladas fuertes" : nocheFria ? "Noches frías" : "Templadas"}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver consejo ›</div>
+              </div>
+            </button>
+
+            {/* RÍOS / QUEBRADA */}
+            <button
+              type="button"
+              onClick={() => setDetalleModal("rio")}
+              className={`flex flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98] ${
+                rioCerca
+                  ? "border-red-300 bg-red-50/70"
+                  : rioMedio
+                  ? "border-amber-300 bg-amber-50/70"
+                  : "border-emerald-200 bg-emerald-50/60"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <Waves
+                  className={`h-6 w-6 ${
+                    rioCerca ? "text-red-600" : rioMedio ? "text-amber-600" : "text-emerald-600"
+                  }`}
+                />
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Ríos / Quebrada</div>
+                <div className="text-sm font-black text-slate-900">
+                  {rioCerca ? "Cauce cercano" : rioMedio ? "Vigilar lluvia" : "Zona segura"}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver río cercano ›</div>
+              </div>
+            </button>
+
+            {/* CAMINOS */}
+            <button
+              type="button"
+              onClick={() => setDetalleModal("caminos")}
+              className={`flex flex-col items-start justify-between rounded-xl border-2 p-3 text-left transition active:scale-[0.98] ${
+                caminoDificil
+                  ? "border-red-300 bg-red-50/70"
+                  : caminoRural
+                  ? "border-amber-300 bg-amber-50/70"
+                  : "border-emerald-200 bg-emerald-50/60"
+              }`}
+            >
+              <div className="flex w-full items-center justify-between">
+                <RouteIcon
+                  className={`h-6 w-6 ${
+                    caminoDificil ? "text-red-600" : caminoRural ? "text-amber-600" : "text-emerald-600"
+                  }`}
+                />
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-[10px] font-bold uppercase text-slate-500">Caminos</div>
+                <div className="text-sm font-black text-slate-900">
+                  {caminoDificil ? "Trocha delicada" : caminoRural ? "Camino rural" : "Paso normal"}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver vía cercana ›</div>
+              </div>
+            </button>
+          </div>
+        </section>
+
+        {/* BLOQUE 2: TU CULTIVO / CRIANZA / NEGOCIO + 3 BOTONES DE DETALLE */}
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <div className="grid grid-cols-1 md:grid-cols-12">
+            <div className="relative h-48 md:col-span-5 md:h-auto">
+              <img
+                src={fotoActividad}
+                alt="Tu actividad"
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+              <div className="absolute bottom-3 left-3 right-3">
+                <span className="rounded-full bg-[#E6B800] px-2.5 py-0.5 text-[10px] font-black text-slate-950">
+                  {productoSel ? productoSel.nombre : actividad === "PECUARIO" ? "Ganadería" : "Comercio"}
+                </span>
+                <p className="mt-1 text-sm font-extrabold text-white">
+                  {afectacionProd ? afectacionProd.titulo : "Qué cuidar esta semana"}
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 md:col-span-7">
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+                {productoSel
+                  ? `Cuidados para tu ${productoSel.nombre} esta semana`
+                  : "Cuidados para tu trabajo esta semana"}
+              </h2>
+
+              {productoSel && afectacionProd ? (
+                <>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                    {afectacionProd.resumen}
+                  </p>
+                  <ul className="mt-3 space-y-1.5">
+                    {afectacionProd.queMirar.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
+                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+                          {i + 1}
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <ul className="mt-3 space-y-2 text-xs text-slate-700">
+                  <li className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>
+                      {actividad === "PECUARIO"
+                        ? "Mantén corrales o cobertizos secos y guarda alimento seco bajo techo."
+                        : "Coloca tus sacos y mercadería sobre maderas o tarimas para evitar humedad."}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                    <span>Revisa techos, canaletas y salidas de agua antes de lluvias fuertes.</span>
+                  </li>
+                </ul>
+              )}
+
+              {/* 3 BOTONES TÁCTILES (REVELACIÓN PROGRESIVA PARA MÁS DETALLE) */}
+              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
+                <button
+                  type="button"
+                  onClick={() => setDetalleModal("plagas")}
+                  className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-amber-100"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Bug className="h-4 w-4 text-amber-700" />
+                    <span>Plagas y hojas</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-amber-700" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDetalleModal("salud")}
+                  className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-rose-100"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <HeartPulse className="h-4 w-4 text-rose-600" />
+                    <span>Salud familiar</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-rose-600" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setDetalleModal("zona")}
+                  className="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-sky-100"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4 text-sky-700" />
+                    <span>Tu terreno y mapa</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-sky-700" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* BLOQUE 3: MAPA SIMPLE DE LA ZONA */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+              Tu Zona en el Mapa ({distritoActual.distrito.split(" (")[0]})
+            </h2>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setMapZoom((z) => Math.min(16, z + 1))}
+                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003A5D]"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                onClick={() => setMapZoom((z) => Math.max(12, z - 1))}
+                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003A5D]"
+              >
+                -
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
+            <div className="md:col-span-7">
+              {(() => {
+                const latSpan = mapZoom >= 15 ? 0.015 : mapZoom === 14 ? 0.03 : 0.06;
+                const lngSpan = latSpan * 1.65;
+                const minLng = centerLng - lngSpan / 2;
+                const maxLng = centerLng + lngSpan / 2;
+                const minLat = centerLat - latSpan / 2;
+                const maxLat = centerLat + latSpan / 2;
+                const projX = (lng: number) => ((lng - minLng) / (maxLng - minLng)) * 600;
+                const projY = (lat: number) => (1 - (lat - minLat) / (maxLat - minLat)) * 300;
+                const bbox = `${minLng.toFixed(5)},${minLat.toFixed(5)},${maxLng.toFixed(5)},${maxLat.toFixed(5)}`;
+                const wmsUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=600,300&format=png&f=image`;
+
+                return (
+                  <svg viewBox="0 0 600 300" className="w-full rounded-xl border border-slate-200 bg-slate-100">
+                    <image href={wmsUrl} x="0" y="0" width="600" height="300" preserveAspectRatio="none" />
+                    {(tc?.trazosQuebradasRios || []).slice(0, 12).map((rio: any) => {
+                      const pts = (rio.puntos || [])
+                        .map((p: any) => `${projX(p.lng).toFixed(1)},${projY(p.lat).toFixed(1)}`)
+                        .join(" ");
+                      const esQueb = rio.tipo === "quebrada_intermitente" || rio.intermitente;
+                      return pts ? (
+                        <polyline
+                          key={rio.id}
+                          points={pts}
+                          fill="none"
+                          stroke={esQueb ? "#EA580C" : "#0284C7"}
+                          strokeWidth={esQueb ? "4" : "3"}
+                          strokeLinecap="round"
+                        />
+                      ) : null;
+                    })}
+                    <circle cx={300} cy={150} r="9" fill="#003A5D" stroke="#FFF" strokeWidth="3" />
+                    <g transform="translate(12, 262)">
+                      <rect width="380" height="26" rx="6" fill="rgba(15,23,42,0.85)" />
+                      <circle cx="18" cy="13" r="4" fill="#FFF" stroke="#003A5D" strokeWidth="2" />
+                      <text x="27" y="16.5" fill="#E2E8F0" fontSize="9.5">Tu zona</text>
+                      <line x1="82" y1="13" x2="100" y2="13" stroke="#0284C7" strokeWidth="3.5" />
+                      <text x="106" y="16.5" fill="#E2E8F0" fontSize="9.5">Río</text>
+                      <line x1="142" y1="13" x2="162" y2="13" stroke="#EA580C" strokeWidth="3.5" />
+                      <text x="168" y="16.5" fill="#FED7AA" fontSize="9.5">Quebrada / Huayco</text>
+                    </g>
+                  </svg>
+                );
+              })()}
+            </div>
+
+            <div className="flex flex-col justify-center gap-3 md:col-span-5">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-extrabold text-[#003A5D]">¿Se junta el agua aquí?</div>
+                <p className="mt-1 text-xs text-slate-700">
+                  {tc?.topografiaLocal?.posicionRelativa === "fondo_quebrada"
+                    ? "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias."
+                    : tc?.topografiaLocal?.posicionRelativa === "zona_alta"
+                    ? "Parte alta: el agua corre hacia abajo y no se empoza."
+                    : "Terreno parejo: asegúrate de que el agua tenga salida fuera de tu parcela o local."}
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+                <div className="text-xs font-extrabold text-[#003A5D]">Caminos y salida</div>
+                <p className="mt-1 text-xs text-slate-700">
+                  Vía cercana: <strong>{viaNombre}</strong>.{" "}
+                  {caminoDificil
+                    ? "Si llueve fuerte, prevé cómo sacar tu producto con anticipación."
+                    : "Buen acceso para entrar y salir hacia la feria o agencia."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* BLOQUE 4: CÓMO TE APOYA CAJA LOS ANDES (CON FOTOS REALES DE BANCO DE FOTOS) */}
+        <section className="rounded-2xl border-2 border-[#E6B800] bg-white p-4 shadow-xs sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+                ¿Cómo te apoya Caja Los Andes?
+              </h2>
+              <p className="text-xs text-slate-600">
+                Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo
+              </p>
+            </div>
+            <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-extrabold text-amber-950">
+              Consulta en tu agencia más cercana
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+              <img
+                src="/images/clientes/asesor-rural.jpg"
+                alt="Crédito Awa y Agropecuario"
+                className="h-32 w-full object-cover"
+              />
+              <div className="p-3">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#E6B800]" />
+                  <span>Crédito Awa / Agropecuario</span>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                  ¿Necesitas mejorar zanjas, reservorio o capital para tu campaña con pagos según tu cosecha?
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+              <img
+                src="/images/clientes/asesora-agricultor.jpg"
+                alt="Seguro Agrícola y Negocio Seguro"
+                className="h-32 w-full object-cover"
+              />
+              <div className="p-3">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+                  <span>Seguro Agrícola / Negocio</span>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                  Protege tu cosecha, negocio o familia frente a lluvias fuertes, heladas o imprevistos.
+                </p>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+              <img
+                src="/images/clientes/asesor-celular.jpg"
+                alt="Paga fácil por Yape o Agente"
+                className="h-32 w-full object-cover"
+              />
+              <div className="p-3">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
+                  <Smartphone className="h-3.5 w-3.5 text-sky-700" />
+                  <span>Paga por Yape o Agente</span>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                  Si llueve fuerte y el camino se complica, paga desde tu celular sin viajar hasta la oficina.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer className="pb-4 text-center text-[11px] text-slate-500">
+          Caja Los Andes · Aviso informativo gratuito para nuestros clientes · Datos en vivo de clima y mapas públicos.
+        </footer>
+      </main>
+
+      {/* PANEL DESPLEGABLE (BOTTOM-SHEET EN MÓVIL / MODAL EN WEB) PARA PROFUNDIZAR EN CADA ALERTA */}
+      {detalleModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
+          onClick={() => setDetalleModal(null)}
+        >
+          <div
+            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-black text-[#003A5D]">
+                {detalleModal === "lluvias" && "Pronóstico de Lluvias (Próximos 7 días)"}
+                {detalleModal === "frio" && "Temperatura y Frío en las Noches"}
+                {detalleModal === "rio" && "Ríos y Quebradas Cercanas"}
+                {detalleModal === "caminos" && "Caminos y Salida al Mercado"}
+                {detalleModal === "plagas" && "Cuidado de Hojas, Plagas y Cultivo"}
+                {detalleModal === "salud" && "Cuidado de la Salud Familiar"}
+                {detalleModal === "zona" && "Resumen de tu Terreno y Época"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setDetalleModal(null)}
+                className="rounded-full bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs text-slate-700">
+              {detalleModal === "lluvias" && (
+                <>
+                  <p>
+                    Así se ven los próximos 7 días en <strong>{distritoActual.distrito.split(" (")[0]}</strong>:
+                  </p>
+                  {pronostico7d.length > 0 ? (
+                    <div className="space-y-2">
+                      {pronostico7d.map((d) => {
+                        const info = getLluviaDiaSimple(d.pptMm);
+                        return (
+                          <div
+                            key={d.fecha}
+                            className={`flex items-center justify-between rounded-xl border px-3 py-2.5 ${info.color}`}
+                          >
+                            <div className="flex items-center gap-2.5">
+                              {info.tipo === "fuerte" ? (
+                                <CloudRain className="h-5 w-5" />
+                              ) : info.tipo === "mod" || info.tipo === "lig" ? (
+                                <CloudDrizzle className="h-5 w-5" />
+                              ) : (
+                                <Sun className="h-5 w-5" />
+                              )}
+                              <span className="font-extrabold capitalize">{d.etiquetaDia}</span>
+                            </div>
+                            <span className="font-bold">{info.label}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p>Se esperan lluvias de temporada; revisa tus zanjas para evitar agua empozada.</p>
+                  )}
+                </>
+              )}
+
+              {detalleModal === "frio" && (
+                <div className="space-y-2">
+                  <p className="text-sm font-bold text-[#003A5D]">
+                    {heladaFuerte
+                      ? "Se esperan heladas en la madrugada."
+                      : nocheFria
+                      ? "Habrá noches frías cercanas a helada."
+                      : "Noches frescas o templadas sin heladas."}
+                  </p>
+                  <p>
+                    • En chacra: sube tierra al pie de la planta (aporque) y cuida brotes tiernos.
+                  </p>
+                  <p>
+                    • En ganado: guarda a las crías bajo techo seco y asegura forraje limpio.
+                  </p>
+                </div>
+              )}
+
+              {detalleModal === "rio" && (
+                <div className="space-y-2">
+                  <p>
+                    Cauce identificado más cercano: <strong>{rioNombre}</strong>.
+                  </p>
+                  <p>
+                    {rioCerca
+                      ? "Al estar cerca de un río o quebrada, cuando llueve fuerte en las partes altas el agua puede subir rápido. Mantén bordos firmes y no dejes sacos ni animales en la orilla."
+                      : "No tienes un cauce pegado encima, pero siempre revisa las acequias o quebradas de paso antes de cruzar cuando llueve."}
+                  </p>
+                </div>
+              )}
+
+              {detalleModal === "caminos" && (
+                <div className="space-y-2">
+                  <p>
+                    Vía principal más cercana: <strong>{viaNombre}</strong>.
+                  </p>
+                  <p>
+                    {caminoDificil
+                      ? "El acceso es por trocha rural; si llueve seguido puede ponerse barroso o cerrarse temporalmente. Coordina con tiempo la salida de tu cosecha."
+                      : "Tienes acceso cercano a vía principal. Si llueve fuerte, maneja con precaución por posibles derrumbes menores en ruta."}
+                  </p>
+                </div>
+              )}
+
+              {detalleModal === "plagas" && (
+                <div className="space-y-2">
+                  <p className="font-bold text-[#003A5D]">
+                    {resultado?.impactoAmpliado?.tarjeta2?.titulo || "Cuidado del cultivo o crianza"}
+                  </p>
+                  <p>
+                    {resultado?.impactoAmpliado?.tarjeta2?.detalle ||
+                      "Con la humedad y cambios de temperatura pueden aparecer manchas en hojas o pudrición si queda agua estancada."}
+                  </p>
+                </div>
+              )}
+
+              {detalleModal === "salud" && (
+                <div className="space-y-2">
+                  <p className="font-bold text-[#003A5D]">Cuidado de tu familia</p>
+                  <p>
+                    {resultado?.impactoAmpliado?.tarjeta3?.detalle ||
+                      "Con lluvias y frío aumentan las gripes, tos y molestias por agua estancada. Abrígate bien y evita pozas cerca de casa."}
+                  </p>
+                </div>
+              )}
+
+              {detalleModal === "zona" && (
+                <div className="space-y-2">
+                  {productoSel && (
+                    <p>
+                      <strong>Época del cultivo:</strong> {productoSel.getEpocaSimple(mesActual, zonaSlug)}
+                    </p>
+                  )}
+                  <p>
+                    <strong>Cultivos o rubros de la zona:</strong>{" "}
+                    {resultado?.impactoAmpliado?.tarjeta1?.detalle ||
+                      "Cuida drenajes y reserva tus insumos con anticipación."}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setDetalleModal(null)}
+              className="mt-5 w-full rounded-xl bg-[#003A5D] py-3 text-xs font-extrabold text-white hover:bg-[#002842]"
+            >
+              Listo / Volver
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

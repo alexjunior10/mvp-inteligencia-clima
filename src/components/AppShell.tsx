@@ -60,9 +60,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const currentPath = routerState.location.pathname;
   const searchStr = routerState.location.searchStr || "";
 
-  // Portal independiente ligero para las 37 oficinas o Copiloto Light cuando se abre el link directo (sin ?app=1)
+  // Portal independiente ligero para las 37 oficinas, Copiloto Light o Clientes cuando se abre el link directo (sin ?app=1)
   if (
-    (currentPath.startsWith("/boletin-oficinas") || currentPath.startsWith("/saras")) &&
+    (currentPath.startsWith("/boletin-oficinas") ||
+      currentPath.startsWith("/saras") ||
+      currentPath.startsWith("/clientes")) &&
     !searchStr.includes("app=1")
   ) {
     return <>{children}</>;

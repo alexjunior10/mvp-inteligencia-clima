@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlertasRouteImport } from './routes/alertas'
 import { Route as BoletinOficinasRouteImport } from './routes/boletin-oficinas'
+import { Route as ClientesRouteImport } from './routes/clientes'
 import { Route as ConfiguracionRouteImport } from './routes/configuracion'
 import { Route as ConsultaRouteImport } from './routes/consulta'
 import { Route as FenologiaRouteImport } from './routes/fenologia'
@@ -47,6 +48,11 @@ const AlertasRoute = AlertasRouteImport.update({
 const BoletinOficinasRoute = BoletinOficinasRouteImport.update({
   id: '/boletin-oficinas',
   path: '/boletin-oficinas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClientesRoute = ClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracionRoute = ConfiguracionRouteImport.update({
@@ -159,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/boletin-oficinas': typeof BoletinOficinasRoute
+  '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/consulta': typeof ConsultaRoute
   '/fenologia': typeof FenologiaRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/boletin-oficinas': typeof BoletinOficinasRoute
+  '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/consulta': typeof ConsultaRoute
   '/fenologia': typeof FenologiaRoute
@@ -212,6 +220,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/alertas': typeof AlertasRoute
   '/boletin-oficinas': typeof BoletinOficinasRoute
+  '/clientes': typeof ClientesRoute
   '/configuracion': typeof ConfiguracionRoute
   '/consulta': typeof ConsultaRoute
   '/fenologia': typeof FenologiaRoute
@@ -240,6 +249,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/boletin-oficinas'
+    | '/clientes'
     | '/configuracion'
     | '/consulta'
     | '/fenologia'
@@ -266,6 +276,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/boletin-oficinas'
+    | '/clientes'
     | '/configuracion'
     | '/consulta'
     | '/fenologia'
@@ -292,6 +303,7 @@ export interface FileRouteTypes {
     | '/'
     | '/alertas'
     | '/boletin-oficinas'
+    | '/clientes'
     | '/configuracion'
     | '/consulta'
     | '/fenologia'
@@ -319,6 +331,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlertasRoute: typeof AlertasRoute
   BoletinOficinasRoute: typeof BoletinOficinasRoute
+  ClientesRoute: typeof ClientesRoute
   ConfiguracionRoute: typeof ConfiguracionRoute
   ConsultaRoute: typeof ConsultaRoute
   FenologiaRoute: typeof FenologiaRoute
@@ -363,6 +376,13 @@ declare module '@tanstack/react-router' {
       path: '/boletin-oficinas'
       fullPath: '/boletin-oficinas'
       preLoaderRoute: typeof BoletinOficinasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clientes': {
+      id: '/clientes'
+      path: '/clientes'
+      fullPath: '/clientes'
+      preLoaderRoute: typeof ClientesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracion': {
@@ -519,6 +539,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlertasRoute: AlertasRoute,
   BoletinOficinasRoute: BoletinOficinasRoute,
+  ClientesRoute: ClientesRoute,
   ConfiguracionRoute: ConfiguracionRoute,
   ConsultaRoute: ConsultaRoute,
   FenologiaRoute: FenologiaRoute,
