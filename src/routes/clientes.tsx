@@ -22,15 +22,21 @@ import {
   HeartPulse,
   Bug,
   ArrowLeft,
+  Search,
 } from "lucide-react";
-import { UBIGEO_COPILOTO_CATALOG, type DistritoCopilotoItem } from "../lib/ubigeo-copiloto";
+import {
+  DEPARTAMENTOS_CLIENTES_ORDEN,
+  UBIGEO_CLIENTES_CATALOG,
+  type DepartamentoClientes,
+  type DistritoCopilotoItem,
+} from "../lib/ubigeo-copiloto";
 import {
   getProductosOrdenadosPorZona,
   getProductoAgricolaById,
   type ZonaPilotoSlug,
 } from "../lib/productos-agricolas-copiloto";
 import {
-  getCrianzasOrdenadasPorZona,
+  getCrianzasOrdenadasPorDepartamento,
   getCrianzaPecuariaById,
   type CrianzaPecuariaId,
 } from "../lib/pecuario-clientes";
@@ -63,7 +69,7 @@ interface DiaPronosticoCliente {
 
 const MENSAJES_CARGA = [
   {
-    frase: "En Caja Los Andes caminamos contigo en cada campaña, desde la siembra hasta tu cosecha.",
+    frase: "En Los Andes caminamos contigo en cada campaña, desde la siembra hasta tu cosecha.",
     consejo: "Consejo: Limpiar tus zanjas antes de la lluvia protege todo tu cultivo.",
     foto: "/images/clientes/asesora-agricultor.jpg",
   },
@@ -73,8 +79,8 @@ const MENSAJES_CARGA = [
     foto: "/images/clientes/asesor-papa.jpg",
   },
   {
-    frase: "Cuidar hoy tu parcela o almacén evita gastos grandes mañana. Estamos contigo.",
-    consejo: "Consejo: Sube tus sacos y mercadería sobre maderas o tarimas para evitar humedad.",
+    frase: "Cuidar hoy tu parcela o establo evita gastos grandes mañana. En Los Andes estamos contigo.",
+    consejo: "Consejo: Sube tus sacos y alimento sobre maderas o tarimas para evitar humedad.",
     foto: "/images/clientes/asesor-celular.jpg",
   },
 ];
@@ -114,13 +120,27 @@ function getLluviaDiaSimple(pptMm: number): { label: string; color: string; tipo
   return { label: "Seco / Sol", color: "text-emerald-800 bg-emerald-50 border-emerald-200", tipo: "seco" };
 }
 
+interface LugarSugerido {
+  id: string;
+  label: string;
+  sublabel: string;
+  lat: number;
+  lng: number;
+}
+
 function PortalClientesPage() {
   const defaultDist =
-    UBIGEO_COPILOTO_CATALOG.find((d) => d.id === "panao-huanuco") || UBIGEO_COPILOTO_CATALOG[0]!;
+    UBIGEO_CLIENTES_CATALOG.find((d) => d.id === "ayaviri-puno") || UBIGEO_CLIENTES_CATALOG[0]!;
 
   const [paso, setPaso] = useState<"onboarding" | "cargando" | "resultado">("onboarding");
+  const [departamentoSel, setDepartamentoSel] = useState<DepartamentoClientes>("Puno");
   const [distritoId, setDistritoId] = useState<string>(defaultDist.id);
-  const [actividad, setActividad] = useState<ActividadCliente>("AGRICOLA");
+  const [caserioQuery, setCaserioQuery] = useState("");
+  const [caserioSugerencias, setCaserioSugerencias] = useState<LugarSugerido[]>([]);
+  const [caserioSel, setCaserioSel] = useState<LugarSugerido | null>(null);
+  const [buscandoCaserio, setBuscandoCaserio] = useState(false);
+
+  const [actividad, setActividad] = useState<ActividadCliente>("PECUARIO");
   const [productoId, setProductoId] = useState<string>("papa");
   const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas");
   const [usarGps, setUsarGps] = useState(false);
@@ -135,20 +155,59 @@ function PortalClientesPage() {
   const [detalleModal, setDetalleModal] = useState<DetalleModalTipo>(null);
   const [mapZoom, setMapZoom] = useState(14);
 
-  const distritoActual: DistritoCopilotoItem = useMemo(
-    () => UBIGEO_COPILOTO_CATALOG.find((d) => d.id === distritoId) || defaultDist,
-    [distritoId, defaultDist]
+  const distritosDepartamento = useMemo(
+    () => UBIGEO_CLIENTES_CATALOG.filter((d) => d.departamento === departamentoSel),
+    [departamentoSel]
   );
 
+  const distritoActual: DistritoCopilotoItem = useMemo(
+    () => distritosDepartamento.find((d) => d.id === distritoId) || distritosDepartamento[0] || defaultDist,
+    [distritosDepartamento, distritoId, defaultDist]
+  );
+
+  useEffect(() => {
+    if (distritosDepartamento.length > 0 && !distritosDepartamento.some((d) => d.id === distritoId)) {
+      setDistritoId(distritosDepartamento[0]!.id);
+      setCaserioSel(null);
+      setCaserioQuery("");
+    }
+  }, [distritosDepartamento, distritoId]);
+
   const zonaSlug: ZonaPilotoSlug = useMemo(() => {
-    const d = distritoActual.id.toLowerCase();
-    if (d.includes("crespo") || d.includes("aucayacu")) return "aucayacu";
-    if (d.includes("morochucos")) return "morochucos";
+    if (departamentoSel === "Lambayeque") return "aucayacu";
+    if (departamentoSel === "Puno" || departamentoSel === "Cusco") return "morochucos";
     return "panao";
-  }, [distritoActual.id]);
+  }, [departamentoSel]);
 
   const productosZona = useMemo(() => getProductosOrdenadosPorZona(zonaSlug), [zonaSlug]);
-  const crianzasZona = useMemo(() => getCrianzasOrdenadasPorZona(zonaSlug), [zonaSlug]);
+  const crianzasZona = useMemo(
+    () => getCrianzasOrdenadasPorDepartamento(departamentoSel),
+    [departamentoSel]
+  );
+
+  useEffect(() => {
+    const q = caserioQuery.trim();
+    if (q.length < 2 || (caserioSel && q === caserioSel.label)) {
+      setCaserioSugerencias([]);
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setBuscandoCaserio(true);
+      try {
+        const ctx = `${distritoActual.distrito}, ${departamentoSel}`;
+        const res = await fetch(
+          `/api/v1/copiloto/geocode?q=${encodeURIComponent(q)}&context=${encodeURIComponent(ctx)}`
+        );
+        const json = await res.json();
+        setCaserioSugerencias(Array.isArray(json?.results) ? json.results.slice(0, 5) : []);
+      } catch {
+        setCaserioSugerencias([]);
+      } finally {
+        setBuscandoCaserio(false);
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [caserioQuery, caserioSel, distritoActual.distrito, departamentoSel]);
 
   useEffect(() => {
     if (productosZona.length > 0 && !productosZona.some((p) => p.id === productoId)) {
@@ -199,8 +258,18 @@ function PortalClientesPage() {
   const consultarClimaCliente = async () => {
     setErrorMsg(null);
     setPaso("cargando");
-    const lat = usarGps && gpsCoords ? gpsCoords.lat : distritoActual.lat;
-    const lng = usarGps && gpsCoords ? gpsCoords.lng : distritoActual.lng;
+    const lat =
+      usarGps && gpsCoords
+        ? gpsCoords.lat
+        : caserioSel
+        ? caserioSel.lat
+        : distritoActual.lat;
+    const lng =
+      usarGps && gpsCoords
+        ? gpsCoords.lng
+        : caserioSel
+        ? caserioSel.lng
+        : distritoActual.lng;
     const startTs = Date.now();
 
     try {
@@ -210,10 +279,10 @@ function PortalClientesPage() {
         body: JSON.stringify({
           lat,
           lng,
-          modoUbicacion: usarGps ? "gps" : "distrito",
-          departamentoSeleccionado: usarGps ? undefined : distritoActual.departamento,
-          provinciaSeleccionada: usarGps ? undefined : distritoActual.provincia,
-          distritoSeleccionado: usarGps ? undefined : distritoActual.distrito,
+          modoUbicacion: usarGps ? "gps" : caserioSel ? "coordenada" : "distrito",
+          departamentoSeleccionado: usarGps || caserioSel ? undefined : distritoActual.departamento,
+          provinciaSeleccionada: usarGps || caserioSel ? undefined : distritoActual.provincia,
+          distritoSeleccionado: usarGps || caserioSel ? undefined : distritoActual.distrito,
           ruta: actividad === "PYME" ? "PYME" : "AGROPECUARIO",
           subtipoAgro: actividad === "PYME" ? undefined : actividad,
           giroLabel:
@@ -306,10 +375,11 @@ function PortalClientesPage() {
   const resumenPecuario =
     crianzaSel && climaCtx ? crianzaSel.getResumenClima(climaCtx) : null;
 
-  const tituloZona =
-    geo?.distritoDetectado && geo?.departamentoDetectado
-      ? `${geo.distritoDetectado} · ${geo.departamentoDetectado}`
-      : `${distritoActual.distrito.split(" (")[0]} · ${distritoActual.departamento}`;
+  const tituloZona = caserioSel
+    ? `${caserioSel.label} · ${distritoActual.departamento}`
+    : geo?.distritoDetectado && geo?.departamentoDetectado
+    ? `${geo.distritoDetectado} · ${geo.departamentoDetectado}`
+    : `${distritoActual.distrito.split(" (")[0]} · ${distritoActual.departamento}`;
 
   // =========================================================================
   // PANTALLA 1: ONBOARDING SIMPLE (3 TOQUES)
@@ -322,15 +392,15 @@ function PortalClientesPage() {
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
                 <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
-                <span>Caja Los Andes · Tu Clima</span>
+                <span>Los Andes · Ayni Clima</span>
               </div>
               <h1 className="mt-0.5 text-lg font-extrabold leading-tight sm:text-xl">
-                ¡Hola! Mira el clima para tu chacra o negocio en 3 pasos
+                ¡Hola! Mira el clima para tu chacra, ganado o negocio
               </h1>
             </div>
             <img
               src="/images/clientes/asesor-papa.jpg"
-              alt="Asesor y productor Caja Los Andes"
+              alt="Asesor y productor Los Andes"
               className="h-14 w-14 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover sm:h-16 sm:w-16"
             />
           </div>
@@ -343,69 +413,181 @@ function PortalClientesPage() {
             </div>
           )}
 
-          {/* PASO 1: UBICACIÓN */}
+          {/* PASO 1: UBICACIÓN (6 DEPTOS + DISTRITO + CASERÍO/BARRIO + GPS COMPACTO) */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="text-sm font-extrabold text-[#003462]">
-              1. ¿Dónde está tu chacra o negocio?
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                  1
+                </span>
+                <span className="text-sm font-extrabold text-[#003462]">¿Dónde trabajas?</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleUsarGps}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+                  usarGps
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-sky-300 bg-sky-50 text-[#003462] hover:bg-sky-100"
+                }`}
+              >
+                <LocateFixed className="h-3.5 w-3.5" />
+                <span>{usarGps ? "GPS listo" : "Usar mi GPS"}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleUsarGps}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-extrabold text-[#003462] transition active:scale-[0.99] hover:bg-sky-100"
-            >
-              <LocateFixed className="h-4 w-4 text-[#003462]" />
-              <span>Usar mi ubicación actual (GPS)</span>
-            </button>
-            {gpsMsg && <p className="mt-1.5 text-center text-xs font-semibold text-sky-800">{gpsMsg}</p>}
+            {gpsMsg && <p className="mt-1.5 text-right text-[11px] font-semibold text-sky-800">{gpsMsg}</p>}
 
+            {/* 6 DEPARTAMENTOS EN 2 FILAS COMPACTAS */}
+            <div className="mt-3 grid grid-cols-3 gap-1.5">
+              {DEPARTAMENTOS_CLIENTES_ORDEN.map((dep) => {
+                const active = departamentoSel === dep;
+                return (
+                  <button
+                    key={dep}
+                    type="button"
+                    onClick={() => {
+                      setDepartamentoSel(dep);
+                      setUsarGps(false);
+                      setGpsMsg(null);
+                    }}
+                    className={`rounded-xl border px-2 py-2 text-xs font-extrabold transition ${
+                      active
+                        ? "border-[#003462] bg-[#003462] text-[#FFD000] shadow-2xs"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {dep}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* DISTRITO CON PROVINCIA */}
             <div className="mt-3">
-              <label className="block text-xs font-bold text-slate-600">
-                O elige tu distrito / agencia:
-              </label>
               <select
-                value={distritoId}
+                value={distritoActual.id}
                 onChange={(e) => {
                   setDistritoId(e.target.value);
+                  setCaserioSel(null);
+                  setCaserioQuery("");
                   setUsarGps(false);
                   setGpsMsg(null);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
               >
-                {UBIGEO_COPILOTO_CATALOG.map((d) => (
+                {distritosDepartamento.map((d) => (
                   <option key={d.id} value={d.id}>
-                    {d.distrito} — {d.departamento}
+                    {d.distrito} (Prov. {d.provincia})
                   </option>
                 ))}
               </select>
             </div>
+
+            {/* BUSCADOR OPCIONAL DE CASERÍO / ANEXO / BARRIO */}
+            <div className="relative mt-2.5">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#003462] focus-within:bg-white">
+                <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  value={caserioQuery}
+                  onChange={(e) => {
+                    setCaserioQuery(e.target.value);
+                    setCaserioSel(null);
+                    setUsarGps(false);
+                  }}
+                  placeholder="Escribe tu caserío, anexo o barrio (opcional)"
+                  className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+                {caserioQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaserioQuery("");
+                      setCaserioSel(null);
+                      setCaserioSugerencias([]);
+                    }}
+                    className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              {buscandoCaserio && (
+                <p className="mt-1 text-[11px] text-slate-500">Buscando en {departamentoSel}...</p>
+              )}
+              {caserioSugerencias.length > 0 && (
+                <ul className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-md">
+                  {caserioSugerencias.map((sug) => (
+                    <li key={sug.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCaserioSel(sug);
+                          setCaserioQuery(sug.label);
+                          setCaserioSugerencias([]);
+                          setUsarGps(false);
+                        }}
+                        className="flex w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left text-xs hover:bg-sky-50 last:border-b-0"
+                      >
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#003462]" />
+                        <div>
+                          <div className="font-bold text-slate-900">{sug.label}</div>
+                          {sug.sublabel && <div className="text-[10px] text-slate-500">{sug.sublabel}</div>}
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
 
-          {/* PASO 2: ACTIVIDAD */}
+          {/* PASO 2: ACTIVIDAD CON FOTOS REALES */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="text-sm font-extrabold text-[#003462]">2. ¿Qué trabajas?</div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                2
+              </span>
+              <span className="text-sm font-extrabold text-[#003462]">¿Qué trabajas?</span>
+            </div>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
               {(
                 [
-                  { id: "AGRICOLA", label: "Chacra / Cultivos", icon: Sprout },
-                  { id: "PECUARIO", label: "Ganado / Crianza", icon: HeartHandshake },
-                  { id: "PYME", label: "Tienda / Negocio", icon: Store },
+                  {
+                    id: "AGRICOLA",
+                    label: "Chacra / Cultivos",
+                    foto: "/images/clientes/agricola-persona.jpg",
+                  },
+                  {
+                    id: "PECUARIO",
+                    label: "Ganado / Crianza",
+                    foto: "/images/clientes/pecuario-vacas.jpg",
+                  },
+                  {
+                    id: "PYME",
+                    label: "Tienda / Negocio",
+                    foto: "/images/clientes/asesor-pyme.jpg",
+                  },
                 ] as const
               ).map((item) => {
-                const Icon = item.icon;
                 const active = actividad === item.id;
                 return (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setActividad(item.id)}
-                    className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3.5 text-center transition ${
+                    className={`flex flex-col items-center gap-2 rounded-xl border-2 p-2 text-center transition ${
                       active
-                        ? "border-[#003462] bg-[#003462] text-white shadow-sm"
+                        ? "border-[#FFD000] bg-[#003462] text-white shadow-sm"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
-                    <Icon className={`h-6 w-6 ${active ? "text-[#FFD000]" : "text-[#003462]"}`} />
-                    <span className="text-xs font-extrabold leading-tight">{item.label}</span>
+                    <img
+                      src={item.foto}
+                      alt={item.label}
+                      className="h-14 w-full rounded-lg object-cover"
+                    />
+                    <span className="text-[11px] font-extrabold leading-tight sm:text-xs">{item.label}</span>
                   </button>
                 );
               })}
@@ -415,10 +597,13 @@ function PortalClientesPage() {
           {/* PASO 3: CULTIVO (SOLO SI ELIGE CHACRA) */}
           {actividad === "AGRICOLA" && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <div className="text-sm font-extrabold text-[#003462]">
-                3. Elige tu cultivo principal
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                  3
+                </span>
+                <span className="text-sm font-extrabold text-[#003462]">Elige tu cultivo principal</span>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {productosZona.map((prod) => {
                   const active = productoId === prod.id;
                   return (
@@ -426,14 +611,14 @@ function PortalClientesPage() {
                       key={prod.id}
                       type="button"
                       onClick={() => setProductoId(prod.id)}
-                      className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-extrabold transition ${
                         active
-                          ? "border-[#FFD000] bg-amber-50 text-[#003462] shadow-2xs"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
-                      <span>{prod.nombre}</span>
-                      {active && <Check className="h-3.5 w-3.5 text-emerald-700" />}
+                      <span className="truncate">{prod.nombre}</span>
+                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
                     </button>
                   );
                 })}
@@ -444,10 +629,15 @@ function PortalClientesPage() {
           {/* PASO 3: CRIANZA (SOLO SI ELIGE GANADO / CRIANZA) */}
           {actividad === "PECUARIO" && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <div className="text-sm font-extrabold text-[#003462]">
-                3. Elige tu ganado o crianza principal
+              <div className="flex items-center gap-2">
+                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                  3
+                </span>
+                <span className="text-sm font-extrabold text-[#003462]">
+                  ¿Qué animal crías, produces o vendes?
+                </span>
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {crianzasZona.map((crianza) => {
                   const active = crianzaId === crianza.id;
                   return (
@@ -455,14 +645,21 @@ function PortalClientesPage() {
                       key={crianza.id}
                       type="button"
                       onClick={() => setCrianzaId(crianza.id)}
-                      className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left transition ${
                         active
-                          ? "border-[#FFD000] bg-amber-50 text-[#003462] shadow-2xs"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
-                      <span>{crianza.nombre}</span>
-                      {active && <Check className="h-3.5 w-3.5 text-emerald-700" />}
+                      <div className="flex min-w-0 items-center gap-2">
+                        <img
+                          src={crianza.imagen}
+                          alt={crianza.nombre}
+                          className="h-7 w-7 shrink-0 rounded-lg object-cover"
+                        />
+                        <span className="truncate text-xs font-extrabold">{crianza.nombre}</span>
+                      </div>
+                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
                     </button>
                   );
                 })}
@@ -480,7 +677,7 @@ function PortalClientesPage() {
           </button>
 
           <p className="text-center text-[11px] text-slate-500">
-            Servicio informativo gratuito de Caja Los Andes · No solicitamos DNI ni datos personales.
+            Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.
           </p>
         </main>
       </div>
@@ -497,7 +694,7 @@ function PortalClientesPage() {
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] px-4 py-3.5 text-center text-white">
           <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00C8FF]">
             <DestelloLosAndes color="#FFD000" className="h-4 w-4" />
-            <span>Caja Los Andes · Tu Clima</span>
+            <span>Los Andes · Ayni Clima</span>
           </div>
         </header>
 
@@ -505,7 +702,7 @@ function PortalClientesPage() {
           <div className="w-full overflow-hidden rounded-3xl border border-[#00C8FF]/40 bg-white shadow-lg">
             <img
               src={actualMsg.foto}
-              alt="Caja Los Andes en campo"
+              alt="Los Andes en campo"
               className="h-56 w-full object-cover"
             />
             <div className="space-y-4 p-5 text-center">
@@ -562,13 +759,13 @@ function PortalClientesPage() {
           <div className="flex items-center gap-3">
             <img
               src="/images/clientes/asesor-papa.jpg"
-              alt="Caja Los Andes"
+              alt="Los Andes"
               className="h-12 w-12 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover"
             />
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
                 <DestelloLosAndes color="#FFD000" className="h-3.5 w-3.5 shrink-0" />
-                <span>Caja Los Andes · Aviso de Clima para tu Campaña</span>
+                <span>Los Andes · Ayni Clima</span>
               </div>
               <h1 className="text-lg font-black leading-tight sm:text-xl">{tituloZona}</h1>
               <p className="text-xs text-sky-100">
@@ -1028,14 +1225,14 @@ function PortalClientesPage() {
           </div>
         </section>
 
-        {/* BLOQUE 4: CÓMO TE APOYA CAJA LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
+        {/* BLOQUE 4: CÓMO TE APOYA LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
         <section className="rounded-2xl border-2 border-[#00C8FF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <DestelloLosAndes color="#00C8FF" className="h-5 w-5 shrink-0" />
               <div>
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
-                  ¿Cómo te apoya Caja Los Andes?
+                  ¿Cómo te apoya Los Andes?
                 </h2>
                 <p className="text-xs text-slate-600">
                   Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo
@@ -1116,7 +1313,7 @@ function PortalClientesPage() {
         </section>
 
         <footer className="pb-4 text-center text-[11px] text-slate-500">
-          Caja Los Andes · Aviso informativo gratuito para nuestros clientes · Datos en vivo de clima y mapas públicos.
+          Los Andes · Aviso informativo gratuito para nuestros clientes · Datos en vivo de clima y mapas públicos.
         </footer>
       </main>
 

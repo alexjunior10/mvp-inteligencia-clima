@@ -2,13 +2,15 @@ import type { ZonaPilotoSlug } from "./productos-agricolas-copiloto";
 
 export type CrianzaPecuariaId =
   | "vacas"
+  | "queseria"
   | "becerros"
   | "toros"
   | "ovejas"
   | "alpacas"
   | "chanchos"
   | "cuyes"
-  | "aves";
+  | "aves"
+  | "caprinos";
 
 export interface ContextoClimaPecuario {
   lluviaFuerte: boolean;
@@ -114,6 +116,78 @@ export const CRIANZAS_PECUARIAS_CATALOG: CrianzaPecuariaItem[] = [
           : "Si tienes vacas en punto fijo en chacra, ten un espacio techado listo para moverlas cuando caiga lluvia fuerte o granizo.",
         "Revisa el techo del cobertizo y tapa huecos por donde entre corriente de aire frío en la madrugada.",
         "Haz una zanja pequeña alrededor del corral para que el agua de lluvia corra afuera y no haga barro.",
+      ],
+    }),
+  },
+  {
+    id: "queseria",
+    nombre: "Quesería / Lácteos",
+    subtitulo: "Leche, queso y acopio",
+    imagen: "/images/clientes/pecuario-vacas.jpg",
+    getResumenClima: (ctx) => {
+      if (ctx.lluviaFuerte || ctx.lluviaModerada) {
+        return {
+          titulo: "Cuida la limpieza del ordeño y la salida del queso",
+          resumen:
+            "Con lluvias y trochas mojadas, el acopiador puede retrasarse y el barro en el corral puede manchar la leche y el queso.",
+          queMirar: [
+            "Lava bien ubres y porongos para evitar mastitis y leche cortada.",
+            "Ten moldes, sal y lugar fresco y limpio por si toca transformar leche en queso.",
+            "Coordina temprano la salida de leche o quesos antes que la lluvia cierre el camino.",
+          ],
+        };
+      }
+      if (ctx.helada || ctx.frio) {
+        return {
+          titulo: "Protege el cuajo y la producción de leche en frío",
+          resumen:
+            "En madrugadas heladas baja el volumen de leche si falta avena y la sala de queso necesita temperatura estable para cuajar bien.",
+          queMirar: [
+            "Asegura avena o heno seco para las vacas y agua tibia/limpia en la mañana.",
+            "Cuida que no entre viento helado a tu espacio donde cuajas el queso.",
+            "Mantén los quesos frescos en estantes limpios y ventilados.",
+          ],
+        };
+      }
+      return {
+        titulo: "Buen clima para acopio de leche y quesería",
+        resumen:
+          "Semana estable para mantener calidad de leche, buen rendimiento en queso y entrega puntual al mercado o planta.",
+        queMirar: [
+          "Limpia diariamente porongos, baldes y mesa de quesería con agua hervida.",
+          "Aprovecha para secar avena de reserva y sostener la leche todo el año.",
+          "Revisa precios locales para no vender tu leche o queso por debajo del mercado.",
+        ],
+      };
+    },
+    getDetallePastos: (ctx) => ({
+      titulo: "Forraje para buena calidad y grasa de leche",
+      puntos: [
+        "Una vaca bien alimentada con avena seca y alfalfa oreada da leche con mejor rendimiento para hacer queso.",
+        ctx.lluviaFuerte || ctx.lluviaModerada
+          ? "Evita pasto con exceso de barro o alfalfa muy mojada; puede alterar el sabor y la digestión de la vaca."
+          : "Reserva fardos de avena o ensilado para que la producción de leche no caiga fuerte en los meses sin lluvia.",
+        "Da siempre agua limpia en bebedero lavado para cuidar la salud y calidad de la leche.",
+      ],
+    }),
+    getDetalleSalud: (ctx) => ({
+      titulo: "Higiene de leche, ubres y quesería",
+      puntos: [
+        "Lava y seca las ubres antes del ordeño; la mastitis reduce litros y malogra el cuajado del queso.",
+        ctx.helada || ctx.frio
+          ? "En zonas frías, cuida que el ambiente de elaboración esté cerrado del polvo y del viento helado."
+          : "Mantén los porongos y quesos en lugar fresco y con sombra hasta que pase el acopio.",
+        "Cumple con el calendario de SENASA y desparasitación (la alicuya baja la leche hasta en 20%).",
+      ],
+    }),
+    getDetalleCobertizo: (ctx) => ({
+      titulo: "Sala de ordeño, almacén y salida al camino",
+      puntos: [
+        "Separa el echadero de barro del lugar limpio donde ordeñas y guardas los porongos.",
+        ctx.cercaRio
+          ? "Si tu ruta cruza quebrada o río, ten un plan alterno de salida para que la leche del día no se pierda."
+          : "Mantén techado el área de ordeño y almacenamiento de quesos sin goteras.",
+        "Guarda los quesos sobre tarimas o maderas limpias, nunca directo en el suelo.",
       ],
     }),
   },
@@ -621,13 +695,87 @@ export const CRIANZAS_PECUARIAS_CATALOG: CrianzaPecuariaItem[] = [
       ],
     }),
   },
+  {
+    id: "caprinos",
+    nombre: "Caprinos",
+    subtitulo: "Cabras, leche y crías",
+    imagen: "/images/clientes/pecuario-ovinos.jpg",
+    getResumenClima: (ctx) => {
+      if (ctx.lluviaFuerte || ctx.lluviaModerada) {
+        return {
+          titulo: "Resguarda tus cabras del barro y humedad",
+          resumen:
+            "Las cabras son muy sensibles a dormir en piso mojado; la humedad les trae cojeras (pedera) y resfríos rápido.",
+          queMirar: [
+            "Mantén un corral techado y seco para la noche.",
+            "Revisa pezuñas después de caminar en barro o acequias.",
+            "Cuida que las crías no se mojen con lluvia fuerte.",
+          ],
+        };
+      }
+      return {
+        titulo: "Buen clima para pastoreo y sombra en corral",
+        resumen:
+          "Clima favorable para pastoreo; asegúrate de tener agua fresca y sombra en horas de sol fuerte.",
+        queMirar: [
+          "Deja agua limpia y sombra suficiente en el corral al mediodía.",
+          "Limpia comederos y guarda rastrojo o chala seca de reserva.",
+          "Mantén al día desparasitación y vacunas de SENASA.",
+        ],
+      };
+    },
+    getDetallePastos: (ctx) => ({
+      titulo: "Rastrojo, chala y algarrobo para caprinos",
+      puntos: [
+        "Combina el ramoneo o pastoreo con rastrojo de maíz, chala o heno seco cuando falte lluvia.",
+        ctx.lluviaFuerte || ctx.lluviaModerada
+          ? "No dejes que coman pasto muy tierno o mojado de golpe en la mañana para evitar diarreas."
+          : "Asegura puntos de agua limpia cerca de la zona de pastoreo en días de calor.",
+        "Guarda alimento suplementario sobre maderas para que no le entre humedad.",
+      ],
+    }),
+    getDetalleSalud: () => ({
+      titulo: "Sanidad en cabras y cabritos (SENASA)",
+      puntos: [
+        "Cumple con las campañas sanitarias de SENASA (carbunco, brucelosis y control de parásitos).",
+        "Protege a los cabritos recién nacidos del viento y piso húmedo en sus primeros días.",
+        "Si ves cojera, tos o ubres inflamadas, separa al animal y consulta al técnico veterinario.",
+      ],
+    }),
+    getDetalleCobertizo: (ctx) => ({
+      titulo: "Corral seco, sombra y drenaje",
+      puntos: [
+        "Las cabras necesitan sombra contra el sol fuerte y techo seco si cae lluvia inesperada.",
+        ctx.cercaRio
+          ? "Evita ubicar el corral en el cauce de quebradas secas que pueden activarse con lluvias de sierra."
+          : "Haz limpieza frecuente del estiércol para mantener seco el piso del corral.",
+        "Asegura cercos firmes y buena ventilación.",
+      ],
+    }),
+  },
 ];
 
 const ORDEN_PECUARIO_POR_ZONA: Record<ZonaPilotoSlug, CrianzaPecuariaId[]> = {
   panao: ["vacas", "becerros", "toros", "ovejas", "alpacas", "cuyes", "chanchos", "aves"],
-  morochucos: ["vacas", "becerros", "toros", "ovejas", "alpacas", "cuyes", "chanchos", "aves"],
+  morochucos: ["vacas", "queseria", "becerros", "toros", "ovejas", "alpacas", "cuyes", "chanchos"],
   aucayacu: ["vacas", "toros", "chanchos", "aves", "cuyes", "becerros"],
 };
+
+const ORDEN_PECUARIO_POR_DEPARTAMENTO: Record<string, CrianzaPecuariaId[]> = {
+  Cajamarca: ["vacas", "queseria", "becerros", "toros", "cuyes", "chanchos", "ovejas", "aves"],
+  Lambayeque: ["chanchos", "aves", "caprinos", "vacas", "toros", "cuyes", "becerros", "ovejas"],
+  Junín: ["vacas", "queseria", "cuyes", "ovejas", "toros", "becerros", "alpacas", "chanchos"],
+  Pasco: ["ovejas", "alpacas", "vacas", "becerros", "toros", "cuyes", "chanchos", "aves"],
+  Cusco: ["vacas", "cuyes", "alpacas", "ovejas", "becerros", "toros", "chanchos", "aves"],
+  Puno: ["vacas", "queseria", "becerros", "toros", "ovejas", "alpacas", "chanchos", "cuyes"],
+};
+
+export function getCrianzasOrdenadasPorDepartamento(departamento: string): CrianzaPecuariaItem[] {
+  const order = ORDEN_PECUARIO_POR_DEPARTAMENTO[departamento] || ORDEN_PECUARIO_POR_DEPARTAMENTO.Puno!;
+  return order
+    .map((id) => CRIANZAS_PECUARIAS_CATALOG.find((c) => c.id === id))
+    .filter((c): c is CrianzaPecuariaItem => Boolean(c));
+}
 
 export function getCrianzasOrdenadasPorZona(zona: ZonaPilotoSlug): CrianzaPecuariaItem[] {
   const order = ORDEN_PECUARIO_POR_ZONA[zona] || ORDEN_PECUARIO_POR_ZONA.panao;

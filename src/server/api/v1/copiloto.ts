@@ -23,6 +23,8 @@ export const DEPARTAMENTOS_PLATAFORMA = [
   'Junín',
   'Huánuco',
   'Cajamarca',
+  'Lambayeque',
+  'Pasco',
 ] as const;
 
 type NivelAlertaNormal = 'Sin alerta' | 'Alta' | 'Crítica';
