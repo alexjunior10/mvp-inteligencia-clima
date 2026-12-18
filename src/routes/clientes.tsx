@@ -40,6 +40,7 @@ import {
   getCrianzaPecuariaById,
   type CrianzaPecuariaId,
 } from "../lib/pecuario-clientes";
+import { getDatoCuriosoLocalidad } from "../lib/datos-curiosos-localidad";
 
 export const Route = createFileRoute("/clientes")({
   component: PortalClientesPage,
@@ -378,10 +379,10 @@ function PortalClientesPage() {
 
       const [evalJson, meteoJson] = await Promise.all([evalPromise, meteoPromise]);
 
-      // Pausa breve para que el cliente alcance a leer el mensaje positivo de Caja Los Andes
+      // Pausa breve para que el cliente alcance a leer el "¿Sabías que...?" de su localidad
       const elapsed = Date.now() - startTs;
-      if (elapsed < 1600) {
-        await new Promise((r) => setTimeout(r, 1600 - elapsed));
+      if (elapsed < 2400) {
+        await new Promise((r) => setTimeout(r, 2400 - elapsed));
       }
 
       if (!evalJson?.validacionGeografica?.permitido) {
@@ -775,10 +776,22 @@ function PortalClientesPage() {
   }
 
   // =========================================================================
-  // PANTALLA 2: CARGA POSITIVA CON FOTO REAL Y MENSAJE DE CONFIANZA
+  // PANTALLA 2: CARGA POSITIVA CON FOTO ACORDE Y "¿SABÍAS QUE...?" LOCAL
   // =========================================================================
   if (paso === "cargando") {
-    const actualMsg = MENSAJES_CARGA[msgIdx] || MENSAJES_CARGA[0]!;
+    const datoLocal = getDatoCuriosoLocalidad(
+      distritoActual.id,
+      distritoActual.distrito,
+      departamentoSel
+    );
+    const fotoCarga =
+      actividad === "AGRICOLA"
+        ? getProductoAgricolaById(productoId)?.imagen || "/images/clientes/chacra-cultivos.jpg"
+        : actividad === "PECUARIO"
+        ? getCrianzaPecuariaById(crianzaId).imagen
+        : "/images/clientes/asesor-pyme.jpg";
+    const posFotoCarga = actividad === "PYME" ? "object-[center_15%]" : "object-center";
+
     return (
       <div className="flex min-h-screen flex-col bg-[#F2FBFF] text-slate-900">
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] px-4 py-3.5 text-center text-white">
@@ -791,9 +804,9 @@ function PortalClientesPage() {
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-5 py-8">
           <div className="w-full overflow-hidden rounded-3xl border border-[#00C8FF]/40 bg-white shadow-lg">
             <img
-              src={actualMsg.foto}
-              alt="Los Andes en campo"
-              className="h-56 w-full object-cover"
+              src={fotoCarga}
+              alt="Tu actividad en Los Andes"
+              className={`h-56 w-full object-cover ${posFotoCarga}`}
             />
             <div className="space-y-4 p-5 text-center">
               <div>
@@ -804,16 +817,21 @@ function PortalClientesPage() {
                   />
                 </div>
                 <p className="mt-2 text-xs font-bold text-slate-500">
-                  Preparando tu aviso de clima para {distritoActual.distrito.split(" (")[0]}...
+                  Preparando tu aviso de clima para {caserioSel ? caserioSel.label : distritoActual.distrito.split(" (")[0]}...
                 </p>
               </div>
 
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#003462]">
+                <Sparkles className="h-3.5 w-3.5 text-[#FFD000]" />
+                <span>Dato de tu zona</span>
+              </div>
+
               <p className="text-base font-extrabold leading-snug text-[#003462]">
-                “{actualMsg.frase}”
+                {datoLocal.sabiasQue}
               </p>
 
               <div className="rounded-xl border border-[#FFD000] bg-[#FAE2B5]/70 px-3 py-2 text-xs font-semibold text-[#003462]">
-                {actualMsg.consejo}
+                {datoLocal.consejo}
               </div>
             </div>
           </div>
