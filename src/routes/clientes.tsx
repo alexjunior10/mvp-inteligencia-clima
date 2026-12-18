@@ -120,6 +120,56 @@ function getLluviaDiaSimple(pptMm: number): { label: string; color: string; tipo
   return { label: "Seco / Sol", color: "text-emerald-800 bg-emerald-50 border-emerald-200", tipo: "seco" };
 }
 
+function getIconoCrianza(id: CrianzaPecuariaId): string {
+  switch (id) {
+    case "vacas":
+      return "🐄";
+    case "queseria":
+      return "🧀";
+    case "becerros":
+      return "🐮";
+    case "toros":
+      return "🐂";
+    case "ovejas":
+      return "🐑";
+    case "alpacas":
+      return "🦙";
+    case "chanchos":
+      return "🐖";
+    case "cuyes":
+      return "🐹";
+    case "aves":
+      return "🐔";
+    case "caprinos":
+      return "🐐";
+    default:
+      return "🐄";
+  }
+}
+
+function getIconoCultivo(id: string): string {
+  switch (id) {
+    case "papa":
+      return "🥔";
+    case "arroz":
+      return "🌾";
+    case "quinua":
+      return "🌾";
+    case "maiz":
+      return "🌽";
+    case "platano":
+      return "🍌";
+    case "cacao":
+      return "🍫";
+    case "pina":
+      return "🍍";
+    case "zapallo":
+      return "🎃";
+    default:
+      return "🌱";
+  }
+}
+
 interface LugarSugerido {
   id: string;
   label: string;
@@ -582,17 +632,20 @@ function PortalClientesPage() {
                   {
                     id: "AGRICOLA",
                     label: "Chacra / Cultivos",
-                    foto: "/images/clientes/agricola-persona.jpg",
+                    foto: "/images/clientes/asesora-agricultor.jpg",
+                    pos: "object-[center_20%]",
                   },
                   {
                     id: "PECUARIO",
                     label: "Ganado / Crianza",
                     foto: "/images/clientes/pecuario-vacas.jpg",
+                    pos: "object-center",
                   },
                   {
                     id: "PYME",
                     label: "Tienda / Negocio",
                     foto: "/images/clientes/asesor-pyme.jpg",
+                    pos: "object-[center_15%]",
                   },
                 ] as const
               ).map((item) => {
@@ -611,7 +664,7 @@ function PortalClientesPage() {
                     <img
                       src={item.foto}
                       alt={item.label}
-                      className="h-14 w-full rounded-lg object-cover"
+                      className={`h-20 w-full rounded-lg object-cover sm:h-24 ${item.pos}`}
                     />
                     <span className="text-[11px] font-extrabold leading-tight sm:text-xs">{item.label}</span>
                   </button>
@@ -637,13 +690,22 @@ function PortalClientesPage() {
                       key={prod.id}
                       type="button"
                       onClick={() => setProductoId(prod.id)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-2 text-left text-xs font-extrabold transition ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold transition ${
                         active
                           ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
                           : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                       }`}
                     >
-                      <span className="truncate">{prod.nombre}</span>
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
+                            active ? "bg-white/15" : "bg-white"
+                          }`}
+                        >
+                          {getIconoCultivo(prod.id)}
+                        </span>
+                        <span className="truncate">{prod.nombre}</span>
+                      </div>
                       {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
                     </button>
                   );
@@ -678,11 +740,13 @@ function PortalClientesPage() {
                       }`}
                     >
                       <div className="flex min-w-0 items-center gap-2">
-                        <img
-                          src={crianza.imagen}
-                          alt={crianza.nombre}
-                          className="h-7 w-7 shrink-0 rounded-lg object-cover"
-                        />
+                        <span
+                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
+                            active ? "bg-white/15" : "bg-white"
+                          }`}
+                        >
+                          {getIconoCrianza(crianza.id)}
+                        </span>
                         <span className="truncate text-xs font-extrabold">{crianza.nombre}</span>
                       </div>
                       {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
