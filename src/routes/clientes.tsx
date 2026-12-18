@@ -632,8 +632,8 @@ function PortalClientesPage() {
                   {
                     id: "AGRICOLA",
                     label: "Chacra / Cultivos",
-                    foto: "/images/clientes/asesora-agricultor.jpg",
-                    pos: "object-[center_20%]",
+                    foto: "/images/clientes/chacra-cultivos.jpg",
+                    pos: "object-center",
                   },
                   {
                     id: "PECUARIO",
