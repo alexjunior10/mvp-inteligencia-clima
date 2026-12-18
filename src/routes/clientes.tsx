@@ -71,6 +71,18 @@ const MENSAJES_CARGA = [
   },
 ];
 
+/** Destello floral oficial de 4 pétalos (Manual de Identidad Los Andes p. 24) */
+function DestelloLosAndes({ color = "#FFD000", className = "h-5 w-5" }: { color?: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+      <polygon points="6,4 14,10 10,14 4,6" fill={color} />
+      <polygon points="26,4 28,6 22,14 18,10" fill={color} />
+      <polygon points="4,26 10,18 14,22 6,28" fill={color} />
+      <polygon points="28,26 26,28 18,22 22,18" fill={color} />
+    </svg>
+  );
+}
+
 function formatDiaCorto(isoDate: string, idx: number): string {
   if (idx === 0) return "Hoy";
   if (idx === 1) return "Mañana";
@@ -280,12 +292,13 @@ function PortalClientesPage() {
   // =========================================================================
   if (paso === "onboarding") {
     return (
-      <div className="min-h-screen bg-[#F0F6FC] pb-10 text-slate-900">
-        <header className="bg-[#003A5D] text-white shadow-sm">
+      <div className="min-h-screen bg-[#F2FBFF] pb-10 text-slate-900">
+        <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white shadow-sm">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4">
             <div>
-              <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#E6B800]">
-                Caja Los Andes · Tu Clima
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
+                <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
+                <span>Caja Los Andes · Tu Clima</span>
               </div>
               <h1 className="mt-0.5 text-lg font-extrabold leading-tight sm:text-xl">
                 ¡Hola! Mira el clima para tu chacra o negocio en 3 pasos
@@ -294,7 +307,7 @@ function PortalClientesPage() {
             <img
               src="/images/clientes/asesor-papa.jpg"
               alt="Asesor y productor Caja Los Andes"
-              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#E6B800] object-cover sm:h-16 sm:w-16"
+              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover sm:h-16 sm:w-16"
             />
           </div>
         </header>
@@ -308,15 +321,15 @@ function PortalClientesPage() {
 
           {/* PASO 1: UBICACIÓN */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="text-sm font-extrabold text-[#003A5D]">
+            <div className="text-sm font-extrabold text-[#003462]">
               1. ¿Dónde está tu chacra o negocio?
             </div>
             <button
               type="button"
               onClick={handleUsarGps}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-extrabold text-[#003A5D] transition active:scale-[0.99] hover:bg-sky-100"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 text-sm font-extrabold text-[#003462] transition active:scale-[0.99] hover:bg-sky-100"
             >
-              <LocateFixed className="h-4 w-4 text-[#003A5D]" />
+              <LocateFixed className="h-4 w-4 text-[#003462]" />
               <span>Usar mi ubicación actual (GPS)</span>
             </button>
             {gpsMsg && <p className="mt-1.5 text-center text-xs font-semibold text-sky-800">{gpsMsg}</p>}
@@ -332,7 +345,7 @@ function PortalClientesPage() {
                   setUsarGps(false);
                   setGpsMsg(null);
                 }}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-bold text-slate-900 focus:border-[#003A5D] focus:outline-none"
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
               >
                 {UBIGEO_COPILOTO_CATALOG.map((d) => (
                   <option key={d.id} value={d.id}>
@@ -345,7 +358,7 @@ function PortalClientesPage() {
 
           {/* PASO 2: ACTIVIDAD */}
           <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="text-sm font-extrabold text-[#003A5D]">2. ¿Qué trabajas?</div>
+            <div className="text-sm font-extrabold text-[#003462]">2. ¿Qué trabajas?</div>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
               {(
                 [
@@ -363,11 +376,11 @@ function PortalClientesPage() {
                     onClick={() => setActividad(item.id)}
                     className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-3.5 text-center transition ${
                       active
-                        ? "border-[#003A5D] bg-[#003A5D] text-white shadow-sm"
+                        ? "border-[#003462] bg-[#003462] text-white shadow-sm"
                         : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                     }`}
                   >
-                    <Icon className={`h-6 w-6 ${active ? "text-[#E6B800]" : "text-[#003A5D]"}`} />
+                    <Icon className={`h-6 w-6 ${active ? "text-[#FFD000]" : "text-[#003462]"}`} />
                     <span className="text-xs font-extrabold leading-tight">{item.label}</span>
                   </button>
                 );
@@ -378,7 +391,7 @@ function PortalClientesPage() {
           {/* PASO 3: CULTIVO (SOLO SI ELIGE CHACRA) */}
           {actividad === "AGRICOLA" && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <div className="text-sm font-extrabold text-[#003A5D]">
+              <div className="text-sm font-extrabold text-[#003462]">
                 3. Elige tu cultivo principal
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -391,7 +404,7 @@ function PortalClientesPage() {
                       onClick={() => setProductoId(prod.id)}
                       className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
                         active
-                          ? "border-[#E6B800] bg-amber-50 text-[#003A5D] shadow-2xs"
+                          ? "border-[#FFD000] bg-amber-50 text-[#003462] shadow-2xs"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
@@ -407,7 +420,7 @@ function PortalClientesPage() {
           <button
             type="button"
             onClick={consultarClimaCliente}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#E6B800] px-6 py-4 text-base font-black text-slate-950 shadow-md transition active:scale-[0.99] hover:bg-amber-400"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
           >
             <span>Ver mi aviso de clima</span>
             <ChevronRight className="h-5 w-5" />
@@ -427,15 +440,16 @@ function PortalClientesPage() {
   if (paso === "cargando") {
     const actualMsg = MENSAJES_CARGA[msgIdx] || MENSAJES_CARGA[0]!;
     return (
-      <div className="flex min-h-screen flex-col bg-[#F0F6FC] text-slate-900">
-        <header className="bg-[#003A5D] px-4 py-3.5 text-center text-white">
-          <div className="text-xs font-extrabold uppercase tracking-wider text-[#E6B800]">
-            Caja Los Andes · Tu Clima
+      <div className="flex min-h-screen flex-col bg-[#F2FBFF] text-slate-900">
+        <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] px-4 py-3.5 text-center text-white">
+          <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00C8FF]">
+            <DestelloLosAndes color="#FFD000" className="h-4 w-4" />
+            <span>Caja Los Andes · Tu Clima</span>
           </div>
         </header>
 
         <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-5 py-8">
-          <div className="w-full overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg">
+          <div className="w-full overflow-hidden rounded-3xl border border-[#00C8FF]/40 bg-white shadow-lg">
             <img
               src={actualMsg.foto}
               alt="Caja Los Andes en campo"
@@ -445,7 +459,7 @@ function PortalClientesPage() {
               <div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-200">
                   <div
-                    className="h-full rounded-full bg-[#E6B800] transition-all duration-300"
+                    className="h-full rounded-full bg-[#00C8FF] transition-all duration-300"
                     style={{ width: `${progreso}%` }}
                   />
                 </div>
@@ -454,11 +468,11 @@ function PortalClientesPage() {
                 </p>
               </div>
 
-              <p className="text-base font-extrabold leading-snug text-[#003A5D]">
+              <p className="text-base font-extrabold leading-snug text-[#003462]">
                 “{actualMsg.frase}”
               </p>
 
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950">
+              <div className="rounded-xl border border-[#FFD000] bg-[#FAE2B5]/70 px-3 py-2 text-xs font-semibold text-[#003462]">
                 {actualMsg.consejo}
               </div>
             </div>
@@ -487,19 +501,20 @@ function PortalClientesPage() {
       : "/images/clientes/agricola-persona.jpg");
 
   return (
-    <div className="min-h-screen bg-[#F0F6FC] pb-12 text-slate-900">
-      {/* CABECERA CERCANA */}
-      <header className="border-b-4 border-b-[#E6B800] bg-[#003A5D] text-white">
+    <div className="min-h-screen bg-[#F2FBFF] pb-12 text-slate-900">
+      {/* CABECERA OFICIAL LOS ANDES (#003462 + #00C8FF + Destello #FFD000) */}
+      <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
             <img
               src="/images/clientes/asesor-papa.jpg"
               alt="Caja Los Andes"
-              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#E6B800] object-cover"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover"
             />
             <div>
-              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#E6B800]">
-                Caja Los Andes · Aviso de Clima para tu Campaña
+              <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
+                <DestelloLosAndes color="#FFD000" className="h-3.5 w-3.5 shrink-0" />
+                <span>Caja Los Andes · Aviso de Clima para tu Campaña</span>
               </div>
               <h1 className="text-lg font-black leading-tight sm:text-xl">{tituloZona}</h1>
               <p className="text-xs text-sky-100">
@@ -515,7 +530,7 @@ function PortalClientesPage() {
           <button
             type="button"
             onClick={() => setPaso("onboarding")}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-white/30 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#00C8FF]/50 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Cambiar</span>
@@ -527,7 +542,7 @@ function PortalClientesPage() {
         {/* BLOQUE 1: CLIMA MACRO EN 4 BOTONES TÁCTILES */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
               ¿Cómo viene el clima esta semana?
             </h2>
             <span className="text-[11px] font-semibold text-slate-500">
@@ -571,7 +586,7 @@ function PortalClientesPage() {
                 <div className="text-sm font-black text-slate-900">
                   {lluviaFuerte ? "Lluvias fuertes" : lluviaMod ? "Moderadas" : "Pocas lluvias"}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">
                   Ver los 7 días ›
                 </div>
               </div>
@@ -602,7 +617,7 @@ function PortalClientesPage() {
                 <div className="text-sm font-black text-slate-900">
                   {heladaFuerte ? "Heladas fuertes" : nocheFria ? "Noches frías" : "Templadas"}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver consejo ›</div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver consejo ›</div>
               </div>
             </button>
 
@@ -631,7 +646,7 @@ function PortalClientesPage() {
                 <div className="text-sm font-black text-slate-900">
                   {rioCerca ? "Cauce cercano" : rioMedio ? "Vigilar lluvia" : "Zona segura"}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver río cercano ›</div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver río cercano ›</div>
               </div>
             </button>
 
@@ -660,7 +675,7 @@ function PortalClientesPage() {
                 <div className="text-sm font-black text-slate-900">
                   {caminoDificil ? "Trocha delicada" : caminoRural ? "Camino rural" : "Paso normal"}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003A5D]">Ver vía cercana ›</div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver vía cercana ›</div>
               </div>
             </button>
           </div>
@@ -677,7 +692,7 @@ function PortalClientesPage() {
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
               <div className="absolute bottom-3 left-3 right-3">
-                <span className="rounded-full bg-[#E6B800] px-2.5 py-0.5 text-[10px] font-black text-slate-950">
+                <span className="rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black text-slate-950">
                   {productoSel ? productoSel.nombre : actividad === "PECUARIO" ? "Ganadería" : "Comercio"}
                 </span>
                 <p className="mt-1 text-sm font-extrabold text-white">
@@ -687,7 +702,7 @@ function PortalClientesPage() {
             </div>
 
             <div className="p-4 sm:p-5 md:col-span-7">
-              <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+              <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
                 {productoSel
                   ? `Cuidados para tu ${productoSel.nombre} esta semana`
                   : "Cuidados para tu trabajo esta semana"}
@@ -726,42 +741,42 @@ function PortalClientesPage() {
                 </ul>
               )}
 
-              {/* 3 BOTONES TÁCTILES (REVELACIÓN PROGRESIVA PARA MÁS DETALLE) */}
+              {/* 3 BOTONES TÁCTILES (REVELACIÓN PROGRESIVA CON PALETA OFICIAL LOS ANDES) */}
               <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
                 <button
                   type="button"
                   onClick={() => setDetalleModal("plagas")}
-                  className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-amber-100"
+                  className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FAE2B5]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FAE2B5]"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Bug className="h-4 w-4 text-amber-700" />
+                    <Bug className="h-4 w-4 text-[#003462]" />
                     <span>Plagas y hojas</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-amber-700" />
+                  <ChevronRight className="h-4 w-4 text-[#003462]" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setDetalleModal("salud")}
-                  className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-rose-100"
+                  className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
                 >
                   <span className="flex items-center gap-1.5">
-                    <HeartPulse className="h-4 w-4 text-rose-600" />
+                    <HeartPulse className="h-4 w-4 text-[#FF287A]" />
                     <span>Salud familiar</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-rose-600" />
+                  <ChevronRight className="h-4 w-4 text-[#FF287A]" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setDetalleModal("zona")}
-                  className="flex items-center justify-between rounded-xl border border-sky-200 bg-sky-50/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003A5D] hover:bg-sky-100"
+                  className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6CE]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6CE]"
                 >
                   <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-sky-700" />
+                    <MapPin className="h-4 w-4 text-[#009C00]" />
                     <span>Tu terreno y mapa</span>
                   </span>
-                  <ChevronRight className="h-4 w-4 text-sky-700" />
+                  <ChevronRight className="h-4 w-4 text-[#009C00]" />
                 </button>
               </div>
             </div>
@@ -771,21 +786,21 @@ function PortalClientesPage() {
         {/* BLOQUE 3: MAPA SIMPLE DE LA ZONA */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
+            <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
               Tu Zona en el Mapa ({distritoActual.distrito.split(" (")[0]})
             </h2>
             <div className="flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => setMapZoom((z) => Math.min(16, z + 1))}
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003A5D]"
+                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003462]"
               >
                 +
               </button>
               <button
                 type="button"
                 onClick={() => setMapZoom((z) => Math.max(12, z - 1))}
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003A5D]"
+                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003462]"
               >
                 -
               </button>
@@ -825,10 +840,10 @@ function PortalClientesPage() {
                         />
                       ) : null;
                     })}
-                    <circle cx={300} cy={150} r="9" fill="#003A5D" stroke="#FFF" strokeWidth="3" />
+                    <circle cx={300} cy={150} r="9" fill="#003462" stroke="#FFF" strokeWidth="3" />
                     <g transform="translate(12, 262)">
                       <rect width="380" height="26" rx="6" fill="rgba(15,23,42,0.85)" />
-                      <circle cx="18" cy="13" r="4" fill="#FFF" stroke="#003A5D" strokeWidth="2" />
+                      <circle cx="18" cy="13" r="4" fill="#FFF" stroke="#003462" strokeWidth="2" />
                       <text x="27" y="16.5" fill="#E2E8F0" fontSize="9.5">Tu zona</text>
                       <line x1="82" y1="13" x2="100" y2="13" stroke="#0284C7" strokeWidth="3.5" />
                       <text x="106" y="16.5" fill="#E2E8F0" fontSize="9.5">Río</text>
@@ -842,7 +857,7 @@ function PortalClientesPage() {
 
             <div className="flex flex-col justify-center gap-3 md:col-span-5">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <div className="text-xs font-extrabold text-[#003A5D]">¿Se junta el agua aquí?</div>
+                <div className="text-xs font-extrabold text-[#003462]">¿Se junta el agua aquí?</div>
                 <p className="mt-1 text-xs text-slate-700">
                   {tc?.topografiaLocal?.posicionRelativa === "fondo_quebrada"
                     ? "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias."
@@ -852,7 +867,7 @@ function PortalClientesPage() {
                 </p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-                <div className="text-xs font-extrabold text-[#003A5D]">Caminos y salida</div>
+                <div className="text-xs font-extrabold text-[#003462]">Caminos y salida</div>
                 <p className="mt-1 text-xs text-slate-700">
                   Vía cercana: <strong>{viaNombre}</strong>.{" "}
                   {caminoDificil
@@ -864,18 +879,21 @@ function PortalClientesPage() {
           </div>
         </section>
 
-        {/* BLOQUE 4: CÓMO TE APOYA CAJA LOS ANDES (CON FOTOS REALES DE BANCO DE FOTOS) */}
-        <section className="rounded-2xl border-2 border-[#E6B800] bg-white p-4 shadow-xs sm:p-5">
+        {/* BLOQUE 4: CÓMO TE APOYA CAJA LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
+        <section className="rounded-2xl border-2 border-[#00C8FF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003A5D]">
-                ¿Cómo te apoya Caja Los Andes?
-              </h2>
-              <p className="text-xs text-slate-600">
-                Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo
-              </p>
+            <div className="flex items-center gap-2">
+              <DestelloLosAndes color="#00C8FF" className="h-5 w-5 shrink-0" />
+              <div>
+                <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
+                  ¿Cómo te apoya Caja Los Andes?
+                </h2>
+                <p className="text-xs text-slate-600">
+                  Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo
+                </p>
+              </div>
             </div>
-            <span className="rounded-full bg-amber-100 px-3 py-1 text-[10px] font-extrabold text-amber-950">
+            <span className="rounded-full bg-[#FFD000] px-3 py-1 text-[10px] font-black text-[#003462]">
               Consulta en tu agencia más cercana
             </span>
           </div>
@@ -888,8 +906,8 @@ function PortalClientesPage() {
                 className="h-32 w-full object-cover"
               />
               <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#E6B800]" />
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#FFD000]" />
                   <span>Crédito Awa / Agropecuario</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-slate-700">
@@ -905,7 +923,7 @@ function PortalClientesPage() {
                 className="h-32 w-full object-cover"
               />
               <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
                   <span>Seguro Agrícola / Negocio</span>
                 </div>
@@ -922,7 +940,7 @@ function PortalClientesPage() {
                 className="h-32 w-full object-cover"
               />
               <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003A5D]">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
                   <Smartphone className="h-3.5 w-3.5 text-sky-700" />
                   <span>Paga por Yape o Agente</span>
                 </div>
@@ -950,7 +968,7 @@ function PortalClientesPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-[#003A5D]">
+              <h3 className="text-base font-black text-[#003462]">
                 {detalleModal === "lluvias" && "Pronóstico de Lluvias (Próximos 7 días)"}
                 {detalleModal === "frio" && "Temperatura y Frío en las Noches"}
                 {detalleModal === "rio" && "Ríos y Quebradas Cercanas"}
@@ -1006,7 +1024,7 @@ function PortalClientesPage() {
 
               {detalleModal === "frio" && (
                 <div className="space-y-2">
-                  <p className="text-sm font-bold text-[#003A5D]">
+                  <p className="text-sm font-bold text-[#003462]">
                     {heladaFuerte
                       ? "Se esperan heladas en la madrugada."
                       : nocheFria
@@ -1050,7 +1068,7 @@ function PortalClientesPage() {
 
               {detalleModal === "plagas" && (
                 <div className="space-y-2">
-                  <p className="font-bold text-[#003A5D]">
+                  <p className="font-bold text-[#003462]">
                     {resultado?.impactoAmpliado?.tarjeta2?.titulo || "Cuidado del cultivo o crianza"}
                   </p>
                   <p>
@@ -1062,7 +1080,7 @@ function PortalClientesPage() {
 
               {detalleModal === "salud" && (
                 <div className="space-y-2">
-                  <p className="font-bold text-[#003A5D]">Cuidado de tu familia</p>
+                  <p className="font-bold text-[#003462]">Cuidado de tu familia</p>
                   <p>
                     {resultado?.impactoAmpliado?.tarjeta3?.detalle ||
                       "Con lluvias y frío aumentan las gripes, tos y molestias por agua estancada. Abrígate bien y evita pozas cerca de casa."}
@@ -1089,7 +1107,7 @@ function PortalClientesPage() {
             <button
               type="button"
               onClick={() => setDetalleModal(null)}
-              className="mt-5 w-full rounded-xl bg-[#003A5D] py-3 text-xs font-extrabold text-white hover:bg-[#002842]"
+              className="mt-5 w-full rounded-xl bg-[#003462] py-3 text-xs font-extrabold text-white hover:bg-[#002842]"
             >
               Listo / Volver
             </button>
