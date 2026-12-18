@@ -507,8 +507,8 @@ function PortalClientesPage() {
                 <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
                 <span>Los Andes · Ayni Clima</span>
               </div>
-              <h1 className="mt-0.5 text-lg font-extrabold leading-tight sm:text-xl">
-                Tu aviso semanal de clima en 3 pasos
+              <h1 className="mt-0.5 text-base font-extrabold leading-tight sm:text-xl">
+                Tu aviso semanal de clima
               </h1>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-[#FFD000]">
@@ -559,7 +559,9 @@ function PortalClientesPage() {
           {/* PASO 1: UBICACIÓN */}
           {pasoOnboarding === 1 && (
             <>
-              <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
+              <section className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+                <div className="h-1.5 w-full bg-[#00C8FF]" />
+                <div className="p-4 sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -595,7 +597,7 @@ function PortalClientesPage() {
                           setUsarGps(false);
                           setGpsMsg(null);
                         }}
-                        className={`rounded-xl border px-2 py-2 text-xs font-extrabold transition ${
+                        className={`rounded-xl border px-1.5 py-2 text-[11px] font-extrabold transition sm:px-2 sm:text-xs ${
                           active
                             ? "border-[#003462] bg-[#003462] text-[#FFD000] shadow-2xs"
                             : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
@@ -685,6 +687,7 @@ function PortalClientesPage() {
                     </ul>
                   )}
                 </div>
+                </div>
               </section>
 
               <button
@@ -701,7 +704,9 @@ function PortalClientesPage() {
           {/* PASO 2: ACTIVIDAD CON FOTOS REALES */}
           {pasoOnboarding === 2 && (
             <>
-              <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
+              <section className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+                <div className="h-1.5 w-full bg-[#00C8FF]" />
+                <div className="p-4 sm:p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -769,6 +774,7 @@ function PortalClientesPage() {
                     );
                   })}
                 </div>
+                </div>
               </section>
 
               <button
@@ -792,7 +798,9 @@ function PortalClientesPage() {
           {pasoOnboarding === 3 && (
             <>
               {actividad === "AGRICOLA" && (
-                <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
+                <section className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+                <div className="h-1.5 w-full bg-[#00C8FF]" />
+                <div className="p-4 sm:p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -838,11 +846,14 @@ function PortalClientesPage() {
                       );
                     })}
                   </div>
+                  </div>
                 </section>
               )}
 
               {actividad === "PECUARIO" && (
-                <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
+                <section className="overflow-hidden rounded-2xl border border-sky-200 bg-white shadow-sm">
+                <div className="h-1.5 w-full bg-[#00C8FF]" />
+                <div className="p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -895,6 +906,7 @@ function PortalClientesPage() {
                         </button>
                       );
                     })}
+                  </div>
                   </div>
                 </section>
               )}
