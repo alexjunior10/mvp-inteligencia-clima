@@ -499,7 +499,7 @@ function PortalClientesPage() {
     };
 
     return (
-      <div className="min-h-screen bg-[#E6F4FB] pb-10 text-slate-900">
+      <div className="flex min-h-screen flex-col bg-[#E6F4FB] pb-5 text-slate-900">
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white shadow-sm">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
             <div>
@@ -517,7 +517,8 @@ function PortalClientesPage() {
           </div>
         </header>
 
-        <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between gap-4 px-4 pt-4 sm:justify-start sm:gap-5">
+          <div className="space-y-4">
           {/* BARRA DE PROGRESO */}
           <div className="grid grid-cols-3 gap-2">
             {[1, 2, 3].map((step) => (
@@ -693,11 +694,8 @@ function PortalClientesPage() {
               <button
                 type="button"
                 onClick={() => setPasoOnboarding(2)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
-              >
-                <span>Continuar</span>
-                <ChevronRight className="h-5 w-5" />
-              </button>
+                className="hidden"
+              />
             </>
           )}
 
@@ -786,11 +784,8 @@ function PortalClientesPage() {
                     setPasoOnboarding(3);
                   }
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
-              >
-                <span>{actividad === "PYME" ? "Ver mi aviso de clima" : "Continuar"}</span>
-                <ChevronRight className="h-5 w-5" />
-              </button>
+                className="hidden"
+              />
             </>
           )}
 
@@ -910,21 +905,49 @@ function PortalClientesPage() {
                   </div>
                 </section>
               )}
-
-              <button
-                type="button"
-                onClick={consultarClimaCliente}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
-              >
-                <span>Ver mi aviso de clima</span>
-                <ChevronRight className="h-5 w-5" />
-              </button>
             </>
           )}
 
-          <p className="text-center text-[11px] text-slate-500">
-            Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.
-          </p>
+          </div>
+
+          <div className="space-y-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (pasoOnboarding === 1) {
+                  setPasoOnboarding(2);
+                } else if (pasoOnboarding === 2 && actividad !== "PYME") {
+                  setPasoOnboarding(3);
+                } else {
+                  consultarClimaCliente();
+                }
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
+            >
+              <span>
+                {pasoOnboarding === 1
+                  ? "Continuar"
+                  : pasoOnboarding === 2 && actividad !== "PYME"
+                  ? "Continuar"
+                  : "Ver mi aviso de clima"}
+              </span>
+              <ChevronRight className="h-5 w-5" />
+            </button>
+
+            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold text-[#003462]/80">
+              <span>☀️ Lluvias</span>
+              <span>·</span>
+              <span>❄️ Heladas</span>
+              <span>·</span>
+              <span>🌊 Ríos</span>
+              <span>·</span>
+              <span>🐄 Ganado y Chacra</span>
+            </div>
+
+            <p className="text-center text-[11px] text-slate-500">
+              Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.
+            </p>
+          </div>
         </main>
       </div>
     );
