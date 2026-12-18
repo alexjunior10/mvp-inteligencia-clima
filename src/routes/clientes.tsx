@@ -309,10 +309,10 @@ function PortalClientesPage() {
 
   useEffect(() => {
     if (paso !== "cargando") return;
-    setProgreso(20);
+    setProgreso(12);
     const t1 = setInterval(() => {
-      setProgreso((p) => (p < 88 ? p + 12 : p));
-    }, 350);
+      setProgreso((p) => (p < 92 ? p + 7 : p));
+    }, 450);
     const t2 = setInterval(() => {
       setMsgIdx((i) => (i + 1) % MENSAJES_CARGA.length);
     }, 2100);
@@ -388,10 +388,10 @@ function PortalClientesPage() {
 
       const [evalJson, meteoJson] = await Promise.all([evalPromise, meteoPromise]);
 
-      // Pausa breve para que el cliente alcance a leer el "¿Sabías que...?" de su localidad
+      // Pausa de 5.5s para que el cliente alcance a leer con calma el "¿Sabías que...?" y el consejo
       const elapsed = Date.now() - startTs;
-      if (elapsed < 2400) {
-        await new Promise((r) => setTimeout(r, 2400 - elapsed));
+      if (elapsed < 5500) {
+        await new Promise((r) => setTimeout(r, 5500 - elapsed));
       }
 
       if (!evalJson?.validacionGeografica?.permitido) {
