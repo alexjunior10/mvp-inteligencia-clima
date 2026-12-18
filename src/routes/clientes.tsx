@@ -31,7 +31,7 @@ import {
   type DistritoCopilotoItem,
 } from "../lib/ubigeo-copiloto";
 import {
-  getProductosOrdenadosPorZona,
+  PRODUCTOS_AGRICOLAS_COPILOTO,
   getProductoAgricolaById,
   type ZonaPilotoSlug,
 } from "../lib/productos-agricolas-copiloto";
@@ -173,13 +173,39 @@ function PortalClientesPage() {
     }
   }, [distritosDepartamento, distritoId]);
 
-  const zonaSlug: ZonaPilotoSlug = useMemo(() => {
-    if (departamentoSel === "Lambayeque") return "aucayacu";
-    if (departamentoSel === "Puno" || departamentoSel === "Cusco") return "morochucos";
-    return "panao";
-  }, [departamentoSel]);
+  const esSelvaAlta =
+    distritoActual.id === "jaen-cajamarca" ||
+    distritoActual.id === "chanchamayo-junin" ||
+    distritoActual.id === "oxapampa-pasco" ||
+    distritoActual.id === "villa-rica-pasco";
 
-  const productosZona = useMemo(() => getProductosOrdenadosPorZona(zonaSlug), [zonaSlug]);
+  const esCuscoAlto =
+    distritoActual.id === "espinar-cusco" ||
+    distritoActual.id === "santo-tomas-cusco" ||
+    distritoActual.id === "sicuani-cusco";
+
+  const zonaSlug: ZonaPilotoSlug = useMemo(() => {
+    if (departamentoSel === "Lambayeque" || esSelvaAlta) return "aucayacu";
+    if (departamentoSel === "Puno" || esCuscoAlto) return "morochucos";
+    return "panao";
+  }, [departamentoSel, esSelvaAlta, esCuscoAlto]);
+
+  const productosZona = useMemo(() => {
+    const ids =
+      departamentoSel === "Lambayeque"
+        ? ["arroz", "maiz", "frijol", "platano", "zapallo"]
+        : esSelvaAlta
+        ? ["platano", "cacao", "pina", "maiz", "arroz", "frijol"]
+        : departamentoSel === "Puno" || esCuscoAlto
+        ? ["papa", "quinua", "habas"]
+        : departamentoSel === "Cusco"
+        ? ["papa", "maiz", "habas", "arveja", "quinua"]
+        : ["papa", "maiz", "arveja", "habas", "frijol", "zapallo"];
+
+    return ids
+      .map((id) => PRODUCTOS_AGRICOLAS_COPILOTO.find((p) => p.id === id))
+      .filter((p): p is (typeof PRODUCTOS_AGRICOLAS_COPILOTO)[number] => Boolean(p));
+  }, [departamentoSel, esSelvaAlta, esCuscoAlto]);
   const crianzasZona = useMemo(
     () => getCrianzasOrdenadasPorDepartamento(departamentoSel, distritoActual.id),
     [departamentoSel, distritoActual.id]

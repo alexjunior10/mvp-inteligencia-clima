@@ -763,10 +763,10 @@ const ORDEN_PECUARIO_POR_ZONA: Record<ZonaPilotoSlug, CrianzaPecuariaId[]> = {
 
 const ORDEN_PECUARIO_POR_DEPARTAMENTO: Record<string, CrianzaPecuariaId[]> = {
   Cajamarca: ["vacas", "queseria", "becerros", "toros", "cuyes", "chanchos", "ovejas", "aves"],
-  Lambayeque: ["chanchos", "aves", "caprinos", "vacas", "toros", "cuyes", "becerros", "ovejas"],
-  Junín: ["vacas", "queseria", "cuyes", "ovejas", "toros", "becerros", "alpacas", "chanchos"],
+  Lambayeque: ["chanchos", "aves", "caprinos", "vacas", "toros", "becerros", "cuyes"],
+  Junín: ["vacas", "queseria", "cuyes", "ovejas", "toros", "becerros", "chanchos", "aves"],
   Pasco: ["ovejas", "alpacas", "vacas", "becerros", "toros", "cuyes", "chanchos", "aves"],
-  Cusco: ["vacas", "cuyes", "alpacas", "ovejas", "becerros", "toros", "chanchos", "aves"],
+  Cusco: ["vacas", "queseria", "cuyes", "ovejas", "becerros", "toros", "chanchos", "aves"],
   Puno: ["vacas", "queseria", "becerros", "toros", "ovejas", "alpacas", "chanchos", "cuyes"],
 };
 
@@ -775,6 +775,13 @@ const DISTRITOS_SELVA_ALTA = new Set([
   "villa-rica-pasco",
   "chanchamayo-junin",
   "jaen-cajamarca",
+]);
+
+const DISTRITOS_PUNA_ALPACAS = new Set([
+  "junin-junin",
+  "espinar-cusco",
+  "santo-tomas-cusco",
+  "sicuani-cusco",
 ]);
 
 export function getCrianzasOrdenadasPorDepartamento(
@@ -787,6 +794,8 @@ export function getCrianzasOrdenadasPorDepartamento(
       departamento === "Pasco"
         ? ["vacas", "queseria", "becerros", "toros", "chanchos", "aves", "cuyes"]
         : ["vacas", "toros", "chanchos", "aves", "cuyes", "becerros"];
+  } else if (distritoId && DISTRITOS_PUNA_ALPACAS.has(distritoId)) {
+    order = ["vacas", "alpacas", "ovejas", "becerros", "toros", "queseria", "cuyes", "chanchos"];
   }
   return order
     .map((id) => CRIANZAS_PECUARIAS_CATALOG.find((c) => c.id === id))
