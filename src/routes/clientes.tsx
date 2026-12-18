@@ -499,9 +499,9 @@ function PortalClientesPage() {
     };
 
     return (
-      <div className="min-h-screen bg-[#F2FBFF] pb-10 text-slate-900">
+      <div className="min-h-screen bg-[#E6F4FB] pb-10 text-slate-900">
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white shadow-sm">
-          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-4">
+          <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
                 <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
@@ -511,40 +511,42 @@ function PortalClientesPage() {
                 Tu aviso semanal de clima en 3 pasos
               </h1>
             </div>
-            <img
-              src="/images/clientes/ayni-avatar.jpg"
-              alt="Ayni Climático Los Andes"
-              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#00C8FF] bg-[#E0F7FF] object-cover sm:h-16 sm:w-16"
-            />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-[#FFD000]">
+              Paso {pasoOnboarding} de 3
+            </span>
           </div>
         </header>
 
-        <main className="mx-auto max-w-2xl space-y-4 px-4 pt-5">
-          {/* BARRA DE PROGRESO + BURBUJA DE AYNI */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs font-extrabold text-[#003462]">
-              <span>Paso {pasoOnboarding} de 3</span>
-              <div className="flex gap-1.5">
-                {[1, 2, 3].map((step) => (
-                  <span
-                    key={step}
-                    className={`h-2 w-8 rounded-full transition-all ${
-                      step <= pasoOnboarding ? "bg-[#003462]" : "bg-sky-200"
-                    }`}
-                  />
-                ))}
-              </div>
-            </div>
+        <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+          {/* BARRA DE PROGRESO */}
+          <div className="grid grid-cols-3 gap-2">
+            {[1, 2, 3].map((step) => (
+              <div
+                key={step}
+                className={`h-2 rounded-full transition-all ${
+                  step <= pasoOnboarding ? "bg-[#003462]" : "bg-sky-200/80"
+                }`}
+              />
+            ))}
+          </div>
 
-            <div className="flex items-center gap-3 rounded-2xl border border-[#00C8FF]/60 bg-white p-3.5 shadow-xs">
+          {/* TARJETA HERO DE AYNI (CON FOTO DE CAMPO Y BURBUJA CÁLIDA) */}
+          <div className="overflow-hidden rounded-2xl border border-[#00C8FF]/70 bg-gradient-to-r from-[#003462] via-[#00457C] to-[#005B9E] p-4 text-white shadow-sm">
+            <div className="flex items-center gap-3.5">
               <img
                 src="/images/clientes/ayni-avatar.jpg"
-                alt="Ayni"
-                className="h-12 w-12 shrink-0 rounded-full border border-[#00C8FF] bg-[#E0F7FF] object-cover"
+                alt="Ayni Climático"
+                className="h-16 w-16 shrink-0 rounded-full border-2 border-[#FFD000] bg-[#E0F7FF] object-cover shadow-md sm:h-18 sm:w-18"
               />
-              <p className="text-sm font-extrabold leading-snug text-[#003462]">
-                {mensajeAyni}
-              </p>
+              <div className="space-y-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#003462]">
+                  <DestelloLosAndes color="#003462" className="h-3 w-3" />
+                  <span>Ayni · Tu guía del clima</span>
+                </span>
+                <p className="text-sm font-extrabold leading-snug text-white sm:text-base">
+                  {mensajeAyni}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -557,7 +559,7 @@ function PortalClientesPage() {
           {/* PASO 1: UBICACIÓN */}
           {pasoOnboarding === 1 && (
             <>
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -699,7 +701,7 @@ function PortalClientesPage() {
           {/* PASO 2: ACTIVIDAD CON FOTOS REALES */}
           {pasoOnboarding === 2 && (
             <>
-              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -790,7 +792,7 @@ function PortalClientesPage() {
           {pasoOnboarding === 3 && (
             <>
               {actividad === "AGRICOLA" && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
@@ -840,7 +842,7 @@ function PortalClientesPage() {
               )}
 
               {actividad === "PECUARIO" && (
-                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <section className="rounded-2xl border border-sky-200 border-t-4 border-t-[#00C8FF] bg-white p-4 shadow-sm sm:p-5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
