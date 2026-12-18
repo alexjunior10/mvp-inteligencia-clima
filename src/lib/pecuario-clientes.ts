@@ -625,7 +625,7 @@ export const CRIANZAS_PECUARIAS_CATALOG: CrianzaPecuariaItem[] = [
   },
   {
     id: "aves",
-    nombre: "Gallinas / Aves",
+    nombre: "Gallinas",
     subtitulo: "Galpón, postura y pollos",
     imagen: "/images/clientes/pecuario-menores.jpg",
     getResumenClima: (ctx) => {
@@ -770,8 +770,24 @@ const ORDEN_PECUARIO_POR_DEPARTAMENTO: Record<string, CrianzaPecuariaId[]> = {
   Puno: ["vacas", "queseria", "becerros", "toros", "ovejas", "alpacas", "chanchos", "cuyes"],
 };
 
-export function getCrianzasOrdenadasPorDepartamento(departamento: string): CrianzaPecuariaItem[] {
-  const order = ORDEN_PECUARIO_POR_DEPARTAMENTO[departamento] || ORDEN_PECUARIO_POR_DEPARTAMENTO.Puno!;
+const DISTRITOS_SELVA_ALTA = new Set([
+  "oxapampa-pasco",
+  "villa-rica-pasco",
+  "chanchamayo-junin",
+  "jaen-cajamarca",
+]);
+
+export function getCrianzasOrdenadasPorDepartamento(
+  departamento: string,
+  distritoId?: string
+): CrianzaPecuariaItem[] {
+  let order = ORDEN_PECUARIO_POR_DEPARTAMENTO[departamento] || ORDEN_PECUARIO_POR_DEPARTAMENTO.Puno!;
+  if (distritoId && DISTRITOS_SELVA_ALTA.has(distritoId)) {
+    order =
+      departamento === "Pasco"
+        ? ["vacas", "queseria", "becerros", "toros", "chanchos", "aves", "cuyes"]
+        : ["vacas", "toros", "chanchos", "aves", "cuyes", "becerros"];
+  }
   return order
     .map((id) => CRIANZAS_PECUARIAS_CATALOG.find((c) => c.id === id))
     .filter((c): c is CrianzaPecuariaItem => Boolean(c));

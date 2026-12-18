@@ -181,8 +181,8 @@ function PortalClientesPage() {
 
   const productosZona = useMemo(() => getProductosOrdenadosPorZona(zonaSlug), [zonaSlug]);
   const crianzasZona = useMemo(
-    () => getCrianzasOrdenadasPorDepartamento(departamentoSel),
-    [departamentoSel]
+    () => getCrianzasOrdenadasPorDepartamento(departamentoSel, distritoActual.id),
+    [departamentoSel, distritoActual.id]
   );
 
   useEffect(() => {
