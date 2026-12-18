@@ -29,6 +29,11 @@ import {
   getProductoAgricolaById,
   type ZonaPilotoSlug,
 } from "../lib/productos-agricolas-copiloto";
+import {
+  CRIANZAS_PECUARIAS_CATALOG,
+  getCrianzaPecuariaById,
+  type CrianzaPecuariaId,
+} from "../lib/pecuario-clientes";
 
 export const Route = createFileRoute("/clientes")({
   component: PortalClientesPage,
@@ -43,7 +48,10 @@ type DetalleModalTipo =
   | "caminos"
   | "plagas"
   | "salud"
-  | "zona";
+  | "zona"
+  | "pastos_forraje"
+  | "salud_ganado"
+  | "cobertizo_terreno";
 
 interface DiaPronosticoCliente {
   fecha: string;
@@ -114,6 +122,7 @@ function PortalClientesPage() {
   const [distritoId, setDistritoId] = useState<string>(defaultDist.id);
   const [actividad, setActividad] = useState<ActividadCliente>("AGRICOLA");
   const [productoId, setProductoId] = useState<string>("papa");
+  const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas_leche");
   const [usarGps, setUsarGps] = useState(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
@@ -258,6 +267,7 @@ function PortalClientesPage() {
   const tel = resultado?.telemetriaTiempoReal;
   const geo = resultado?.validacionGeografica;
   const productoSel = actividad === "AGRICOLA" ? getProductoAgricolaById(productoId) : null;
+  const crianzaSel = actividad === "PECUARIO" ? getCrianzaPecuariaById(crianzaId) : null;
 
   // Niveles simples para las 4 tarjetas macro
   const lluviaFuerte = Boolean(tel?.pptAcumulada14dMm >= 80 || tc?.inundacion === "Crítica");
@@ -270,17 +280,24 @@ function PortalClientesPage() {
   const caminoRural = !caminoDificil && (tc?.accesoRutas === "Alta" || tc?.accesoRutas === "Moderado");
 
   const mesActual = new Date().getMonth() + 1;
+  const climaCtx = tc
+    ? {
+        lluviaFuerte,
+        lluviaModerada: lluviaMod,
+        helada: heladaFuerte,
+        frio: nocheFria,
+        cercaRio: (tc.distanciaRioMetros ?? 9999) <= 380,
+      }
+    : null;
   const afectacionProd =
-    productoSel && tc && tel
+    productoSel && climaCtx
       ? productoSel.getAfectacionSimple({
           zona: zonaSlug,
-          lluviaFuerte,
-          lluviaModerada: lluviaMod,
-          helada: heladaFuerte,
-          frio: nocheFria,
-          cercaRio: (tc.distanciaRioMetros ?? 9999) <= 380,
+          ...climaCtx,
         })
       : null;
+  const resumenPecuario =
+    crianzaSel && climaCtx ? crianzaSel.getResumenClima(climaCtx) : null;
 
   const tituloZona =
     geo?.distritoDetectado && geo?.departamentoDetectado
@@ -417,6 +434,40 @@ function PortalClientesPage() {
             </section>
           )}
 
+          {/* PASO 3: CRIANZA (SOLO SI ELIGE GANADO / CRIANZA) */}
+          {actividad === "PECUARIO" && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+              <div className="text-sm font-extrabold text-[#003462]">
+                3. ¿Qué tipo de ganado o crianza tienes?
+              </div>
+              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {CRIANZAS_PECUARIAS_CATALOG.map((crianza) => {
+                  const active = crianzaId === crianza.id;
+                  return (
+                    <button
+                      key={crianza.id}
+                      type="button"
+                      onClick={() => setCrianzaId(crianza.id)}
+                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
+                        active
+                          ? "border-[#FFD000] bg-amber-50 text-[#003462] shadow-2xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-extrabold">{crianza.nombre}</div>
+                        <div className="text-[11px] font-medium text-slate-500">
+                          {crianza.subtitulo}
+                        </div>
+                      </div>
+                      {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           <button
             type="button"
             onClick={consultarClimaCliente}
@@ -494,6 +545,7 @@ function PortalClientesPage() {
 
   const fotoActividad =
     productoSel?.imagen ||
+    crianzaSel?.imagen ||
     (actividad === "PYME"
       ? "/images/clientes/asesor-pyme.jpg"
       : actividad === "PECUARIO"
@@ -520,6 +572,8 @@ function PortalClientesPage() {
               <p className="text-xs text-sky-100">
                 {actividad === "AGRICOLA" && productoSel
                   ? `Tu cultivo: ${productoSel.nombre}`
+                  : actividad === "PECUARIO" && crianzaSel
+                  ? `Tu crianza: ${crianzaSel.nombre}`
                   : actividad === "PECUARIO"
                   ? "Actividad: Ganado / Crianza"
                   : "Actividad: Tienda / Negocio"}
@@ -693,10 +747,20 @@ function PortalClientesPage() {
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
               <div className="absolute bottom-3 left-3 right-3">
                 <span className="rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black text-slate-950">
-                  {productoSel ? productoSel.nombre : actividad === "PECUARIO" ? "Ganadería" : "Comercio"}
+                  {productoSel
+                    ? productoSel.nombre
+                    : crianzaSel
+                    ? crianzaSel.nombre
+                    : actividad === "PECUARIO"
+                    ? "Ganadería"
+                    : "Comercio"}
                 </span>
                 <p className="mt-1 text-sm font-extrabold text-white">
-                  {afectacionProd ? afectacionProd.titulo : "Qué cuidar esta semana"}
+                  {afectacionProd
+                    ? afectacionProd.titulo
+                    : resumenPecuario
+                    ? resumenPecuario.titulo
+                    : "Qué cuidar esta semana"}
                 </p>
               </div>
             </div>
@@ -705,6 +769,8 @@ function PortalClientesPage() {
               <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
                 {productoSel
                   ? `Cuidados para tu ${productoSel.nombre} esta semana`
+                  : crianzaSel
+                  ? `Cuidados para ${crianzaSel.nombre} esta semana`
                   : "Cuidados para tu trabajo esta semana"}
               </h2>
 
@@ -715,6 +781,22 @@ function PortalClientesPage() {
                   </p>
                   <ul className="mt-3 space-y-1.5">
                     {afectacionProd.queMirar.map((item, i) => (
+                      <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
+                        <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
+                          {i + 1}
+                        </span>
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : crianzaSel && resumenPecuario ? (
+                <>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
+                    {resumenPecuario.resumen}
+                  </p>
+                  <ul className="mt-3 space-y-1.5">
+                    {resumenPecuario.queMirar.map((item, i) => (
                       <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
                         <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
                           {i + 1}
@@ -742,43 +824,83 @@ function PortalClientesPage() {
               )}
 
               {/* 3 BOTONES TÁCTILES (REVELACIÓN PROGRESIVA CON PALETA OFICIAL LOS ANDES) */}
-              <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
-                <button
-                  type="button"
-                  onClick={() => setDetalleModal("plagas")}
-                  className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FAE2B5]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FAE2B5]"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <Bug className="h-4 w-4 text-[#003462]" />
-                    <span>Plagas y hojas</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#003462]" />
-                </button>
+              {actividad === "PECUARIO" ? (
+                <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("pastos_forraje")}
+                    className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FAE2B5]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FAE2B5]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Sprout className="h-4 w-4 shrink-0 text-[#003462]" />
+                      <span>Pastos, Avena y Alfalfa</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#003462]" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setDetalleModal("salud")}
-                  className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <HeartPulse className="h-4 w-4 text-[#FF287A]" />
-                    <span>Salud familiar</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#FF287A]" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("salud_ganado")}
+                    className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <HeartPulse className="h-4 w-4 shrink-0 text-[#FF287A]" />
+                      <span>Salud de tu Ganado</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#FF287A]" />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setDetalleModal("zona")}
-                  className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6CE]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6CE]"
-                >
-                  <span className="flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4 text-[#009C00]" />
-                    <span>Tu terreno y mapa</span>
-                  </span>
-                  <ChevronRight className="h-4 w-4 text-[#009C00]" />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("cobertizo_terreno")}
+                    className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6CE]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6CE]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 shrink-0 text-[#009C00]" />
+                      <span>Tu Cobertizo y Terreno</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#009C00]" />
+                  </button>
+                </div>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("plagas")}
+                    className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FAE2B5]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FAE2B5]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <Bug className="h-4 w-4 text-[#003462]" />
+                      <span>Plagas y hojas</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[#003462]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("salud")}
+                    className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <HeartPulse className="h-4 w-4 text-[#FF287A]" />
+                      <span>Salud familiar</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[#FF287A]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDetalleModal("zona")}
+                    className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6CE]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6CE]"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 text-[#009C00]" />
+                      <span>Tu terreno y mapa</span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 text-[#009C00]" />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -908,10 +1030,16 @@ function PortalClientesPage() {
               <div className="p-3">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
                   <Sparkles className="h-3.5 w-3.5 text-[#FFD000]" />
-                  <span>Crédito Awa / Agropecuario</span>
+                  <span>
+                    {actividad === "PECUARIO"
+                      ? "Cobertizo, Comederos y Forraje"
+                      : "Crédito Awa / Agropecuario"}
+                  </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-slate-700">
-                  ¿Necesitas mejorar zanjas, reservorio o capital para tu campaña con pagos según tu cosecha?
+                  {actividad === "PECUARIO"
+                    ? "¿Falta techar tu cobertizo, hacer bebederos o guardar avena? Consulta por financiamiento con cuotas adaptadas a tu leche o engorde."
+                    : "¿Necesitas mejorar zanjas, reservorio o capital para tu campaña con pagos según tu cosecha?"}
                 </p>
               </div>
             </div>
@@ -925,10 +1053,16 @@ function PortalClientesPage() {
               <div className="p-3">
                 <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
-                  <span>Seguro Agrícola / Negocio</span>
+                  <span>
+                    {actividad === "PECUARIO"
+                      ? "Compra en Feria y Protección"
+                      : "Seguro Agrícola / Negocio"}
+                  </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-slate-700">
-                  Protege tu cosecha, negocio o familia frente a lluvias fuertes, heladas o imprevistos.
+                  {actividad === "PECUARIO"
+                    ? "Para que no tengas que malvender tus animales por el clima: consulta por desembolso rápido y seguro familiar."
+                    : "Protege tu cosecha, negocio o familia frente a lluvias fuertes, heladas o imprevistos."}
                 </p>
               </div>
             </div>
@@ -945,7 +1079,9 @@ function PortalClientesPage() {
                   <span>Paga por Yape o Agente</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-slate-700">
-                  Si llueve fuerte y el camino se complica, paga desde tu celular sin viajar hasta la oficina.
+                  {actividad === "PECUARIO"
+                    ? "En días de lluvia o feria, evita caminar con efectivo: paga tus letras desde tu celular sin viajar hasta la oficina."
+                    : "Si llueve fuerte y el camino se complica, paga desde tu celular sin viajar hasta la oficina."}
                 </p>
               </div>
             </div>
@@ -976,6 +1112,9 @@ function PortalClientesPage() {
                 {detalleModal === "plagas" && "Cuidado de Hojas, Plagas y Cultivo"}
                 {detalleModal === "salud" && "Cuidado de la Salud Familiar"}
                 {detalleModal === "zona" && "Resumen de tu Terreno y Época"}
+                {detalleModal === "pastos_forraje" && "Pastos, Avena y Alfalfa"}
+                {detalleModal === "salud_ganado" && "Salud de tu Ganado y Crías"}
+                {detalleModal === "cobertizo_terreno" && "Tu Cobertizo y Terreno"}
               </h3>
               <button
                 type="button"
@@ -1100,6 +1239,54 @@ function PortalClientesPage() {
                     {resultado?.impactoAmpliado?.tarjeta1?.detalle ||
                       "Cuida drenajes y reserva tus insumos con anticipación."}
                   </p>
+                </div>
+              )}
+
+              {detalleModal === "pastos_forraje" && crianzaSel && climaCtx && (
+                <div className="space-y-2.5">
+                  <p className="font-bold text-[#003462]">
+                    {crianzaSel.getDetallePastos(climaCtx).titulo}
+                  </p>
+                  <ul className="space-y-2">
+                    {crianzaSel.getDetallePastos(climaCtx).puntos.map((p, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {detalleModal === "salud_ganado" && crianzaSel && climaCtx && (
+                <div className="space-y-2.5">
+                  <p className="font-bold text-[#003462]">
+                    {crianzaSel.getDetalleSalud(climaCtx).titulo}
+                  </p>
+                  <ul className="space-y-2">
+                    {crianzaSel.getDetalleSalud(climaCtx).puntos.map((p, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#FF287A]" />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {detalleModal === "cobertizo_terreno" && crianzaSel && climaCtx && (
+                <div className="space-y-2.5">
+                  <p className="font-bold text-[#003462]">
+                    {crianzaSel.getDetalleCobertizo(climaCtx).titulo}
+                  </p>
+                  <ul className="space-y-2">
+                    {crianzaSel.getDetalleCobertizo(climaCtx).puntos.map((p, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#009C00]" />
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </div>
