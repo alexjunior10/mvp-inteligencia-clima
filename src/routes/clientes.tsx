@@ -30,7 +30,7 @@ import {
   type ZonaPilotoSlug,
 } from "../lib/productos-agricolas-copiloto";
 import {
-  CRIANZAS_PECUARIAS_CATALOG,
+  getCrianzasOrdenadasPorZona,
   getCrianzaPecuariaById,
   type CrianzaPecuariaId,
 } from "../lib/pecuario-clientes";
@@ -122,7 +122,7 @@ function PortalClientesPage() {
   const [distritoId, setDistritoId] = useState<string>(defaultDist.id);
   const [actividad, setActividad] = useState<ActividadCliente>("AGRICOLA");
   const [productoId, setProductoId] = useState<string>("papa");
-  const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas_leche");
+  const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas");
   const [usarGps, setUsarGps] = useState(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
@@ -148,12 +148,19 @@ function PortalClientesPage() {
   }, [distritoActual.id]);
 
   const productosZona = useMemo(() => getProductosOrdenadosPorZona(zonaSlug), [zonaSlug]);
+  const crianzasZona = useMemo(() => getCrianzasOrdenadasPorZona(zonaSlug), [zonaSlug]);
 
   useEffect(() => {
     if (productosZona.length > 0 && !productosZona.some((p) => p.id === productoId)) {
       setProductoId(productosZona[0]!.id);
     }
   }, [productosZona, productoId]);
+
+  useEffect(() => {
+    if (crianzasZona.length > 0 && !crianzasZona.some((c) => c.id === crianzaId)) {
+      setCrianzaId(crianzasZona[0]!.id);
+    }
+  }, [crianzasZona, crianzaId]);
 
   useEffect(() => {
     if (paso !== "cargando") return;
@@ -438,29 +445,24 @@ function PortalClientesPage() {
           {actividad === "PECUARIO" && (
             <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
               <div className="text-sm font-extrabold text-[#003462]">
-                3. ¿Qué tipo de ganado o crianza tienes?
+                3. Elige tu ganado o crianza principal
               </div>
-              <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {CRIANZAS_PECUARIAS_CATALOG.map((crianza) => {
+              <div className="mt-3 flex flex-wrap gap-2">
+                {crianzasZona.map((crianza) => {
                   const active = crianzaId === crianza.id;
                   return (
                     <button
                       key={crianza.id}
                       type="button"
                       onClick={() => setCrianzaId(crianza.id)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-3.5 py-2.5 text-left transition ${
+                      className={`inline-flex items-center gap-2 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition ${
                         active
                           ? "border-[#FFD000] bg-amber-50 text-[#003462] shadow-2xs"
                           : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <div>
-                        <div className="text-xs font-extrabold">{crianza.nombre}</div>
-                        <div className="text-[11px] font-medium text-slate-500">
-                          {crianza.subtitulo}
-                        </div>
-                      </div>
-                      {active && <Check className="h-4 w-4 shrink-0 text-emerald-700" />}
+                      <span>{crianza.nombre}</span>
+                      {active && <Check className="h-3.5 w-3.5 text-emerald-700" />}
                     </button>
                   );
                 })}
@@ -766,6 +768,31 @@ function PortalClientesPage() {
             </div>
 
             <div className="p-4 sm:p-5 md:col-span-7">
+              {actividad === "PECUARIO" && (
+                <div className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2.5">
+                  <span className="mr-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
+                    Ver otro animal:
+                  </span>
+                  {crianzasZona.map((c) => {
+                    const active = crianzaId === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setCrianzaId(c.id)}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition ${
+                          active
+                            ? "border-[#003462] bg-[#003462] text-[#FFD000]"
+                            : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {c.nombre}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
                 {productoSel
                   ? `Cuidados para tu ${productoSel.nombre} esta semana`
