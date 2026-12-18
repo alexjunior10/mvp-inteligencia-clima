@@ -121,8 +121,8 @@ export const CRIANZAS_PECUARIAS_CATALOG: CrianzaPecuariaItem[] = [
   },
   {
     id: "queseria",
-    nombre: "Quesería / Lácteos",
-    subtitulo: "Leche, queso y acopio",
+    nombre: "Leche y Queso",
+    subtitulo: "Acopio, ordeño y quesería",
     imagen: "/images/clientes/pecuario-vacas.jpg",
     getResumenClima: (ctx) => {
       if (ctx.lluviaFuerte || ctx.lluviaModerada) {

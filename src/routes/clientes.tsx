@@ -184,6 +184,7 @@ function PortalClientesPage() {
     UBIGEO_CLIENTES_CATALOG.find((d) => d.id === "ayaviri-puno") || UBIGEO_CLIENTES_CATALOG[0]!;
 
   const [paso, setPaso] = useState<"onboarding" | "cargando" | "resultado">("onboarding");
+  const [pasoOnboarding, setPasoOnboarding] = useState<1 | 2 | 3>(1);
   const [departamentoSel, setDepartamentoSel] = useState<DepartamentoClientes>("Puno");
   const [distritoId, setDistritoId] = useState<string>(defaultDist.id);
   const [caserioQuery, setCaserioQuery] = useState("");
@@ -194,6 +195,7 @@ function PortalClientesPage() {
   const [actividad, setActividad] = useState<ActividadCliente>("PECUARIO");
   const [productoId, setProductoId] = useState<string>("papa");
   const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas");
+  const [crianzasSeleccionadas, setCrianzasSeleccionadas] = useState<CrianzaPecuariaId[]>(["vacas"]);
   const [usarGps, setUsarGps] = useState(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [gpsMsg, setGpsMsg] = useState<string | null>(null);
@@ -293,8 +295,15 @@ function PortalClientesPage() {
   }, [productosZona, productoId]);
 
   useEffect(() => {
-    if (crianzasZona.length > 0 && !crianzasZona.some((c) => c.id === crianzaId)) {
-      setCrianzaId(crianzasZona[0]!.id);
+    if (crianzasZona.length > 0) {
+      const validIds = new Set(crianzasZona.map((c) => c.id));
+      if (!validIds.has(crianzaId)) {
+        setCrianzaId(crianzasZona[0]!.id);
+      }
+      setCrianzasSeleccionadas((prev) => {
+        const filtered = prev.filter((id) => validIds.has(id));
+        return filtered.length > 0 ? filtered : [crianzasZona[0]!.id];
+      });
     }
   }, [crianzasZona, crianzaId]);
 
@@ -459,9 +468,36 @@ function PortalClientesPage() {
     : `${distritoActual.distrito.split(" (")[0]} · ${distritoActual.departamento}`;
 
   // =========================================================================
-  // PANTALLA 1: ONBOARDING SIMPLE (3 TOQUES)
+  // PANTALLA 1: ONBOARDING CON STORYTELLING PASO A PASO (AVATAR AYNI)
   // =========================================================================
   if (paso === "onboarding") {
+    const lugarCorto = caserioSel
+      ? caserioSel.label
+      : distritoActual.distrito.split(" (")[0];
+
+    const mensajeAyni =
+      pasoOnboarding === 1
+        ? "¡Hola! Soy Ayni, tu guía del clima en Los Andes. ¿Dónde trabajas hoy?"
+        : pasoOnboarding === 2
+        ? `¡Qué buena tierra es ${lugarCorto}! Cuéntame, ¿qué trabajas allá?`
+        : actividad === "PECUARIO"
+        ? `¡Excelente! ¿Qué animal crías, produces o vendes en ${lugarCorto}?`
+        : `¡Excelente! ¿Qué cultivo principal trabajas en ${lugarCorto}?`;
+
+    const toggleCrianza = (id: CrianzaPecuariaId) => {
+      setCrianzasSeleccionadas((prev) => {
+        const exists = prev.includes(id);
+        let next: CrianzaPecuariaId[];
+        if (exists) {
+          next = prev.length > 1 ? prev.filter((x) => x !== id) : prev;
+        } else {
+          next = [...prev, id];
+        }
+        setCrianzaId(next[0]!);
+        return next;
+      });
+    };
+
     return (
       <div className="min-h-screen bg-[#F2FBFF] pb-10 text-slate-900">
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white shadow-sm">
@@ -472,300 +508,405 @@ function PortalClientesPage() {
                 <span>Los Andes · Ayni Clima</span>
               </div>
               <h1 className="mt-0.5 text-lg font-extrabold leading-tight sm:text-xl">
-                ¡Hola! Mira el clima para tu chacra, ganado o negocio
+                Tu aviso semanal de clima en 3 pasos
               </h1>
             </div>
             <img
-              src="/images/clientes/asesor-papa.jpg"
-              alt="Asesor y productor Los Andes"
-              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover sm:h-16 sm:w-16"
+              src="/images/clientes/ayni-avatar.jpg"
+              alt="Ayni Climático Los Andes"
+              className="h-14 w-14 shrink-0 rounded-full border-2 border-[#00C8FF] bg-[#E0F7FF] object-cover sm:h-16 sm:w-16"
             />
           </div>
         </header>
 
         <main className="mx-auto max-w-2xl space-y-4 px-4 pt-5">
+          {/* BARRA DE PROGRESO + BURBUJA DE AYNI */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs font-extrabold text-[#003462]">
+              <span>Paso {pasoOnboarding} de 3</span>
+              <div className="flex gap-1.5">
+                {[1, 2, 3].map((step) => (
+                  <span
+                    key={step}
+                    className={`h-2 w-8 rounded-full transition-all ${
+                      step <= pasoOnboarding ? "bg-[#003462]" : "bg-sky-200"
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 rounded-2xl border border-[#00C8FF]/60 bg-white p-3.5 shadow-xs">
+              <img
+                src="/images/clientes/ayni-avatar.jpg"
+                alt="Ayni"
+                className="h-12 w-12 shrink-0 rounded-full border border-[#00C8FF] bg-[#E0F7FF] object-cover"
+              />
+              <p className="text-sm font-extrabold leading-snug text-[#003462]">
+                {mensajeAyni}
+              </p>
+            </div>
+          </div>
+
           {errorMsg && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
               {errorMsg}
             </div>
           )}
 
-          {/* PASO 1: UBICACIÓN (6 DEPTOS + DISTRITO + CASERÍO/BARRIO + GPS COMPACTO) */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
-                  1
-                </span>
-                <span className="text-sm font-extrabold text-[#003462]">¿Dónde trabajas?</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleUsarGps}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
-                  usarGps
-                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
-                    : "border-sky-300 bg-sky-50 text-[#003462] hover:bg-sky-100"
-                }`}
-              >
-                <LocateFixed className="h-3.5 w-3.5" />
-                <span>{usarGps ? "GPS listo" : "Usar mi GPS"}</span>
-              </button>
-            </div>
-            {gpsMsg && <p className="mt-1.5 text-right text-[11px] font-semibold text-sky-800">{gpsMsg}</p>}
-
-            {/* 6 DEPARTAMENTOS EN 2 FILAS COMPACTAS */}
-            <div className="mt-3 grid grid-cols-3 gap-1.5">
-              {DEPARTAMENTOS_CLIENTES_ORDEN.map((dep) => {
-                const active = departamentoSel === dep;
-                return (
+          {/* PASO 1: UBICACIÓN */}
+          {pasoOnboarding === 1 && (
+            <>
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                      1
+                    </span>
+                    <span className="text-sm font-extrabold text-[#003462]">Elige tu zona</span>
+                  </div>
                   <button
-                    key={dep}
                     type="button"
-                    onClick={() => {
-                      setDepartamentoSel(dep);
+                    onClick={handleUsarGps}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-extrabold transition ${
+                      usarGps
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                        : "border-sky-300 bg-sky-50 text-[#003462] hover:bg-sky-100"
+                    }`}
+                  >
+                    <LocateFixed className="h-3.5 w-3.5" />
+                    <span>{usarGps ? "GPS listo" : "Usar mi GPS"}</span>
+                  </button>
+                </div>
+                {gpsMsg && <p className="mt-1.5 text-right text-[11px] font-semibold text-sky-800">{gpsMsg}</p>}
+
+                {/* 6 DEPARTAMENTOS EN 2 FILAS COMPACTAS */}
+                <div className="mt-3 grid grid-cols-3 gap-1.5">
+                  {DEPARTAMENTOS_CLIENTES_ORDEN.map((dep) => {
+                    const active = departamentoSel === dep;
+                    return (
+                      <button
+                        key={dep}
+                        type="button"
+                        onClick={() => {
+                          setDepartamentoSel(dep);
+                          setUsarGps(false);
+                          setGpsMsg(null);
+                        }}
+                        className={`rounded-xl border px-2 py-2 text-xs font-extrabold transition ${
+                          active
+                            ? "border-[#003462] bg-[#003462] text-[#FFD000] shadow-2xs"
+                            : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {dep}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* DISTRITO CON PROVINCIA */}
+                <div className="mt-3">
+                  <select
+                    value={distritoActual.id}
+                    onChange={(e) => {
+                      setDistritoId(e.target.value);
+                      setCaserioSel(null);
+                      setCaserioQuery("");
                       setUsarGps(false);
                       setGpsMsg(null);
                     }}
-                    className={`rounded-xl border px-2 py-2 text-xs font-extrabold transition ${
-                      active
-                        ? "border-[#003462] bg-[#003462] text-[#FFD000] shadow-2xs"
-                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                    }`}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
                   >
-                    {dep}
-                  </button>
-                );
-              })}
-            </div>
+                    {distritosDepartamento.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.distrito} (Prov. {d.provincia})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            {/* DISTRITO CON PROVINCIA */}
-            <div className="mt-3">
-              <select
-                value={distritoActual.id}
-                onChange={(e) => {
-                  setDistritoId(e.target.value);
-                  setCaserioSel(null);
-                  setCaserioQuery("");
-                  setUsarGps(false);
-                  setGpsMsg(null);
-                }}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
-              >
-                {distritosDepartamento.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.distrito} (Prov. {d.provincia})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* BUSCADOR OPCIONAL DE CASERÍO / ANEXO / BARRIO */}
-            <div className="relative mt-2.5">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#003462] focus-within:bg-white">
-                <Search className="h-4 w-4 shrink-0 text-slate-400" />
-                <input
-                  type="text"
-                  value={caserioQuery}
-                  onChange={(e) => {
-                    setCaserioQuery(e.target.value);
-                    setCaserioSel(null);
-                    setUsarGps(false);
-                  }}
-                  placeholder="Escribe tu caserío, anexo o barrio (opcional)"
-                  className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
-                />
-                {caserioQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCaserioQuery("");
-                      setCaserioSel(null);
-                      setCaserioSugerencias([]);
-                    }}
-                    className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              {buscandoCaserio && (
-                <p className="mt-1 text-[11px] text-slate-500">Buscando en {departamentoSel}...</p>
-              )}
-              {caserioSugerencias.length > 0 && (
-                <ul className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-md">
-                  {caserioSugerencias.map((sug) => (
-                    <li key={sug.id}>
+                {/* BUSCADOR OPCIONAL DE CASERÍO / ANEXO / BARRIO */}
+                <div className="relative mt-2.5">
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#003462] focus-within:bg-white">
+                    <Search className="h-4 w-4 shrink-0 text-slate-400" />
+                    <input
+                      type="text"
+                      value={caserioQuery}
+                      onChange={(e) => {
+                        setCaserioQuery(e.target.value);
+                        setCaserioSel(null);
+                        setUsarGps(false);
+                      }}
+                      placeholder="Escribe tu caserío, anexo o barrio (opcional)"
+                      className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                    />
+                    {caserioQuery && (
                       <button
                         type="button"
                         onClick={() => {
-                          setCaserioSel(sug);
-                          setCaserioQuery(sug.label);
+                          setCaserioQuery("");
+                          setCaserioSel(null);
                           setCaserioSugerencias([]);
-                          setUsarGps(false);
                         }}
-                        className="flex w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left text-xs hover:bg-sky-50 last:border-b-0"
+                        className="rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
                       >
-                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#003462]" />
-                        <div>
-                          <div className="font-bold text-slate-900">{sug.label}</div>
-                          {sug.sublabel && <div className="text-[10px] text-slate-500">{sug.sublabel}</div>}
-                        </div>
+                        <X className="h-3.5 w-3.5" />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </section>
+                    )}
+                  </div>
+                  {buscandoCaserio && (
+                    <p className="mt-1 text-[11px] text-slate-500">Buscando en {departamentoSel}...</p>
+                  )}
+                  {caserioSugerencias.length > 0 && (
+                    <ul className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-md">
+                      {caserioSugerencias.map((sug) => (
+                        <li key={sug.id}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCaserioSel(sug);
+                              setCaserioQuery(sug.label);
+                              setCaserioSugerencias([]);
+                              setUsarGps(false);
+                            }}
+                            className="flex w-full items-start gap-2 border-b border-slate-100 px-3 py-2 text-left text-xs hover:bg-sky-50 last:border-b-0"
+                          >
+                            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#003462]" />
+                            <div>
+                              <div className="font-bold text-slate-900">{sug.label}</div>
+                              {sug.sublabel && <div className="text-[10px] text-slate-500">{sug.sublabel}</div>}
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </section>
+
+              <button
+                type="button"
+                onClick={() => setPasoOnboarding(2)}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
+              >
+                <span>Continuar</span>
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
 
           {/* PASO 2: ACTIVIDAD CON FOTOS REALES */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-            <div className="flex items-center gap-2">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
-                2
-              </span>
-              <span className="text-sm font-extrabold text-[#003462]">¿Qué trabajas?</span>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2.5">
-              {(
-                [
-                  {
-                    id: "AGRICOLA",
-                    label: "Chacra / Cultivos",
-                    foto: "/images/clientes/chacra-cultivos.jpg",
-                    pos: "object-center",
-                  },
-                  {
-                    id: "PECUARIO",
-                    label: "Ganado / Crianza",
-                    foto: "/images/clientes/pecuario-vacas.jpg",
-                    pos: "object-center",
-                  },
-                  {
-                    id: "PYME",
-                    label: "Tienda / Negocio",
-                    foto: "/images/clientes/asesor-pyme.jpg",
-                    pos: "object-[center_15%]",
-                  },
-                ] as const
-              ).map((item) => {
-                const active = actividad === item.id;
-                return (
+          {pasoOnboarding === 2 && (
+            <>
+              <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                      2
+                    </span>
+                    <span className="text-sm font-extrabold text-[#003462]">¿Qué trabajas?</span>
+                  </div>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => setActividad(item.id)}
-                    className={`flex flex-col items-center gap-2 rounded-xl border-2 p-2 text-center transition ${
-                      active
-                        ? "border-[#FFD000] bg-[#003462] text-white shadow-sm"
-                        : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                    }`}
+                    onClick={() => setPasoOnboarding(1)}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
                   >
-                    <img
-                      src={item.foto}
-                      alt={item.label}
-                      className={`h-20 w-full rounded-lg object-cover sm:h-24 ${item.pos}`}
-                    />
-                    <span className="text-[11px] font-extrabold leading-tight sm:text-xs">{item.label}</span>
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Atrás</span>
                   </button>
-                );
-              })}
-            </div>
-          </section>
+                </div>
 
-          {/* PASO 3: CULTIVO (SOLO SI ELIGE CHACRA) */}
-          {actividad === "AGRICOLA" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
-                  3
-                </span>
-                <span className="text-sm font-extrabold text-[#003462]">Elige tu cultivo principal</span>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {productosZona.map((prod) => {
-                  const active = productoId === prod.id;
-                  return (
-                    <button
-                      key={prod.id}
-                      type="button"
-                      onClick={() => setProductoId(prod.id)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold transition ${
-                        active
-                          ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
-                            active ? "bg-white/15" : "bg-white"
-                          }`}
-                        >
-                          {getIconoCultivo(prod.id)}
-                        </span>
-                        <span className="truncate">{prod.nombre}</span>
-                      </div>
-                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+                <div className="mt-3 grid grid-cols-3 gap-2.5">
+                  {(
+                    [
+                      {
+                        id: "AGRICOLA",
+                        label: "Chacra / Cultivos",
+                        foto: "/images/clientes/chacra-cultivos.jpg",
+                        pos: "object-center",
+                      },
+                      {
+                        id: "PECUARIO",
+                        label: "Ganado / Crianza",
+                        foto: "/images/clientes/pecuario-vacas.jpg",
+                        pos: "object-center",
+                      },
+                      {
+                        id: "PYME",
+                        label: "Tienda / Negocio",
+                        foto: "/images/clientes/asesor-pyme.jpg",
+                        pos: "object-[center_15%]",
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const active = actividad === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          setActividad(item.id);
+                          if (item.id !== "PYME") {
+                            setPasoOnboarding(3);
+                          }
+                        }}
+                        className={`flex flex-col items-center gap-2 rounded-xl border-2 p-2 text-center transition ${
+                          active
+                            ? "border-[#FFD000] bg-[#003462] text-white shadow-sm"
+                            : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        <img
+                          src={item.foto}
+                          alt={item.label}
+                          className={`h-24 w-full rounded-lg object-cover sm:h-28 ${item.pos}`}
+                        />
+                        <span className="text-[11px] font-extrabold leading-tight sm:text-xs">{item.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (actividad === "PYME") {
+                    consultarClimaCliente();
+                  } else {
+                    setPasoOnboarding(3);
+                  }
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
+              >
+                <span>{actividad === "PYME" ? "Ver mi aviso de clima" : "Continuar"}</span>
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
           )}
 
-          {/* PASO 3: CRIANZA (SOLO SI ELIGE GANADO / CRIANZA) */}
-          {actividad === "PECUARIO" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
-                  3
-                </span>
-                <span className="text-sm font-extrabold text-[#003462]">
-                  ¿Qué animal crías, produces o vendes?
-                </span>
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {crianzasZona.map((crianza) => {
-                  const active = crianzaId === crianza.id;
-                  return (
+          {/* PASO 3: CULTIVO O CRIANZA (CON SELECCIÓN MÚLTIPLE EN PECUARIO) */}
+          {pasoOnboarding === 3 && (
+            <>
+              {actividad === "AGRICOLA" && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                        3
+                      </span>
+                      <span className="text-sm font-extrabold text-[#003462]">Elige tu cultivo principal</span>
+                    </div>
                     <button
-                      key={crianza.id}
                       type="button"
-                      onClick={() => setCrianzaId(crianza.id)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left transition ${
-                        active
-                          ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-                      }`}
+                      onClick={() => setPasoOnboarding(2)}
+                      className="inline-flex items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
                     >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
-                            active ? "bg-white/15" : "bg-white"
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Atrás</span>
+                    </button>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {productosZona.map((prod) => {
+                      const active = productoId === prod.id;
+                      return (
+                        <button
+                          key={prod.id}
+                          type="button"
+                          onClick={() => setProductoId(prod.id)}
+                          className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left text-xs font-extrabold transition ${
+                            active
+                              ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                           }`}
                         >
-                          {getIconoCrianza(crianza.id)}
-                        </span>
-                        <span className="truncate text-xs font-extrabold">{crianza.nombre}</span>
-                      </div>
-                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          )}
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
+                                active ? "bg-white/15" : "bg-white"
+                              }`}
+                            >
+                              {getIconoCultivo(prod.id)}
+                            </span>
+                            <span className="truncate">{prod.nombre}</span>
+                          </div>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
 
-          <button
-            type="button"
-            onClick={consultarClimaCliente}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
-          >
-            <span>Ver mi aviso de clima</span>
-            <ChevronRight className="h-5 w-5" />
-          </button>
+              {actividad === "PECUARIO" && (
+                <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
+                        3
+                      </span>
+                      <div>
+                        <div className="text-sm font-extrabold text-[#003462]">
+                          ¿Qué animal crías, produces o vendes?
+                        </div>
+                        <div className="text-[11px] font-medium text-slate-500">
+                          Puedes marcar uno o varios (ej. Vacas + Leche y Queso)
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPasoOnboarding(2)}
+                      className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      <span>Atrás</span>
+                    </button>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    {crianzasZona.map((crianza) => {
+                      const active = crianzasSeleccionadas.includes(crianza.id);
+                      return (
+                        <button
+                          key={crianza.id}
+                          type="button"
+                          onClick={() => toggleCrianza(crianza.id)}
+                          className={`flex items-center justify-between gap-2 rounded-xl border-2 px-2.5 py-2 text-left transition ${
+                            active
+                              ? "border-[#FFD000] bg-[#003462] text-white shadow-xs"
+                              : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-base ${
+                                active ? "bg-white/15" : "bg-white"
+                              }`}
+                            >
+                              {getIconoCrianza(crianza.id)}
+                            </span>
+                            <span className="truncate text-xs font-extrabold">{crianza.nombre}</span>
+                          </div>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              <button
+                type="button"
+                onClick={consultarClimaCliente}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
+              >
+                <span>Ver mi aviso de clima</span>
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
 
           <p className="text-center text-[11px] text-slate-500">
             Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.
@@ -890,7 +1031,10 @@ function PortalClientesPage() {
 
           <button
             type="button"
-            onClick={() => setPaso("onboarding")}
+            onClick={() => {
+              setPasoOnboarding(1);
+              setPaso("onboarding");
+            }}
             className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#00C8FF]/50 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -1076,10 +1220,14 @@ function PortalClientesPage() {
               {actividad === "PECUARIO" && (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2.5">
                   <span className="mr-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
-                    Ver otro animal:
+                    {crianzasSeleccionadas.length > 1 ? "Tus elegidos y otros:" : "Ver otro:"}
                   </span>
-                  {crianzasZona.map((c) => {
+                  {[
+                    ...crianzasZona.filter((c) => crianzasSeleccionadas.includes(c.id)),
+                    ...crianzasZona.filter((c) => !crianzasSeleccionadas.includes(c.id)),
+                  ].map((c) => {
                     const active = crianzaId === c.id;
+                    const elegido = crianzasSeleccionadas.includes(c.id);
                     return (
                       <button
                         key={c.id}
@@ -1088,6 +1236,8 @@ function PortalClientesPage() {
                         className={`rounded-lg border px-2.5 py-1 text-[11px] font-extrabold transition ${
                           active
                             ? "border-[#003462] bg-[#003462] text-[#FFD000]"
+                            : elegido
+                            ? "border-[#FFD000] bg-amber-50 text-[#003462] hover:bg-amber-100"
                             : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
                         }`}
                       >
