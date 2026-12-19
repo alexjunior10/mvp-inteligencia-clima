@@ -517,7 +517,7 @@ function PortalClientesPage() {
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-between gap-4 px-4 pt-4 sm:justify-start sm:gap-5">
+        <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-start gap-4 px-4 pt-4">
           <div className="space-y-4">
           {/* BARRA DE PROGRESO */}
           <div className="grid grid-cols-3 gap-2">
@@ -598,7 +598,7 @@ function PortalClientesPage() {
                           setUsarGps(false);
                           setGpsMsg(null);
                         }}
-                        className={`rounded-xl border px-1.5 py-2 text-[11px] font-extrabold transition sm:px-2 sm:text-xs ${
+                        className={`rounded-xl border px-1.5 py-2.5 text-[11px] font-extrabold transition sm:px-2 sm:text-xs ${
                           active
                             ? "border-[#003462] bg-[#003462] text-[#FFD000] shadow-2xs"
                             : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
@@ -621,7 +621,7 @@ function PortalClientesPage() {
                       setUsarGps(false);
                       setGpsMsg(null);
                     }}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-3 text-sm font-bold text-slate-900 focus:border-[#003462] focus:outline-none"
                   >
                     {distritosDepartamento.map((d) => (
                       <option key={d.id} value={d.id}>
@@ -633,7 +633,7 @@ function PortalClientesPage() {
 
                 {/* BUSCADOR OPCIONAL DE CASERÍO / ANEXO / BARRIO */}
                 <div className="relative mt-2.5">
-                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 focus-within:border-[#003462] focus-within:bg-white">
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 focus-within:border-[#003462] focus-within:bg-white">
                     <Search className="h-4 w-4 shrink-0 text-slate-400" />
                     <input
                       type="text"
@@ -910,7 +910,7 @@ function PortalClientesPage() {
 
           </div>
 
-          <div className="space-y-3 pt-2">
+          <div className="space-y-3">
             <button
               type="button"
               onClick={() => {
@@ -934,14 +934,25 @@ function PortalClientesPage() {
               <ChevronRight className="h-5 w-5" />
             </button>
 
-            <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-bold text-[#003462]/80">
-              <span>☀️ Lluvias</span>
-              <span>·</span>
-              <span>❄️ Heladas</span>
-              <span>·</span>
-              <span>🌊 Ríos</span>
-              <span>·</span>
-              <span>🐄 Ganado y Chacra</span>
+            <div className="grid grid-cols-3 gap-2 rounded-2xl border border-sky-200/80 bg-white/80 p-2.5 text-center">
+              <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
+                <div className="text-base">🌧️</div>
+                <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
+                  Lluvias 7 días
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
+                <div className="text-base">❄️</div>
+                <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
+                  Aviso de heladas
+                </div>
+              </div>
+              <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
+                <div className="text-base">🐄</div>
+                <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
+                  Guía para tu zona
+                </div>
+              </div>
             </div>
 
             <p className="text-center text-[11px] text-slate-500">
