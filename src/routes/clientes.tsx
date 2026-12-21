@@ -323,20 +323,37 @@ function PortalClientesPage() {
 
   const handleUsarGps = () => {
     if (!navigator.geolocation) {
-      setGpsMsg("Tu celular no permite ubicación automática. Elige tu distrito abajo.");
+      setGpsMsg("Tu navegador no permite ubicación automática. Elige tu distrito abajo.");
       return;
     }
     setGpsMsg("Buscando tu ubicación...");
+    const onSuccess = (pos: GeolocationPosition) => {
+      setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      setUsarGps(true);
+      setGpsMsg("¡Listo! Ubicación detectada.");
+    };
+    const onFallbackError = (err: GeolocationPositionError) => {
+      if (err.code === 1) {
+        setGpsMsg("Permiso de ubicación bloqueado. Actívalo en el candado del navegador o elige tu distrito.");
+      } else {
+        setGpsMsg("No se pudo detectar ubicación automática (en PC requiere Ubicación de Windows). Elige tu distrito en la lista.");
+      }
+    };
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setUsarGps(true);
-        setGpsMsg("¡Listo! Ubicación detectada.");
+      onSuccess,
+      (err) => {
+        if (err.code === 1) {
+          onFallbackError(err);
+          return;
+        }
+        // En PC/laptop sin chip GPS, reintentar con ubicación aproximada (Wi-Fi/IP)
+        navigator.geolocation.getCurrentPosition(onSuccess, onFallbackError, {
+          enableHighAccuracy: false,
+          timeout: 10000,
+          maximumAge: 60000,
+        });
       },
-      () => {
-        setGpsMsg("No se pudo activar el GPS. Elige tu distrito en la lista.");
-      },
-      { enableHighAccuracy: true, timeout: 7000 }
+      { enableHighAccuracy: true, timeout: 6000 }
     );
   };
 
@@ -1741,16 +1758,34 @@ function PortalClientesPage() {
                         ? Math.max(...pronostico7d.map((d) => d.tmax))
                         : null;
 
+                    const nombreProd = productoSel?.nombre?.toLowerCase() ?? "cultivo";
+                    const nombreAnimal = crianzaSel?.nombre?.toLowerCase() ?? "ganado";
+                    const hayCalorDia = max7d !== null && max7d >= 26;
+
                     const consejoPorTemp =
-                      actividad === "PECUARIO" && resumenPecuario
-                        ? resumenPecuario.queMirar[0] || resumenPecuario.resumen
-                        : actividad === "AGRICOLA" && afectacionProd
-                        ? afectacionProd.queMirar[0] || afectacionProd.resumen
+                      actividad === "PECUARIO"
+                        ? heladaFuerte
+                          ? `Con helada fuerte para tu ${nombreAnimal}, resguarda crías bajo techo seco en la madrugada y evita sacarlos a pastar con escarcha.`
+                          : nocheFria
+                          ? `Noches frías para tu ${nombreAnimal}: asegura cama seca en el cobertizo y agua sin escarcha al amanecer.`
+                          : hayCalorDia
+                          ? `Días calurosos (${Math.round(max7d)} °C) para tu ${nombreAnimal}: mantén sombra y agua fresca disponible al mediodía.`
+                          : `Temperatura favorable para tu ${nombreAnimal}: noches frescas sin helada y días templados para pastoreo y manejo normal.`
+                        : actividad === "AGRICOLA"
+                        ? heladaFuerte
+                          ? `Con riesgo de helada en tu ${nombreProd}, protege brotes tiernos en la madrugada y revisa el aporque para cuidar la raíz.`
+                          : nocheFria
+                          ? `Noches frías para tu ${nombreProd}: revisa las hojas al amanecer y fortalece la planta con abono foliar o aporque.`
+                          : hayCalorDia
+                          ? `Días con calor (${Math.round(max7d)} °C) en tu ${nombreProd}: riega temprano o al atardecer para que la planta no pierda humedad.`
+                          : `Temperatura favorable para tu ${nombreProd}: sin heladas nocturnas y con calor moderado de día para que desarrolle bien.`
                         : heladaFuerte
                         ? "Abriga tuberías, protege mercadería sensible al frío y evita madrugar sin abrigo."
                         : nocheFria
                         ? "Madrugadas frías: ten ropa de abrigo lista y cuida depósitos ventilados."
-                        : "Temperatura tranquila de día y noche para trabajar con normalidad.";
+                        : hayCalorDia
+                        ? `Días calurosos (${Math.round(max7d)} °C): mantén mercadería fresca en sombra y buena ventilación en tu local.`
+                        : "Temperatura tranquila de día y noche para atender tu negocio con normalidad.";
 
                     return (
                       <div className="space-y-3">
