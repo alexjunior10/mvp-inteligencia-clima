@@ -179,6 +179,27 @@ interface LugarSugerido {
   lng: number;
 }
 
+/** Convierte textos pensados para asesor ("Ver en la visita...", "Preguntar si...") en trato directo al cliente ("tú"). */
+function adaptarTextoParaCliente(texto: string): string {
+  return texto
+    .replace(/^Ver en la visita si\s+/i, "Revisa si ")
+    .replace(/^Entrar al cacaotal y ver si el cliente\s+/i, "Entra a tu cacaotal y revisa si ")
+    .replace(/^Preguntar si ya\s+/i, "Asegúrate de si ya ")
+    .replace(/^Preguntar si\s+/i, "Ten en cuenta si ")
+    .replace(/^Preguntar cómo\s+/i, "Ten previsto cómo ")
+    .replace(/^Preguntar dónde\s+/i, "Asegura dónde ")
+    .replace(/^Confirmar si\s+/i, "Asegúrate de si ")
+    .replace(/^Confirmar fecha\s+/i, "Ten clara la fecha ")
+    .replace(/^Confirmar\s+/i, "Verifica ")
+    .replace(/^Ver si\s+/i, "Revisa si ")
+    .replace(/^Revisar si\s+/i, "Revisa si ")
+    .replace(/^Revisar que\s+/i, "Revisa que ")
+    .replace(/\by el cliente gasta más\b/gi, "y terminas gastando más")
+    .replace(/\bcuando coseche\b/gi, "cuando coseches")
+    .replace(/\bcon el cliente\b/gi, "en tu chacra")
+    .replace(/\bel cliente\b/gi, "tú");
+}
+
 function PortalClientesPage() {
   const defaultDist =
     UBIGEO_CLIENTES_CATALOG.find((d) => d.id === "ayaviri-puno") || UBIGEO_CLIENTES_CATALOG[0]!;
@@ -1335,7 +1356,7 @@ function PortalClientesPage() {
               {productoSel && afectacionProd ? (
                 <>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                    {afectacionProd.resumen}
+                    {adaptarTextoParaCliente(afectacionProd.resumen)}
                   </p>
                   <ul className="mt-3 space-y-1.5">
                     {afectacionProd.queMirar.map((item, i) => (
@@ -1343,7 +1364,7 @@ function PortalClientesPage() {
                         <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
                           {i + 1}
                         </span>
-                        <span>{item}</span>
+                        <span>{adaptarTextoParaCliente(item)}</span>
                       </li>
                     ))}
                   </ul>
