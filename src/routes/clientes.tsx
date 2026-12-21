@@ -922,7 +922,7 @@ function PortalClientesPage() {
                   consultarClimaCliente();
                 }
               }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFD000] px-6 py-4 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffda33]"
+              className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#FFD000] px-6 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffde4b]"
             >
               <span>
                 {pasoOnboarding === 1
@@ -1824,7 +1824,7 @@ function PortalClientesPage() {
             <button
               type="button"
               onClick={() => setDetalleModal(null)}
-              className="mt-5 w-full rounded-xl bg-[#003462] py-3 text-xs font-extrabold text-white hover:bg-[#002842]"
+              className="mt-5 h-[50px] w-full rounded-[8px] bg-[#003462] text-sm font-bold text-white hover:bg-[#0A497F]"
             >
               Listo / Volver
             </button>
