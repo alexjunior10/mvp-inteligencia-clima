@@ -206,7 +206,6 @@ function PortalClientesPage() {
   const [resultado, setResultado] = useState<any>(null);
   const [pronostico7d, setPronostico7d] = useState<DiaPronosticoCliente[]>([]);
   const [detalleModal, setDetalleModal] = useState<DetalleModalTipo>(null);
-  const [mapZoom, setMapZoom] = useState(14);
 
   const distritosDepartamento = useMemo(
     () => UBIGEO_CLIENTES_CATALOG.filter((d) => d.departamento === departamentoSel),
@@ -1046,12 +1045,10 @@ function PortalClientesPage() {
   // =========================================================================
   // PANTALLA 3: RESULTADOS MACRO + BOTONES TÁCTILES DE DETALLE (MOBILE + WEB)
   // =========================================================================
-  const centerLat = geo?.latEvaluada ?? distritoActual.lat;
-  const centerLng = geo?.lngEvaluada ?? distritoActual.lng;
   const rioNombre =
     tc?.nombreRioConNombreMasCercano || tc?.nombreRioMasCercano || "Río o quebrada de la zona";
   const viaNombre =
-    tc?.nombreViaConNombreMasCercana || tc?.nombreViaMasCercana || "Carretera o vía cercana";
+    tc?.nombreViaConNombreMasCana || tc?.nombreViaMasCercana || "Carretera o vía cercana";
 
   const fotoActividad =
     productoSel?.imagen ||
@@ -1366,183 +1363,158 @@ function PortalClientesPage() {
                   </li>
                 </ul>
               )}
-
-              {/* 3 BOTONES TÁCTILES (REVELACIÓN PROGRESIVA CON PALETA OFICIAL LOS ANDES) */}
-              {actividad === "PECUARIO" ? (
-                <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("pastos_forraje")}
-                    className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FFF9DE]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFF9DE]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Sprout className="h-4 w-4 shrink-0 text-[#003462]" />
-                      <span>Pastos, Avena y Alfalfa</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#003462]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("salud_ganado")}
-                    className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <HeartPulse className="h-4 w-4 shrink-0 text-[#FF287A]" />
-                      <span>Salud de tu Ganado</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#FF287A]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("cobertizo_terreno")}
-                    className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6C6]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6C6]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="h-4 w-4 shrink-0 text-[#009C00]" />
-                      <span>Tu Cobertizo y Terreno</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#009C00]" />
-                  </button>
-                </div>
-              ) : (
-                <div className="mt-4 grid grid-cols-1 gap-2 border-t border-slate-100 pt-3 sm:grid-cols-3">
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("plagas")}
-                    className="flex items-center justify-between rounded-xl border border-[#FFD000] bg-[#FFF9DE]/60 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFF9DE]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Bug className="h-4 w-4 text-[#003462]" />
-                      <span>Plagas y hojas</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-[#003462]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("salud")}
-                    className="flex items-center justify-between rounded-xl border border-[#FF287A]/50 bg-[#FFC4E1]/50 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#FFC4E1]/80"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <HeartPulse className="h-4 w-4 text-[#FF287A]" />
-                      <span>Salud familiar</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-[#FF287A]" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setDetalleModal("zona")}
-                    className="flex items-center justify-between rounded-xl border border-[#009C00]/40 bg-[#D7E6C6]/70 px-3 py-2.5 text-left text-xs font-extrabold text-[#003462] hover:bg-[#D7E6C6]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="h-4 w-4 text-[#009C00]" />
-                      <span>Tu terreno y mapa</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 text-[#009C00]" />
-                  </button>
-                </div>
-              )}
             </div>
           </div>
         </section>
 
-        {/* BLOQUE 3: MAPA SIMPLE DE LA ZONA */}
+        {/* BLOQUE 3: 3 TARJETAS ILUSTRATIVAS DE CUIDADO (REEMPLAZA AL MAPA) */}
         <section className="rounded-2xl border border-[#DBDCDF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
-              Tu Zona en el Mapa ({distritoActual.distrito.split(" (")[0]})
+              Consejos clave para esta semana
             </h2>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setMapZoom((z) => Math.min(16, z + 1))}
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003462]"
-              >
-                +
-              </button>
-              <button
-                type="button"
-                onClick={() => setMapZoom((z) => Math.max(12, z - 1))}
-                className="rounded border border-slate-300 px-2.5 py-1 text-xs font-bold text-[#003462]"
-              >
-                -
-              </button>
-            </div>
+            <span className="text-[11px] font-semibold text-slate-500">
+              Toca una tarjeta para ver las recomendaciones
+            </span>
           </div>
 
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
-            <div className="md:col-span-7">
-              {(() => {
-                const latSpan = mapZoom >= 15 ? 0.015 : mapZoom === 14 ? 0.03 : 0.06;
-                const lngSpan = latSpan * 1.65;
-                const minLng = centerLng - lngSpan / 2;
-                const maxLng = centerLng + lngSpan / 2;
-                const minLat = centerLat - latSpan / 2;
-                const maxLat = centerLat + latSpan / 2;
-                const projX = (lng: number) => ((lng - minLng) / (maxLng - minLng)) * 600;
-                const projY = (lat: number) => (1 - (lat - minLat) / (maxLat - minLat)) * 300;
-                const bbox = `${minLng.toFixed(5)},${minLat.toFixed(5)},${maxLng.toFixed(5)},${maxLat.toFixed(5)}`;
-                const wmsUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/export?bbox=${bbox}&bboxSR=4326&imageSR=4326&size=600,300&format=png&f=image`;
+          {actividad === "PECUARIO" ? (
+            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setDetalleModal("pastos_forraje")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FFD000] bg-[#FFF9DE]/70 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFF9DE]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFD000]/30 text-[#003462]">
+                    <Sprout className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#003462]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Pastos, Avena y Alfalfa</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    Cuándo orear la alfalfa húmeda, cuidar fardos y evitar la alicuya.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
 
-                return (
-                  <svg viewBox="0 0 600 300" className="w-full rounded-xl border border-[#DBDCDF] bg-slate-100">
-                    <image href={wmsUrl} x="0" y="0" width="600" height="300" preserveAspectRatio="none" />
-                    {(tc?.trazosQuebradasRios || []).slice(0, 12).map((rio: any) => {
-                      const pts = (rio.puntos || [])
-                        .map((p: any) => `${projX(p.lng).toFixed(1)},${projY(p.lat).toFixed(1)}`)
-                        .join(" ");
-                      const esQueb = rio.tipo === "quebrada_intermitente" || rio.intermitente;
-                      return pts ? (
-                        <polyline
-                          key={rio.id}
-                          points={pts}
-                          fill="none"
-                          stroke={esQueb ? "#EA580C" : "#0284C7"}
-                          strokeWidth={esQueb ? "4" : "3"}
-                          strokeLinecap="round"
-                        />
-                      ) : null;
-                    })}
-                    <circle cx={300} cy={150} r="9" fill="#003462" stroke="#FFF" strokeWidth="3" />
-                    <g transform="translate(12, 262)">
-                      <rect width="380" height="26" rx="6" fill="rgba(15,23,42,0.85)" />
-                      <circle cx="18" cy="13" r="4" fill="#FFF" stroke="#003462" strokeWidth="2" />
-                      <text x="27" y="16.5" fill="#E2E8F0" fontSize="9.5">Tu zona</text>
-                      <line x1="82" y1="13" x2="100" y2="13" stroke="#0284C7" strokeWidth="3.5" />
-                      <text x="106" y="16.5" fill="#E2E8F0" fontSize="9.5">Río</text>
-                      <line x1="142" y1="13" x2="162" y2="13" stroke="#EA580C" strokeWidth="3.5" />
-                      <text x="168" y="16.5" fill="#FED7AA" fontSize="9.5">Quebrada / Huayco</text>
-                    </g>
-                  </svg>
-                );
-              })()}
-            </div>
+              <button
+                type="button"
+                onClick={() => setDetalleModal("salud_ganado")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FF287A]/40 bg-[#FFC4E1]/40 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFC4E1]/70"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFC4E1] text-[#FF287A]">
+                    <HeartPulse className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#FF287A]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Salud de tu Ganado</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    Abrigo para crías y terneros, vacunas SENASA y ganado recién comprado.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
 
-            <div className="flex flex-col justify-center gap-3 md:col-span-5">
-              <div className="rounded-xl border border-[#DBDCDF] bg-slate-50 p-3.5">
-                <div className="text-xs font-extrabold text-[#003462]">¿Se junta el agua aquí?</div>
-                <p className="mt-1 text-xs text-slate-700">
-                  {tc?.topografiaLocal?.posicionRelativa === "fondo_quebrada"
-                    ? "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias."
-                    : tc?.topografiaLocal?.posicionRelativa === "zona_alta"
-                    ? "Parte alta: el agua corre hacia abajo y no se empoza."
-                    : "Terreno parejo: asegúrate de que el agua tenga salida fuera de tu parcela o local."}
-                </p>
-              </div>
-              <div className="rounded-xl border border-[#DBDCDF] bg-slate-50 p-3.5">
-                <div className="text-xs font-extrabold text-[#003462]">Caminos y salida</div>
-                <p className="mt-1 text-xs text-slate-700">
-                  Vía cercana: <strong>{viaNombre}</strong>.{" "}
-                  {caminoDificil
-                    ? "Si llueve fuerte, prevé cómo sacar tu producto con anticipación."
-                    : "Buen acceso para entrar y salir hacia la feria o agencia."}
-                </p>
-              </div>
+              <button
+                type="button"
+                onClick={() => setDetalleModal("cobertizo_terreno")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#009C00]/40 bg-[#D7E6C6]/60 p-4 text-left transition active:scale-[0.99] hover:bg-[#D7E6C6]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7E6C6] text-[#009C00]">
+                    <MapPin className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#009C00]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Tu Cobertizo y Terreno</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    Techo contra viento frío, zanjas en el corral y cuidado de punto fijo.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
             </div>
-          </div>
+          ) : (
+            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setDetalleModal("plagas")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FFD000] bg-[#FFF9DE]/70 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFF9DE]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFD000]/30 text-[#003462]">
+                    <Bug className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#003462]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Plagas y hojas</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    Revisa manchas en hojas, hongos o pudrición por exceso de humedad.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDetalleModal("salud")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FF287A]/40 bg-[#FFC4E1]/40 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFC4E1]/70"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFC4E1] text-[#FF287A]">
+                    <HeartPulse className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#FF287A]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Salud familiar</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    Cuidados contra gripe, tos y agua estancada cerca de tu hogar.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDetalleModal("zona")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#009C00]/40 bg-[#D7E6C6]/60 p-4 text-left transition active:scale-[0.99] hover:bg-[#D7E6C6]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7E6C6] text-[#009C00]">
+                    <MapPin className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#009C00]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">Tu terreno y época</div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    En qué etapa está tu campaña y si el agua corre o se junta en tu zona.
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    Ver consejos ›
+                  </div>
+                </div>
+              </button>
+            </div>
+          )}
         </section>
 
         {/* BLOQUE 4: CÓMO TE APOYA LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
