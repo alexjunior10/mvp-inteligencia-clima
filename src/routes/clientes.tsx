@@ -1729,31 +1729,74 @@ function PortalClientesPage() {
                     </>
                   )}
 
-                  {detalleModal === "frio" && (
-                    <div className="space-y-3">
-                      <p className="text-base font-extrabold text-[#003462]">
-                        {heladaFuerte
-                          ? "¡Cuidado! Vienen heladas fuertes en la madrugada."
-                          : nocheFria
-                          ? "¡Abrígate! Habrá noches frías cercanas a helada."
-                          : "Noches frescas y tranquilas, sin heladas fuertes."}
-                      </p>
-                      <div className="space-y-2">
-                        <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/70 p-3.5">
-                          <Sprout className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                  {detalleModal === "frio" && (() => {
+                    const min7d =
+                      pronostico7d.length > 0
+                        ? Math.min(...pronostico7d.map((d) => d.tmin))
+                        : typeof tel?.tminPronostico14d === "number"
+                        ? tel.tminPronostico14d
+                        : null;
+                    const max7d =
+                      pronostico7d.length > 0
+                        ? Math.max(...pronostico7d.map((d) => d.tmax))
+                        : null;
+
+                    const consejoPorTemp =
+                      actividad === "PECUARIO" && resumenPecuario
+                        ? resumenPecuario.queMirar[0] || resumenPecuario.resumen
+                        : actividad === "AGRICOLA" && afectacionProd
+                        ? afectacionProd.queMirar[0] || afectacionProd.resumen
+                        : heladaFuerte
+                        ? "Abriga tuberías, protege mercadería sensible al frío y evita madrugar sin abrigo."
+                        : nocheFria
+                        ? "Madrugadas frías: ten ropa de abrigo lista y cuida depósitos ventilados."
+                        : "Temperatura tranquila de día y noche para trabajar con normalidad.";
+
+                    return (
+                      <div className="space-y-3">
+                        <p className="text-base font-extrabold text-[#003462]">
+                          {heladaFuerte
+                            ? "¡Cuidado! Vienen heladas fuertes en la madrugada."
+                            : nocheFria
+                            ? "¡Abrígate! Habrá noches frías cercanas a helada."
+                            : "Noches frescas y tranquilas, sin heladas fuertes."}
+                        </p>
+
+                        {(min7d !== null || max7d !== null) && (
+                          <div className="grid grid-cols-2 gap-2.5">
+                            {min7d !== null && (
+                              <div className="rounded-xl border border-sky-200 bg-[#F2FBFF] p-3 text-center">
+                                <div className="text-[11px] font-bold uppercase text-slate-500">
+                                  Mínima (madrugada)
+                                </div>
+                                <div className="mt-0.5 text-2xl font-black text-[#003462]">
+                                  {Math.round(min7d)} °C
+                                </div>
+                              </div>
+                            )}
+                            {max7d !== null && (
+                              <div className="rounded-xl border border-amber-200 bg-[#FFF9DE]/70 p-3 text-center">
+                                <div className="text-[11px] font-bold uppercase text-slate-500">
+                                  Máxima (de día)
+                                </div>
+                                <div className="mt-0.5 text-2xl font-black text-[#003462]">
+                                  {Math.round(max7d)} °C
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
+                        <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/80 p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
                           <span>
-                            <strong>En tu chacra:</strong> sube tierra al pie de la planta (aporque) y protege brotes tiernos.
-                          </span>
-                        </div>
-                        <div className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
-                          <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
-                          <span>
-                            <strong>Con tus animales:</strong> guarda a las crías bajo techo seco en la noche y ten forraje limpio.
+                            <strong className="text-[#003462]">Según esta temperatura:</strong>{" "}
+                            {consejoPorTemp}
                           </span>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    );
+                  })()}
 
                   {detalleModal === "rio" && (
                     <div className="space-y-3">
