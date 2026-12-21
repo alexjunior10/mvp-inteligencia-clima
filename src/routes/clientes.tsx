@@ -1609,214 +1609,305 @@ function PortalClientesPage() {
         </footer>
       </main>
 
-      {/* PANEL DESPLEGABLE (BOTTOM-SHEET EN MÓVIL / MODAL EN WEB) PARA PROFUNDIZAR EN CADA ALERTA */}
-      {detalleModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4"
-          onClick={() => setDetalleModal(null)}
-        >
+      {/* PANEL DESPLEGABLE (BOTTOM-SHEET EN MÓVIL / MODAL EN WEB) CON IMAGEN, LETRA GRANDE Y TONO CERCANO */}
+      {detalleModal && (() => {
+        const modalFoto =
+          detalleModal === "plagas" ||
+          detalleModal === "zona" ||
+          detalleModal === "pastos_forraje" ||
+          detalleModal === "salud_ganado" ||
+          detalleModal === "cobertizo_terreno"
+            ? fotoActividad
+            : detalleModal === "salud"
+            ? "/images/clientes/asesor-pyme.jpg"
+            : actividad === "PECUARIO"
+            ? "/images/clientes/pecuario-vacas.jpg"
+            : "/images/clientes/chacra-cultivos.jpg";
+
+        const modalFotoPos = detalleModal === "salud" ? "object-[center_15%]" : "object-center";
+
+        const modalTitulo =
+          detalleModal === "lluvias"
+            ? "Lluvias de los próximos 7 días"
+            : detalleModal === "frio"
+            ? "Frío y heladas en la madrugada"
+            : detalleModal === "rio"
+            ? "Cuidado con ríos y quebradas"
+            : detalleModal === "caminos"
+            ? "Caminos y salida a la feria"
+            : detalleModal === "plagas"
+            ? "Cuida las hojas y evita plagas"
+            : detalleModal === "salud"
+            ? "Cuida la salud de tu familia"
+            : detalleModal === "zona"
+            ? "Tu terreno y época del cultivo"
+            : detalleModal === "pastos_forraje"
+            ? "Pastos, avena y alfalfa"
+            : detalleModal === "salud_ganado"
+            ? "Salud de tu ganado y crías"
+            : "Tu cobertizo y terreno";
+
+        return (
           <div
-            className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 sm:items-center sm:p-4"
+            onClick={() => setDetalleModal(null)}
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-base font-black text-[#003462]">
-                {detalleModal === "lluvias" && "Pronóstico de Lluvias (Próximos 7 días)"}
-                {detalleModal === "frio" && "Temperatura y Frío en las Noches"}
-                {detalleModal === "rio" && "Ríos y Quebradas Cercanas"}
-                {detalleModal === "caminos" && "Caminos y Salida al Mercado"}
-                {detalleModal === "plagas" && "Cuidado de Hojas, Plagas y Cultivo"}
-                {detalleModal === "salud" && "Cuidado de la Salud Familiar"}
-                {detalleModal === "zona" && "Resumen de tu Terreno y Época"}
-                {detalleModal === "pastos_forraje" && "Pastos, Avena y Alfalfa"}
-                {detalleModal === "salud_ganado" && "Salud de tu Ganado y Crías"}
-                {detalleModal === "cobertizo_terreno" && "Tu Cobertizo y Terreno"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setDetalleModal(null)}
-                className="rounded-full bg-slate-100 p-1.5 text-slate-700 hover:bg-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-4 space-y-3 text-xs text-slate-700">
-              {detalleModal === "lluvias" && (
-                <>
-                  <p>
-                    Así se ven los próximos 7 días en <strong>{distritoActual.distrito.split(" (")[0]}</strong>:
-                  </p>
-                  {pronostico7d.length > 0 ? (
-                    <div className="space-y-2">
-                      {pronostico7d.map((d) => {
-                        const info = getLluviaDiaSimple(d.pptMm);
-                        return (
-                          <div
-                            key={d.fecha}
-                            className={`flex items-center justify-between rounded-xl border px-3 py-2.5 ${info.color}`}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              {info.tipo === "fuerte" ? (
-                                <CloudRain className="h-5 w-5" />
-                              ) : info.tipo === "mod" || info.tipo === "lig" ? (
-                                <CloudDrizzle className="h-5 w-5" />
-                              ) : (
-                                <Sun className="h-5 w-5" />
-                              )}
-                              <span className="font-extrabold capitalize">{d.etiquetaDia}</span>
-                            </div>
-                            <span className="font-bold">{info.label}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p>Se esperan lluvias de temporada; revisa tus zanjas para evitar agua empozada.</p>
-                  )}
-                </>
-              )}
-
-              {detalleModal === "frio" && (
-                <div className="space-y-2">
-                  <p className="text-sm font-bold text-[#003462]">
-                    {heladaFuerte
-                      ? "Se esperan heladas en la madrugada."
-                      : nocheFria
-                      ? "Habrá noches frías cercanas a helada."
-                      : "Noches frescas o templadas sin heladas."}
-                  </p>
-                  <p>
-                    • En chacra: sube tierra al pie de la planta (aporque) y cuida brotes tiernos.
-                  </p>
-                  <p>
-                    • En ganado: guarda a las crías bajo techo seco y asegura forraje limpio.
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "rio" && (
-                <div className="space-y-2">
-                  <p>
-                    Cauce identificado más cercano: <strong>{rioNombre}</strong>.
-                  </p>
-                  <p>
-                    {rioCerca
-                      ? "Al estar cerca de un río o quebrada, cuando llueve fuerte en las partes altas el agua puede subir rápido. Mantén bordos firmes y no dejes sacos ni animales en la orilla."
-                      : "No tienes un cauce pegado encima, pero siempre revisa las acequias o quebradas de paso antes de cruzar cuando llueve."}
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "caminos" && (
-                <div className="space-y-2">
-                  <p>
-                    Vía principal más cercana: <strong>{viaNombre}</strong>.
-                  </p>
-                  <p>
-                    {caminoDificil
-                      ? "El acceso es por trocha rural; si llueve seguido puede ponerse barroso o cerrarse temporalmente. Coordina con tiempo la salida de tu cosecha."
-                      : "Tienes acceso cercano a vía principal. Si llueve fuerte, maneja con precaución por posibles derrumbes menores en ruta."}
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "plagas" && (
-                <div className="space-y-2">
-                  <p className="font-bold text-[#003462]">
-                    {resultado?.impactoAmpliado?.tarjeta2?.titulo || "Cuidado del cultivo o crianza"}
-                  </p>
-                  <p>
-                    {resultado?.impactoAmpliado?.tarjeta2?.detalle ||
-                      "Con la humedad y cambios de temperatura pueden aparecer manchas en hojas o pudrición si queda agua estancada."}
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "salud" && (
-                <div className="space-y-2">
-                  <p className="font-bold text-[#003462]">Cuidado de tu familia</p>
-                  <p>
-                    {resultado?.impactoAmpliado?.tarjeta3?.detalle ||
-                      "Con lluvias y frío aumentan las gripes, tos y molestias por agua estancada. Abrígate bien y evita pozas cerca de casa."}
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "zona" && (
-                <div className="space-y-2">
-                  {productoSel && (
-                    <p>
-                      <strong>Época del cultivo:</strong> {productoSel.getEpocaSimple(mesActual, zonaSlug)}
-                    </p>
-                  )}
-                  <p>
-                    <strong>Cultivos o rubros de la zona:</strong>{" "}
-                    {resultado?.impactoAmpliado?.tarjeta1?.detalle ||
-                      "Cuida drenajes y reserva tus insumos con anticipación."}
-                  </p>
-                </div>
-              )}
-
-              {detalleModal === "pastos_forraje" && crianzaSel && climaCtx && (
-                <div className="space-y-2.5">
-                  <p className="font-bold text-[#003462]">
-                    {crianzaSel.getDetallePastos(climaCtx).titulo}
-                  </p>
-                  <ul className="space-y-2">
-                    {crianzaSel.getDetallePastos(climaCtx).puntos.map((p, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {detalleModal === "salud_ganado" && crianzaSel && climaCtx && (
-                <div className="space-y-2.5">
-                  <p className="font-bold text-[#003462]">
-                    {crianzaSel.getDetalleSalud(climaCtx).titulo}
-                  </p>
-                  <ul className="space-y-2">
-                    {crianzaSel.getDetalleSalud(climaCtx).puntos.map((p, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#FF287A]" />
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {detalleModal === "cobertizo_terreno" && crianzaSel && climaCtx && (
-                <div className="space-y-2.5">
-                  <p className="font-bold text-[#003462]">
-                    {crianzaSel.getDetalleCobertizo(climaCtx).titulo}
-                  </p>
-                  <ul className="space-y-2">
-                    {crianzaSel.getDetalleCobertizo(climaCtx).puntos.map((p, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#009C00]" />
-                        <span>{p}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setDetalleModal(null)}
-              className="mt-5 h-[50px] w-full rounded-[8px] bg-[#003462] text-sm font-bold text-white hover:bg-[#0A497F]"
+            <div
+              className="max-h-[88vh] w-full max-w-lg overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-2xl"
+              onClick={(e) => e.stopPropagation()}
             >
-              Listo / Volver
-            </button>
+              {/* CABECERA VISUAL CON FOTO REAL + AYNI */}
+              <div className="relative h-36 w-full sm:h-40">
+                <img
+                  src={modalFoto}
+                  alt={modalTitulo}
+                  className={`h-full w-full object-cover ${modalFotoPos}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#003462]/90 via-[#003462]/30 to-transparent" />
+                <button
+                  type="button"
+                  onClick={() => setDetalleModal(null)}
+                  className="absolute right-3 top-3 rounded-full bg-white/90 p-2 text-[#003462] shadow-md hover:bg-white"
+                  aria-label="Cerrar"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <div className="absolute bottom-3 left-4 right-4 flex items-center gap-2.5">
+                  <img
+                    src="/images/clientes/ayni-avatar.jpg"
+                    alt="Ayni"
+                    className="h-10 w-10 shrink-0 rounded-full border-2 border-[#FFD000] bg-[#E0F7FF] object-cover"
+                  />
+                  <div>
+                    <span className="inline-block rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#003462]">
+                      Consejo de Ayni
+                    </span>
+                    <h3 className="text-lg font-black leading-tight text-white sm:text-xl">
+                      {modalTitulo}
+                    </h3>
+                  </div>
+                </div>
+              </div>
+
+              {/* CONTENIDO LEGIBLE Y DIRECTO */}
+              <div className="max-h-[calc(88vh-10rem)] overflow-y-auto p-5">
+                <div className="space-y-3.5 text-sm leading-relaxed text-[#131927] sm:text-[15px]">
+                  {detalleModal === "lluvias" && (
+                    <>
+                      <p className="font-bold text-[#003462]">
+                        Así viene la lluvia esta semana en {distritoActual.distrito.split(" (")[0]}:
+                      </p>
+                      {pronostico7d.length > 0 ? (
+                        <div className="space-y-2">
+                          {pronostico7d.map((d) => {
+                            const info = getLluviaDiaSimple(d.pptMm);
+                            return (
+                              <div
+                                key={d.fecha}
+                                className={`flex items-center justify-between rounded-xl border px-3.5 py-3 ${info.color}`}
+                              >
+                                <div className="flex items-center gap-2.5">
+                                  {info.tipo === "fuerte" ? (
+                                    <CloudRain className="h-5 w-5" />
+                                  ) : info.tipo === "mod" || info.tipo === "lig" ? (
+                                    <CloudDrizzle className="h-5 w-5" />
+                                  ) : (
+                                    <Sun className="h-5 w-5" />
+                                  )}
+                                  <span className="font-extrabold capitalize">{d.etiquetaDia}</span>
+                                </div>
+                                <span className="font-bold">{info.label}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="rounded-xl bg-[#F2FBFF] p-3.5">
+                          Se esperan lluvias de temporada; limpia tus zanjas para que no se junte el agua.
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {detalleModal === "frio" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {heladaFuerte
+                          ? "¡Cuidado! Vienen heladas fuertes en la madrugada."
+                          : nocheFria
+                          ? "¡Abrígate! Habrá noches frías cercanas a helada."
+                          : "Noches frescas y tranquilas, sin heladas fuertes."}
+                      </p>
+                      <div className="space-y-2">
+                        <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/70 p-3.5">
+                          <Sprout className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            <strong>En tu chacra:</strong> sube tierra al pie de la planta (aporque) y protege brotes tiernos.
+                          </span>
+                        </div>
+                        <div className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
+                          <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            <strong>Con tus animales:</strong> guarda a las crías bajo techo seco en la noche y ten forraje limpio.
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "rio" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        Cerca de ti pasa: {rioNombre}
+                      </p>
+                      <div className="rounded-xl bg-[#F2FBFF] p-3.5">
+                        {rioCerca
+                          ? "Cuando llueve fuerte arriba, el agua puede subir de golpe. No dejes sacos ni animales amarrados en la orilla."
+                          : "No estás pegado a un río grande, pero antes de cruzar cualquier acequia o quebrada revisa que no venga cargada."}
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "caminos" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        Tu salida cercana: {viaNombre}
+                      </p>
+                      <div className="rounded-xl bg-[#FFF9DE]/70 p-3.5">
+                        {caminoDificil
+                          ? "Tu salida es por trocha rural; si llueve seguido puede ponerse barrosa. Coordina con tiempo cómo sacar tu producto o leche."
+                          : "Tienes buen acceso hacia la vía principal y feria. Si llueve fuerte, sal temprano y maneja con cuidado."}
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "plagas" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {productoSel
+                          ? `Qué vigilar en tu ${productoSel.nombre} esta semana`
+                          : "Qué vigilar en tus plantas esta semana"}
+                      </p>
+                      <div className="rounded-xl bg-[#FFF9DE]/70 p-3.5">
+                        {resultado?.impactoAmpliado?.tarjeta2?.detalle ||
+                          "Con la humedad y cambios de frío a sol salen manchas oscuras u hongos en las hojas."}
+                      </div>
+                      <div className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/45 p-3.5">
+                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
+                        <span>
+                          Camina tu chacra en la mañana, revisa debajo de las hojas y limpia zanjas si se junta agua.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "salud" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        Primero está la salud de tu familia
+                      </p>
+                      <div className="rounded-xl bg-[#FFC4E1]/30 p-3.5">
+                        {resultado?.impactoAmpliado?.tarjeta3?.detalle ||
+                          "Con lluvias y madrugadas frías aumentan la tos, gripe y molestias. Abríguense bien al salir temprano."}
+                      </div>
+                      <div className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
+                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                        <span>
+                          Evita charcos cerca de casa y toma siempre agua hervida o limpia.
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "zona" && (
+                    <div className="space-y-3">
+                      {productoSel && (
+                        <div className="rounded-xl bg-[#D7E6C6]/55 p-3.5">
+                          <strong className="text-[#003462]">Época de tu cultivo:</strong>{" "}
+                          {productoSel.getEpocaSimple(mesActual, zonaSlug)}
+                        </div>
+                      )}
+                      <div className="rounded-xl bg-[#F2FBFF] p-3.5">
+                        <strong className="text-[#003462]">En tu terreno:</strong>{" "}
+                        {tc?.topografiaLocal?.posicionRelativa === "fondo_quebrada"
+                          ? "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias."
+                          : tc?.topografiaLocal?.posicionRelativa === "zona_alta"
+                          ? "Parte alta: el agua corre hacia abajo y no se empoza."
+                          : "Terreno parejo: asegúrate de que el agua tenga salida fuera de tu parcela."}
+                      </div>
+                    </div>
+                  )}
+
+                  {detalleModal === "pastos_forraje" && crianzaSel && climaCtx && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {crianzaSel.getDetallePastos(climaCtx).titulo}
+                      </p>
+                      <ul className="space-y-2.5">
+                        {crianzaSel.getDetallePastos(climaCtx).puntos.map((p, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/60 p-3.5"
+                          >
+                            <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
+                            <span>{p}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {detalleModal === "salud_ganado" && crianzaSel && climaCtx && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {crianzaSel.getDetalleSalud(climaCtx).titulo}
+                      </p>
+                      <ul className="space-y-2.5">
+                        {crianzaSel.getDetalleSalud(climaCtx).puntos.map((p, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 rounded-xl bg-[#FFC4E1]/30 p-3.5"
+                          >
+                            <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#FF287A]" />
+                            <span>{p}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {detalleModal === "cobertizo_terreno" && crianzaSel && climaCtx && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {crianzaSel.getDetalleCobertizo(climaCtx).titulo}
+                      </p>
+                      <ul className="space-y-2.5">
+                        {crianzaSel.getDetalleCobertizo(climaCtx).puntos.map((p, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/50 p-3.5"
+                          >
+                            <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
+                            <span>{p}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setDetalleModal(null)}
+                  className="mt-5 h-[50px] w-full rounded-[8px] bg-[#003462] text-base font-bold text-white hover:bg-[#0A497F]"
+                >
+                  Listo / Volver
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }
