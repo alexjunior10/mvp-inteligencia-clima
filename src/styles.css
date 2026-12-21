@@ -71,7 +71,7 @@
   --color-risk-neutral: var(--risk-neutral);
   --color-risk-neutral-soft: var(--risk-neutral-soft);
 
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Lato", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Lora", ui-serif, Georgia, serif;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.03);
@@ -81,30 +81,30 @@
 :root {
   --radius: 0.5rem;
 
-  --navy-deep: oklch(0.22 0.055 262);
-  --navy: oklch(0.26 0.055 262);
-  --brand-blue: #1F6C9F;
-  --brand-blue-soft: #E1F3FE;
+  --navy-deep: #000B26;
+  --navy: #003462;
+  --brand-blue: #0A497F;
+  --brand-blue-soft: #C7F2FF;
 
-  --background: #F7F6F3;
-  --foreground: #1F2328;
+  --background: #F7F8FA;
+  --foreground: #131927;
   --card: #FFFFFF;
-  --card-foreground: #1F2328;
+  --card-foreground: #131927;
   --popover: #FFFFFF;
-  --popover-foreground: #1F2328;
-  --primary: #111111;
+  --popover-foreground: #131927;
+  --primary: #003462;
   --primary-foreground: #FFFFFF;
-  --secondary: #F2F1ED;
-  --secondary-foreground: #1F2328;
-  --muted: #F4F3EF;
+  --secondary: #F2F4F7;
+  --secondary-foreground: #131927;
+  --muted: #F4F5F7;
   --muted-foreground: #6B6E72;
-  --accent: #E1F3FE;
-  --accent-foreground: #1F6C9F;
-  --destructive: #9F2F2D;
+  --accent: #C7F2FF;
+  --accent-foreground: #003462;
+  --destructive: #FF4134;
   --destructive-foreground: #FFFFFF;
-  --border: #EAEAEA;
-  --input: #E2E2DF;
-  --ring: #1F6C9F;
+  --border: #DBDCDF;
+  --input: #DBDCDF;
+  --ring: #00C8FF;
 
   --risk-very-high: oklch(0.53 0.22 25);
   --risk-very-high-soft: oklch(0.95 0.035 25);
@@ -127,21 +127,35 @@
   --chart-4: oklch(0.72 0.16 76);
   --chart-5: oklch(0.55 0.21 25);
 
-  --sidebar: oklch(0.22 0.055 262);
-  --sidebar-foreground: oklch(0.92 0.015 250);
-  --sidebar-primary: oklch(0.55 0.15 252);
-  --sidebar-primary-foreground: oklch(0.99 0.003 247);
-  --sidebar-accent: oklch(0.3 0.07 262);
-  --sidebar-accent-foreground: oklch(0.99 0.003 247);
-  --sidebar-border: oklch(0.35 0.05 262);
-  --sidebar-ring: oklch(0.55 0.15 252);
+  --sidebar: #003462;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #00C8FF;
+  --sidebar-primary-foreground: #003462;
+  --sidebar-accent: #0A497F;
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: #366E9F;
+  --sidebar-ring: #00C8FF;
 
-  /* Colores Oficiales Caja Los Andes */
+  /* Tokens Oficiales Los Andes Design System (Figma) */
   --losandes-celeste: #00C8FF;
+  --losandes-celeste-50: #C7F2FF;
+  --losandes-celeste-100: #64DDFF;
+  --losandes-celeste-300: #00B3FF;
+  --losandes-celeste-400: #009DFF;
   --losandes-azul: #003462;
-  --losandes-magenta: #FF287A;
+  --losandes-azul-600: #0A497F;
+  --losandes-azul-500: #366E9F;
+  --losandes-magenta: #FD849D;
   --losandes-amarillo: #FFD000;
+  --losandes-amarillo-50: #FFF9DE;
+  --losandes-naranja: #FE7817;
   --losandes-verde: #009C00;
+  --losandes-verde-50: #D7E6C6;
+  --losandes-rojo: #FF4134;
+  --losandes-rojo-50: #F8DADC;
+  --losandes-grey-200: #DBDCDF;
+  --losandes-disable: #B1B3B9;
+  --losandes-text: #131927;
 }
 
 .dark {
