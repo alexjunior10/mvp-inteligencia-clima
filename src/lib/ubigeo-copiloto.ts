@@ -117,12 +117,9 @@ export const DEPARTAMENTOS_UBIGEO: string[] = Array.from(
 ).sort((a, b) => a.localeCompare(b, 'es'));
 
 export const DEPARTAMENTOS_CLIENTES_ORDEN = [
-  'Cajamarca',
-  'Lambayeque',
-  'Junín',
-  'Pasco',
-  'Cusco',
   'Puno',
+  'Cajamarca',
+  'Cusco',
 ] as const;
 
 export type DepartamentoClientes = (typeof DEPARTAMENTOS_CLIENTES_ORDEN)[number];

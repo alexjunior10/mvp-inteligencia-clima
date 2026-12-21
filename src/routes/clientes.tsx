@@ -502,14 +502,21 @@ function PortalClientesPage() {
       <div className="flex min-h-screen flex-col bg-[#E6F4FB] pb-5 text-[#131927]">
         <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] text-white shadow-sm">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3.5">
-            <div>
-              <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
-                <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
-                <span>Los Andes · Ayni Clima</span>
+            <div className="flex items-center gap-3">
+              <img
+                src="/images/clientes/ayni-avatar.jpg"
+                alt="Ayni Climático"
+                className="h-11 w-11 shrink-0 rounded-full border-2 border-[#00C8FF] bg-[#E0F7FF] object-cover"
+              />
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
+                  <DestelloLosAndes color="#FFD000" className="h-4 w-4 shrink-0" />
+                  <span>Los Andes · Ayni Climático</span>
+                </div>
+                <h1 className="mt-0.5 text-base font-extrabold leading-tight sm:text-xl">
+                  Tu aviso semanal de clima
+                </h1>
               </div>
-              <h1 className="mt-0.5 text-base font-extrabold leading-tight sm:text-xl">
-                Tu aviso semanal de clima
-              </h1>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-[#FFD000]">
               Paso {pasoOnboarding} de 3
@@ -983,10 +990,17 @@ function PortalClientesPage() {
 
     return (
       <div className="flex min-h-screen flex-col bg-[#F2FBFF] text-[#131927]">
-        <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] px-4 py-3.5 text-center text-white">
-          <div className="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00C8FF]">
-            <DestelloLosAndes color="#FFD000" className="h-4 w-4" />
-            <span>Los Andes · Ayni Clima</span>
+        <header className="border-b-4 border-b-[#00C8FF] bg-[#003462] px-4 py-3 text-white">
+          <div className="mx-auto flex max-w-md items-center justify-center gap-2.5">
+            <img
+              src="/images/clientes/ayni-avatar.jpg"
+              alt="Ayni Climático"
+              className="h-9 w-9 shrink-0 rounded-full border-2 border-[#00C8FF] bg-[#E0F7FF] object-cover"
+            />
+            <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#00C8FF]">
+              <DestelloLosAndes color="#FFD000" className="h-4 w-4" />
+              <span>Los Andes · Ayni Climático</span>
+            </div>
           </div>
         </header>
 
@@ -1055,14 +1069,14 @@ function PortalClientesPage() {
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4">
           <div className="flex items-center gap-3">
             <img
-              src="/images/clientes/asesor-papa.jpg"
-              alt="Los Andes"
-              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#00C8FF] object-cover"
+              src="/images/clientes/ayni-avatar.jpg"
+              alt="Ayni Climático"
+              className="h-12 w-12 shrink-0 rounded-full border-2 border-[#00C8FF] bg-[#E0F7FF] object-cover"
             />
             <div>
               <div className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#00C8FF]">
                 <DestelloLosAndes color="#FFD000" className="h-3.5 w-3.5 shrink-0" />
-                <span>Los Andes · Ayni Clima</span>
+                <span>Los Andes · Ayni Climático</span>
               </div>
               <h1 className="text-lg font-black leading-tight sm:text-xl">{tituloZona}</h1>
               <p className="text-xs text-sky-100">
