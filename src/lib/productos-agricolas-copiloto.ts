@@ -314,15 +314,15 @@ export const PRODUCTOS_AGRICOLAS_COPILOTO: ProductoAgricolaInfo[] = [
       "La piña tiene cosecha escalonada según cuándo sembró cada lote (confirmar con el cliente qué mes sale su lote principal).",
     getAfectacionSimple: ({ lluviaFuerte, lluviaModerada }) => ({
       titulo: lluviaFuerte || lluviaModerada
-        ? "Lluvia intensa puede podrir el cogollo y la raíz de la piña"
+        ? "Lluvia intensa puede podrir la raíz y meter gusanillos en la piña"
         : "Piñal en condición estable",
       resumen:
         lluviaFuerte || lluviaModerada
-          ? "Con lluvias muy fuertes como las de Aucayacu, si la piña está en terreno plano sin camellones altos, el agua pudre el corazón de la planta y la raíz."
+          ? "Con lluvias muy fuertes, si la piña queda en terreno plano sin camellones altos, el agua pudre la raíz y aparecen gusanillos por dentro (por fuera se ve sana, pero por dentro se pone negra)."
           : "Con drenaje limpio, la piña resiste bien la humedad normal de selva alta.",
       queMirar: [
         "Ver que la piña esté sembrada en camellones o surcos altos con zanja al costado.",
-        "Revisar si hay plantas amarillas o con cogollo podrido en las partes bajas.",
+        "Revisar si hay plantas amarillas o frutos con puntos blandos (por dentro pueden ponerse negros).",
         "Confirmar si tiene comprador y camino transitable para sacar la fruta.",
       ],
     }),
@@ -343,16 +343,16 @@ export const PRODUCTOS_AGRICOLAS_COPILOTO: ProductoAgricolaInfo[] = [
     },
     getAfectacionSimple: ({ lluviaFuerte, lluviaModerada }) => ({
       titulo: lluviaFuerte || lluviaModerada
-        ? "Lluvia con viento puede tumbar cañas; cuidar gusano del cogollo"
+        ? "Lluvias seguidas: cuida la estabilidad de tus plantas"
         : "Maizal en desarrollo normal",
       resumen:
         lluviaFuerte || lluviaModerada
-          ? "El agua abundante en suelo blando más viento fuerte puede tumbar las cañas ('acame'). En selva, si alternan lluvias y sol fuerte, aparece el gusano cogollero."
-          : "Clima favorable si mantiene buena limpieza de maleza y agua suficiente.",
+          ? "Con el suelo blando y el peso de las mazorcas, las cañas pueden inclinarse o caerse. Evita el exceso de agua para mantener el tallo firme."
+          : "Clima favorable si mantienes buena limpieza de maleza y agua suficiente (riego interdiario si hay días secos).",
       queMirar: [
-        "Revisar que la parte baja de la chacra no quede inundada.",
-        "Ver si hay hojas comidas en el cogollo (gusano).",
-        "Confirmar si tiene espacio bajo techo para secar las mazorcas.",
+        "Revisa que la parte baja de la chacra no quede inundada y cierra el riego si llueve fuerte.",
+        "Asegura un buen aporque al pie de la planta para que el tallo resista mejor el viento.",
+        "Prepara un espacio bajo techo para secar tus mazorcas si sigue lloviendo.",
       ],
     }),
   },

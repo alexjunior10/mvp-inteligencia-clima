@@ -41,6 +41,33 @@ import {
   type CrianzaPecuariaId,
 } from "../lib/pecuario-clientes";
 import { getDatoCuriosoLocalidad } from "../lib/datos-curiosos-localidad";
+import {
+  esDistritoAimara,
+  formatDiaCortoAimara,
+  getAfectacionCultivoAimara,
+  getConsejoTemperaturaAimara,
+  getCrianzaTextosAimara,
+  getDatoCuriosoAimara,
+  getLluviaDiaAimara,
+  getNombreCrianzaAimara,
+  getNombreCultivoAimara,
+  getPlagasAimara,
+  getSaludFamiliarAimara,
+  type IdiomaClientes,
+} from "../lib/aimara-clientes";
+import {
+  esDistritoQuechua,
+  formatDiaCortoQuechua,
+  getAfectacionCultivoQuechua,
+  getConsejoTemperaturaQuechua,
+  getCrianzaTextosQuechua,
+  getDatoCuriosoQuechua,
+  getLluviaDiaQuechua,
+  getNombreCrianzaQuechua,
+  getNombreCultivoQuechua,
+  getPlagasQuechua,
+  getSaludFamiliarQuechua,
+} from "../lib/quechua-clientes";
 
 export const Route = createFileRoute("/clientes")({
   component: PortalClientesPage,
@@ -179,25 +206,100 @@ interface LugarSugerido {
   lng: number;
 }
 
-/** Convierte textos pensados para asesor ("Ver en la visita...", "Preguntar si...") en trato directo al cliente ("tú"). */
+/** Convierte textos pensados para asesor ("Ver en la visita...", "Preguntar si...", "(confirmar con el cliente...)") en trato directo natural al cliente ("tú"). */
 function adaptarTextoParaCliente(texto: string): string {
   return texto
+    .replace(/\s*\(confirmar[^)]*\)/gi, "")
     .replace(/^Ver en la visita si\s+/i, "Revisa si ")
-    .replace(/^Entrar al cacaotal y ver si el cliente\s+/i, "Entra a tu cacaotal y revisa si ")
-    .replace(/^Preguntar si ya\s+/i, "Asegúrate de si ya ")
-    .replace(/^Preguntar si\s+/i, "Ten en cuenta si ")
-    .replace(/^Preguntar cómo\s+/i, "Ten previsto cómo ")
+    .replace(/^Entrar al cacaotal y ver si el cliente\s+/i, "Revisa tu cacaotal y ")
+    .replace(/^Preguntar si ya aporcó alto/i, "Revisa si ya aporcaste alto")
+    .replace(/^Preguntar si ya fumigó esta semana contra la rancha y si tiene plata para repetir si sigue lloviendo\.?/i, "Revisa si ya fumigaste esta semana contra la rancha y prevé repetir si sigue lloviendo.")
+    .replace(/^Preguntar si ya tiene\s+/i, "Asegura ")
+    .replace(/^Preguntar si ya\s+/i, "Revisa si ya ")
+    .replace(/^Preguntar si ponen\s+/i, "Pon ")
+    .replace(/^Preguntar si vende en\s+/i, "Define si venderás en ")
+    .replace(/^Preguntar si corta\s+/i, "Corta ")
+    .replace(/^Preguntar cómo saca el arroz en cáscara: si el camino o puente se corta con lluvia, se queda sin vender a tiempo\.?/i, "Planifica cómo sacar tu arroz en cáscara: si el camino o puente se corta con lluvia, podrías retrasar la venta.")
+    .replace(/^Preguntar dónde va a trillar y secar\s+/i, "Asegura dónde trillar y secar ")
+    .replace(/^Preguntar dónde seca el cacao: si tiene secador o techo para que no se malogre con la lluvia\.?/i, "Asegura dónde secar tu cacao (secador o techo) para que no se malogre con la lluvia.")
     .replace(/^Preguntar dónde\s+/i, "Asegura dónde ")
-    .replace(/^Confirmar si\s+/i, "Asegúrate de si ")
-    .replace(/^Confirmar fecha\s+/i, "Ten clara la fecha ")
-    .replace(/^Confirmar\s+/i, "Verifica ")
+    .replace(/^Preguntar si\s+/i, "Revisa si ")
+    .replace(/^Preguntar cómo\s+/i, "Planifica cómo ")
+    .replace(/^Confirmar si tiene\s+/i, "Asegura ")
+    .replace(/^Confirmar si el\s+/i, "Revisa si el ")
+    .replace(/^Confirmar si la\s+/i, "Revisa si tu ")
+    .replace(/^Confirmar si\s+/i, "Revisa si ")
+    .replace(/^Confirmar que las fechas de cuota vayan\s+/i, "Procura que tus fechas de cuota vayan ")
+    .replace(/^Confirmar que\s+/i, "Revisa que ")
+    .replace(/^Confirmar fecha estimada de cosecha y si hay comprador seguro en la zona\.?/i, "Ten clara tu fecha estimada de cosecha y asegura comprador en la zona.")
+    .replace(/^Confirmar fecha de venta/i, "Ten presente tu fecha de venta")
+    .replace(/^Confirmar edad del cultivo y fecha de venta\.?/i, "Ten clara la edad de tu cultivo y tu fecha de venta.")
+    .replace(/^Confirmar transporte seguro y rápido a mercado\.?/i, "Asegura transporte rápido y seguro hacia el mercado.")
+    .replace(/^Confirmar aporque y estado sano de las hojas\.?/i, "Revisa el aporque y el estado sano de las hojas.")
+    .replace(/^Confirmar\s+/i, "Revisa ")
+    .replace(/^Asegurar que las fechas de pago coincidan con el mes en que realmente va a vender los sacos\.?/i, "Recuerda alinear tus fechas de pago con el mes en que realmente venderás tus sacos.")
+    .replace(/^Alinear el pago del crédito con la cosecha\.?/i, "Procura alinear el pago de tu crédito con tu cosecha.")
+    .replace(/^Verificar zanjas de salida de agua en la chacra\.?/i, "Revisa las zanjas de salida de agua en tu chacra.")
+    .replace(/^Verificar que la planta esté\s+/i, "Revisa que tu planta esté ")
+    .replace(/^Verificar que el yucal\s+/i, "Revisa que tu yucal ")
+    .replace(/^Verificar que\s+/i, "Revisa que ")
+    .replace(/^Ver si tiene invernadero, plástico o malla en buen estado \(no roto\)\.?/i, "Revisa que tu invernadero, plástico o malla esté en buen estado (sin roturas).")
     .replace(/^Ver si\s+/i, "Revisa si ")
+    .replace(/^Revisar acceso para sacar los sacos\.?/i, "Revisa el acceso para sacar tus sacos.")
     .replace(/^Revisar si\s+/i, "Revisa si ")
     .replace(/^Revisar que\s+/i, "Revisa que ")
+    .replace(/\bse queda sin vender\b/gi, "podrías retrasar tu venta")
     .replace(/\by el cliente gasta más\b/gi, "y terminas gastando más")
+    .replace(/\bda retorno rápido al productor\b/gi, "da retorno rápido para tu campaña")
     .replace(/\bcuando coseche\b/gi, "cuando coseches")
     .replace(/\bcon el cliente\b/gi, "en tu chacra")
-    .replace(/\bel cliente\b/gi, "tú");
+    .replace(/\bel cliente\b/gi, "tú")
+    .replace(/\s+\./g, ".")
+    .trim();
+}
+
+/** Recomendación específica de plagas y hojas según el cultivo elegido (evita mezclar papa con maíz u otros cultivos). */
+function getPlagasPorCultivoCliente(
+  productoId: string | undefined,
+  ctx: { lluviaFuerte: boolean; lluviaModerada: boolean; heladaFuerte: boolean }
+): string {
+  const hayLluvia = ctx.lluviaFuerte || ctx.lluviaModerada;
+  switch (productoId) {
+    case "maiz":
+      return hayLluvia
+        ? "Cómo detectarlo a tiempo: busca hojas amarillentas, con huequitos o bordes comidos por polillitas o gusanitos (en algunas zonas le llaman 'rancha'). Si ves este daño en el cogollo o en las hojas bajas, actúa antes de que avance y refuerza el abonamiento."
+        : "Al cambiar de lluvia a sol fuerte, abre suavemente el cogollo del maíz y revisa el envés de las hojas por si hay huequitos o larvas.";
+    case "papa":
+      return hayLluvia
+        ? "Con lluvias seguidas aparecen manchas oscuras y pudrición en las hojas de la papa ('rancha'), y el agua empozada puede malograr las papas bajo tierra."
+        : ctx.heladaFuerte
+        ? "Después de madrugadas con helada, la hoja de la papa se quema rápido y queda débil frente a hongos y plagas."
+        : "Vigila el envés de las hojas de tu papa por si ves manchas oscuras o picaduras cuando cambia de humedad a sol.";
+    case "pina":
+      return hayLluvia
+        ? "Señal clave en lluvia: aunque la piña se vea sana por fuera, los gusanillos pueden entrar y poner negra la pulpa por dentro. Revisa frutos con puntos blandos o plantas amarillas."
+        : "Mantén los surcos limpios de maleza y revisa que no queden frutos golpeados o con entradas de insectos.";
+    case "arroz":
+      return hayLluvia
+        ? "En arroz, el exceso de lluvia sin desfogue pudre la raíz y facilita hongos en las hojas; regula la salida de agua de tu poza."
+        : "Vigila manchas en las hojas y asegura el agua justa de riego sin dejar la poza completamente seca en floración.";
+    case "habas":
+    case "arveja":
+    case "frijol":
+      return hayLluvia
+        ? "Con tanta humedad aparecen manchas oscuras en hojas y vainas que hacen caer la flor y reducen el llenado del grano."
+        : ctx.heladaFuerte
+        ? "La helada fuerte o granizo quema las flores tiernas; revisa las matas al amanecer y fortalece la planta."
+        : "Revisa las hojas bajas por si aparecen manchas o insectos comiendo los brotes nuevos.";
+    case "quinua":
+      return hayLluvia
+        ? "Si llueve demasiado seguido, la panoja de la quinua puede mancharse con hongos; asegura buen desagüe en tu parcela."
+        : "Revisa las hojas y panojas en la mañana para detectar gusanos o pulgones a tiempo.";
+    default:
+      return hayLluvia
+        ? "Con varios días seguidos de lluvia y humedad salen manchas oscuras, hongos o huequitos en las hojas de tus plantas."
+        : "Con cambios de frío a sol revisa debajo de las hojas por si aparecen insectos, manchas o brotes amarillentos.";
+  }
 }
 
 function PortalClientesPage() {
@@ -214,6 +316,7 @@ function PortalClientesPage() {
   const [buscandoCaserio, setBuscandoCaserio] = useState(false);
 
   const [actividad, setActividad] = useState<ActividadCliente>("PECUARIO");
+  const [idioma, setIdioma] = useState<IdiomaClientes>("es");
   const [productoId, setProductoId] = useState<string>("papa");
   const [crianzaId, setCrianzaId] = useState<CrianzaPecuariaId>("vacas");
   const [crianzasSeleccionadas, setCrianzasSeleccionadas] = useState<CrianzaPecuariaId[]>(["vacas"]);
@@ -227,6 +330,72 @@ function PortalClientesPage() {
   const [resultado, setResultado] = useState<any>(null);
   const [pronostico7d, setPronostico7d] = useState<DiaPronosticoCliente[]>([]);
   const [detalleModal, setDetalleModal] = useState<DetalleModalTipo>(null);
+  const [modalAsesoria, setModalAsesoria] = useState(false);
+  const [leadNombre, setLeadNombre] = useState("");
+  const [leadTelefono, setLeadTelefono] = useState("");
+  const [leadMotivo, setLeadMotivo] = useState<"pago" | "cosecha" | "ambos">("ambos");
+  const [leadMensaje, setLeadMensaje] = useState("");
+  const [leadError, setLeadError] = useState<string | null>(null);
+  const [leadEnviado, setLeadEnviado] = useState(false);
+  const [leadConsentimiento, setLeadConsentimiento] = useState(true);
+  const [leadEnviando, setLeadEnviando] = useState(false);
+
+  const getClienteDeviceId = () => {
+    try {
+      const key = "los_andes_cliente_device_id";
+      let id = localStorage.getItem(key);
+      if (!id) {
+        id = `cli_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+        localStorage.setItem(key, id);
+      }
+      return id;
+    } catch {
+      return "cli_anon";
+    }
+  };
+
+  const trackEventoCliente = (
+    accion: "consulta" | "modal" | "cta_credito" | "cta_seguro" | "solicitud_asesoria",
+    extra?: Record<string, unknown>
+  ) => {
+    const latActual =
+      usarGps && gpsCoords ? gpsCoords.lat : caserioSel ? caserioSel.lat : distritoActual.lat;
+    const lngActual =
+      usarGps && gpsCoords ? gpsCoords.lng : caserioSel ? caserioSel.lng : distritoActual.lng;
+    const prodActual =
+      actividad === "AGRICOLA"
+        ? getProductoAgricolaById(productoId)?.nombre || null
+        : actividad === "PECUARIO"
+        ? getCrianzaPecuariaById(crianzaId)?.nombre || null
+        : null;
+    const payload = {
+      accion,
+      deviceId: getClienteDeviceId(),
+      departamento: distritoActual.departamento,
+      provincia: distritoActual.provincia,
+      distrito: distritoActual.distrito,
+      caserio: caserioSel?.label || null,
+      actividad,
+      producto: prodActual,
+      idioma: esAimara ? "ay" : esQuechua ? "qu" : "es",
+      lat: latActual,
+      lng: lngActual,
+      modoUbicacion: usarGps ? "gps" : caserioSel ? "coordenada" : "distrito",
+      ...extra,
+    };
+    return fetch("/api/v1/clientes/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(() => null);
+  };
+
+  useEffect(() => {
+    if (detalleModal && paso === "resultado") {
+      void trackEventoCliente("modal", { modalTipo: detalleModal });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detalleModal]);
 
   const distritosDepartamento = useMemo(
     () => UBIGEO_CLIENTES_CATALOG.filter((d) => d.departamento === departamentoSel),
@@ -245,6 +414,22 @@ function PortalClientesPage() {
       setCaserioQuery("");
     }
   }, [distritosDepartamento, distritoId]);
+
+  const tieneAimara = esDistritoAimara(distritoActual.id) || distritoActual.id === "puno-puno";
+  const tieneQuechua = esDistritoQuechua(distritoActual.id);
+  const tieneIdiomaOriginario = tieneAimara || tieneQuechua;
+  const esAimara = tieneAimara && idioma === "ay";
+  const esQuechua = tieneQuechua && idioma === "qu";
+  const tx = (esText: string, ayText: string, quText: string) =>
+    esAimara ? ayText : esQuechua ? quText : esText;
+
+  useEffect(() => {
+    if (idioma === "ay" && !tieneAimara) {
+      setIdioma("es");
+    } else if (idioma === "qu" && !tieneQuechua) {
+      setIdioma("es");
+    }
+  }, [idioma, tieneAimara, tieneQuechua]);
 
   const esSelvaAlta =
     distritoActual.id === "jaen-cajamarca" ||
@@ -344,20 +529,38 @@ function PortalClientesPage() {
 
   const handleUsarGps = () => {
     if (!navigator.geolocation) {
-      setGpsMsg("Tu navegador no permite ubicación automática. Elige tu distrito abajo.");
+      setGpsMsg(
+        tx(
+          "Tu navegador no permite ubicación automática. Elige tu distrito abajo.",
+          "Celularamax janiw GPS katuqkiti. Aynachan markam ajllim.",
+          "Celularniykiqa manam GPS hap'inchu. Uraypi llaqtaykita akllay."
+        )
+      );
       return;
     }
-    setGpsMsg("Buscando tu ubicación...");
+    setGpsMsg(tx("Buscando tu ubicación...", "Chiqam thaqhaskiwa...", "Maypi kasqaykita maskhachkan..."));
     const onSuccess = (pos: GeolocationPosition) => {
       setGpsCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
       setUsarGps(true);
-      setGpsMsg("¡Listo! Ubicación detectada.");
+      setGpsMsg(tx("¡Listo! Ubicación detectada.", "¡Waliki! Chiqamax uñjatawa.", "¡Allinmi! Llaqtayki tarisqañam."));
     };
     const onFallbackError = (err: GeolocationPositionError) => {
       if (err.code === 1) {
-        setGpsMsg("Permiso de ubicación bloqueado. Actívalo en el candado del navegador o elige tu distrito.");
+        setGpsMsg(
+          tx(
+            "Permiso de ubicación bloqueado. Actívalo en el candado del navegador o elige tu distrito.",
+            "GPS jist'antatawa. Navegadoran jist'aram jan ukax markam ajllim.",
+            "GPS wisq'asqam kachkan. Navegadorpi kichariy utaq uraypi llaqtaykita akllay."
+          )
+        );
       } else {
-        setGpsMsg("No se pudo detectar ubicación automática (en PC requiere Ubicación de Windows). Elige tu distrito en la lista.");
+        setGpsMsg(
+          tx(
+            "No se pudo detectar ubicación automática (en PC requiere Ubicación de Windows). Elige tu distrito en la lista.",
+            "Janiw GPS katuqkiti. Aynacha listat markam ajllim.",
+            "Manam GPS tarinchu. Uray listapi llaqtaykita akllay."
+          )
+        );
       }
     };
     navigator.geolocation.getCurrentPosition(
@@ -456,6 +659,7 @@ function PortalClientesPage() {
       setResultado(evalJson);
       setProgreso(100);
       setPaso("resultado");
+      void trackEventoCliente("consulta");
     } catch {
       setErrorMsg("Hubo un problema de conexión. Intenta nuevamente en unos segundos.");
       setPaso("onboarding");
@@ -495,8 +699,26 @@ function PortalClientesPage() {
           ...climaCtx,
         })
       : null;
+  const afectacionProdAimara =
+    esAimara && productoSel && climaCtx
+      ? getAfectacionCultivoAimara(productoSel.id, climaCtx, mesActual)
+      : null;
+  const afectacionProdQuechua =
+    esQuechua && productoSel && climaCtx
+      ? getAfectacionCultivoQuechua(productoSel.id, climaCtx, mesActual)
+      : null;
+  const afectacionProdTrad = afectacionProdAimara || afectacionProdQuechua;
   const resumenPecuario =
     crianzaSel && climaCtx ? crianzaSel.getResumenClima(climaCtx) : null;
+  const textosPecuarioAimara =
+    esAimara && crianzaSel && climaCtx
+      ? getCrianzaTextosAimara(crianzaSel.id, climaCtx)
+      : null;
+  const textosPecuarioQuechua =
+    esQuechua && crianzaSel && climaCtx
+      ? getCrianzaTextosQuechua(crianzaSel.id, climaCtx)
+      : null;
+  const textosPecuarioTrad = textosPecuarioAimara || textosPecuarioQuechua;
 
   const tituloZona = caserioSel
     ? `${caserioSel.label} · ${distritoActual.departamento}`
@@ -514,12 +736,28 @@ function PortalClientesPage() {
 
     const mensajeAyni =
       pasoOnboarding === 1
-        ? "¡Hola! Soy Ayni, tu guía del clima en Los Andes. ¿Dónde trabajas hoy?"
+        ? tx(
+            "¡Hola! Soy Ayni, tu guía del clima en Los Andes. ¿Dónde trabajas hoy?",
+            "¡Kamisaraki, jilata, kullaka! Nayax Aynïtwa, Los Andes pacha yanapirima. ¿Kawkinkir markansa irnaqta?",
+            "¡Allillanchu, masillay! Ñuqaqa Ayni kani, Los Andes pacha yanapaqniki. ¿May llaqtapitaq llamk'anki?"
+          )
         : pasoOnboarding === 2
-        ? `¡Qué buena tierra es ${lugarCorto}! Cuéntame, ¿qué trabajas allá?`
+        ? tx(
+            `¡Qué buena tierra es ${lugarCorto}! Cuéntame, ¿qué trabajas allá?`,
+            `¡Suma uraqiw ${lugarCorto} markaxa! Sapxita, ¿kunsa ukan irnaqta?`,
+            `¡Sumaq hallp'am ${lugarCorto} llaqtaqa! Willaway, ¿imatataq chaypi llamk'anki?`
+          )
         : actividad === "PECUARIO"
-        ? `¡Excelente! ¿Qué animal crías, produces o vendes en ${lugarCorto}?`
-        : `¡Excelente! ¿Qué cultivo principal trabajas en ${lugarCorto}?`;
+        ? tx(
+            `¡Excelente! ¿Qué animal crías, produces o vendes en ${lugarCorto}?`,
+            `¡Wali askiwa! ¿Kuna uywsa ${lugarCorto} markan uywta jan ukax aljta?`,
+            `¡Ancha allinmi! ¿Ima uywatataq ${lugarCorto} llaqtapi uywanki utaq rantikunki?`
+          )
+        : tx(
+            `¡Excelente! ¿Qué cultivo principal trabajas en ${lugarCorto}?`,
+            `¡Wali askiwa! ¿Kuna nayrïr yapusa ${lugarCorto} markan yapuchta?`,
+            `¡Ancha allinmi! ¿Ima hatun chakratataq ${lugarCorto} llaqtapi yapunki?`
+          );
 
     const toggleCrianza = (id: CrianzaPecuariaId) => {
       setCrianzasSeleccionadas((prev) => {
@@ -551,12 +789,20 @@ function PortalClientesPage() {
                   <span>Los Andes · Ayni Climático</span>
                 </div>
                 <h1 className="mt-0.5 text-base font-extrabold leading-tight sm:text-xl">
-                  Tu aviso semanal de clima
+                  {tx(
+                    "Tu aviso semanal de clima",
+                    "Paqallqu urutaki pacha yatiyäwima",
+                    "Qanchis p'unchaypaq pacha willakuyniyki"
+                  )}
                 </h1>
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-[11px] font-extrabold text-[#FFD000]">
-              Paso {pasoOnboarding} de 3
+              {tx(
+                `Paso ${pasoOnboarding} de 3`,
+                `${pasoOnboarding} / 3 t'aqa`,
+                `${pasoOnboarding} / 3 t'aqa`
+              )}
             </span>
           </div>
         </header>
@@ -575,6 +821,82 @@ function PortalClientesPage() {
             ))}
           </div>
 
+          {/* SALUDO Y BOTÓN DE IDIOMA (SEGÚN LENGUA PREDOMINANTE DE LA ZONA: QUECHUA COLLAO O AIMARA) */}
+          {tieneIdiomaOriginario && (
+            <div className="rounded-2xl border-2 border-[#FFD000] bg-white p-3.5 shadow-sm">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-black text-[#003462] sm:text-sm">
+                    <DestelloLosAndes color="#00C8FF" className="h-4 w-4 shrink-0" />
+                    <span>
+                      {tieneQuechua && tieneAimara
+                        ? "¡Allillanchu! · ¡Kamisaraki! · ¡Hola!"
+                        : tieneAimara
+                        ? "¡Kamisaraki, jilata / kullaka! · ¡Hola!"
+                        : "¡Allillanchu, masillay! · ¡Hola!"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                    {tx(
+                      tieneQuechua && tieneAimara
+                        ? `En ${lugarCorto} te saludamos en quechua y aimara. Elige tu idioma:`
+                        : tieneAimara
+                        ? `En ${lugarCorto} también te saludamos en aimara. Elige tu idioma:`
+                        : `En ${lugarCorto} también te saludamos en quechua. Elige tu idioma:`,
+                      `${lugarCorto} markataki arum ajllim (elige tu idioma):`,
+                      `${lugarCorto} llaqtapaq simiykita akllay (elige tu idioma):`
+                    )}
+                  </p>
+                </div>
+                <div
+                  className={`grid gap-1.5 rounded-xl bg-slate-100 p-1 ${
+                    tieneQuechua && tieneAimara
+                      ? "grid-cols-3 sm:w-80"
+                      : "grid-cols-2 sm:w-64"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setIdioma("es")}
+                    className={`rounded-lg px-2.5 py-2 text-xs font-extrabold transition ${
+                      idioma === "es"
+                        ? "bg-[#003462] text-[#FFD000] shadow-2xs"
+                        : "text-slate-700 hover:bg-white/70"
+                    }`}
+                  >
+                    {tieneQuechua && tieneAimara ? "Castellano" : "Hola · Castellano"}
+                  </button>
+                  {tieneQuechua && (
+                    <button
+                      type="button"
+                      onClick={() => setIdioma("qu")}
+                      className={`rounded-lg px-2.5 py-2 text-xs font-extrabold transition ${
+                        esQuechua
+                          ? "bg-[#003462] text-[#FFD000] shadow-2xs"
+                          : "text-slate-700 hover:bg-white/70"
+                      }`}
+                    >
+                      {tieneQuechua && tieneAimara ? "Quechua" : "Allillanchu · Quechua"}
+                    </button>
+                  )}
+                  {tieneAimara && (
+                    <button
+                      type="button"
+                      onClick={() => setIdioma("ay")}
+                      className={`rounded-lg px-2.5 py-2 text-xs font-extrabold transition ${
+                        esAimara
+                          ? "bg-[#003462] text-[#FFD000] shadow-2xs"
+                          : "text-slate-700 hover:bg-white/70"
+                      }`}
+                    >
+                      {tieneQuechua && tieneAimara ? "Aimara" : "Kamisaraki · Aimara"}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* TARJETA HERO DE AYNI (CON FOTO DE CAMPO Y BURBUJA CÁLIDA) */}
           <div className="overflow-hidden rounded-2xl border border-[#00C8FF]/70 bg-gradient-to-r from-[#003462] via-[#00457C] to-[#005B9E] p-4 text-white shadow-sm">
             <div className="flex items-center gap-3.5">
@@ -586,7 +908,13 @@ function PortalClientesPage() {
               <div className="space-y-1">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#003462]">
                   <DestelloLosAndes color="#003462" className="h-3 w-3" />
-                  <span>Ayni · Tu guía del clima</span>
+                  <span>
+                    {tx(
+                      "Ayni · Tu guía del clima",
+                      "Ayni · Pacha yanapirima",
+                      "Ayni · Pacha yanapaqniki"
+                    )}
+                  </span>
                 </span>
                 <p className="text-sm font-extrabold leading-snug text-white sm:text-base">
                   {mensajeAyni}
@@ -612,7 +940,9 @@ function PortalClientesPage() {
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
                       1
                     </span>
-                    <span className="text-sm font-extrabold text-[#003462]">Elige tu zona</span>
+                    <span className="text-sm font-extrabold text-[#003462]">
+                      {tx("Elige tu zona", "Markam ajllim", "Llaqtaykita akllay")}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -624,7 +954,11 @@ function PortalClientesPage() {
                     }`}
                   >
                     <LocateFixed className="h-3.5 w-3.5" />
-                    <span>{usarGps ? "GPS listo" : "Usar mi GPS"}</span>
+                    <span>
+                      {usarGps
+                        ? tx("GPS listo", "GPS walikiwa", "GPS allinñam")
+                        : tx("Usar mi GPS", "GPS uñjaña", "GPS hap'ichiy")}
+                    </span>
                   </button>
                 </div>
                 {gpsMsg && <p className="mt-1.5 text-right text-[11px] font-semibold text-sky-800">{gpsMsg}</p>}
@@ -670,6 +1004,13 @@ function PortalClientesPage() {
                     {distritosDepartamento.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.distrito} (Prov. {d.provincia})
+                        {d.id === "puno-puno"
+                          ? " · Castellano / Quechua / Aimara"
+                          : esDistritoAimara(d.id)
+                          ? " · Castellano / Aimara"
+                          : esDistritoQuechua(d.id)
+                          ? " · Castellano / Quechua"
+                          : ""}
                       </option>
                     ))}
                   </select>
@@ -687,7 +1028,11 @@ function PortalClientesPage() {
                         setCaserioSel(null);
                         setUsarGps(false);
                       }}
-                      placeholder="Escribe tu caserío, anexo o barrio (opcional)"
+                      placeholder={tx(
+                        "Escribe tu caserío, anexo o barrio (opcional)",
+                        "Ayllum, kumunidadam jan ukax barriom qillqt'am (munasax)",
+                        "Aylluykita, comunidadniykita utaq barrioykita qillqay (munaspaqa)"
+                      )}
                       className="w-full bg-transparent text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none"
                     />
                     {caserioQuery && (
@@ -705,7 +1050,13 @@ function PortalClientesPage() {
                     )}
                   </div>
                   {buscandoCaserio && (
-                    <p className="mt-1 text-[11px] text-slate-500">Buscando en {departamentoSel}...</p>
+                    <p className="mt-1 text-[11px] text-slate-500">
+                      {tx(
+                        `Buscando en ${departamentoSel}...`,
+                        `${departamentoSel} markan thaqhaskiwa...`,
+                        `${departamentoSel} suyupi maskhachkan...`
+                      )}
+                    </p>
                   )}
                   {caserioSugerencias.length > 0 && (
                     <ul className="mt-1 max-h-40 overflow-y-auto rounded-xl border border-[#DBDCDF] bg-white shadow-md">
@@ -754,7 +1105,9 @@ function PortalClientesPage() {
                     <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
                       2
                     </span>
-                    <span className="text-sm font-extrabold text-[#003462]">¿Qué trabajas?</span>
+                    <span className="text-sm font-extrabold text-[#003462]">
+                      {tx("¿Qué trabajas?", "¿Kunsa irnaqta?", "¿Imatataq llamk'anki?")}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -762,7 +1115,7 @@ function PortalClientesPage() {
                     className="inline-flex items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Atrás</span>
+                    <span>{tx("Atrás", "Kutt'aña", "Kutiy")}</span>
                   </button>
                 </div>
 
@@ -771,19 +1124,19 @@ function PortalClientesPage() {
                     [
                       {
                         id: "AGRICOLA",
-                        label: "Chacra / Cultivos",
+                        label: tx("Chacra / Cultivos", "Yapu / Yapuchäwi", "Chakra / Yapuy"),
                         foto: "/images/clientes/chacra-cultivos.jpg",
                         pos: "object-center",
                       },
                       {
                         id: "PECUARIO",
-                        label: "Ganado / Crianza",
+                        label: tx("Ganado / Crianza", "Uywa / Uywachäwi", "Uywa / Uyway"),
                         foto: "/images/clientes/pecuario-vacas.jpg",
                         pos: "object-center",
                       },
                       {
                         id: "PYME",
-                        label: "Tienda / Negocio",
+                        label: tx("Tienda / Negocio", "Qhatu / Aljañ uta", "Qhatu / Rantikuna"),
                         foto: "/images/clientes/asesor-pyme.jpg",
                         pos: "object-[center_15%]",
                       },
@@ -845,7 +1198,13 @@ function PortalClientesPage() {
                       <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#003462] text-xs font-black text-[#FFD000]">
                         3
                       </span>
-                      <span className="text-sm font-extrabold text-[#003462]">Elige tu cultivo principal</span>
+                      <span className="text-sm font-extrabold text-[#003462]">
+                        {tx(
+                          "Elige tu cultivo principal",
+                          "Nayrïr yapum ajllim",
+                          "Hatun chakraykita akllay"
+                        )}
+                      </span>
                     </div>
                     <button
                       type="button"
@@ -853,12 +1212,17 @@ function PortalClientesPage() {
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Atrás</span>
+                      <span>{tx("Atrás", "Kutt'aña", "Kutiy")}</span>
                     </button>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {productosZona.map((prod) => {
                       const active = productoId === prod.id;
+                      const prodLabel = esAimara
+                        ? getNombreCultivoAimara(prod.id, prod.nombre)
+                        : esQuechua
+                        ? getNombreCultivoQuechua(prod.id, prod.nombre)
+                        : prod.nombre;
                       return (
                         <button
                           key={prod.id}
@@ -878,7 +1242,7 @@ function PortalClientesPage() {
                             >
                               {getIconoCultivo(prod.id)}
                             </span>
-                            <span className="truncate">{prod.nombre}</span>
+                            <span className="truncate">{prodLabel}</span>
                           </div>
                           {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
                         </button>
@@ -900,10 +1264,18 @@ function PortalClientesPage() {
                       </span>
                       <div>
                         <div className="text-sm font-extrabold text-[#003462]">
-                          ¿Qué animal crías, produces o vendes?
+                          {tx(
+                            "¿Qué animal crías, produces o vendes?",
+                            "¿Kuna uywsa uywta jan ukax aljta?",
+                            "¿Ima uywatataq uywanki utaq rantikunki?"
+                          )}
                         </div>
                         <div className="text-[11px] font-medium text-slate-500">
-                          Puedes marcar uno o varios (ej. Vacas + Leche y Queso)
+                          {tx(
+                            "Puedes marcar uno o varios (ej. Vacas + Leche y Queso)",
+                            "Mayampi jan ukax waljampi ajllismawa (ukham Waka + Millk'i · Kisu)",
+                            "Hukta utaq achkata akllawaqmi (ahina Waka + Lichi · Kisu)"
+                          )}
                         </div>
                       </div>
                     </div>
@@ -913,13 +1285,18 @@ function PortalClientesPage() {
                       className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-[#003462] hover:underline"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Atrás</span>
+                      <span>{tx("Atrás", "Kutt'aña", "Kutiy")}</span>
                     </button>
                   </div>
 
                   <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {crianzasZona.map((crianza) => {
                       const active = crianzasSeleccionadas.includes(crianza.id);
+                      const crianzaLabel = esAimara
+                        ? getNombreCrianzaAimara(crianza.id, crianza.nombre)
+                        : esQuechua
+                        ? getNombreCrianzaQuechua(crianza.id, crianza.nombre)
+                        : crianza.nombre;
                       return (
                         <button
                           key={crianza.id}
@@ -939,7 +1316,7 @@ function PortalClientesPage() {
                             >
                               {getIconoCrianza(crianza.id)}
                             </span>
-                            <span className="truncate text-xs font-extrabold">{crianza.nombre}</span>
+                            <span className="truncate text-xs font-extrabold">{crianzaLabel}</span>
                           </div>
                           {active && <Check className="h-3.5 w-3.5 shrink-0 text-[#FFD000]" />}
                         </button>
@@ -969,11 +1346,13 @@ function PortalClientesPage() {
               className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#FFD000] px-6 text-base font-black text-[#003462] shadow-md transition active:scale-[0.99] hover:bg-[#ffde4b]"
             >
               <span>
-                {pasoOnboarding === 1
-                  ? "Continuar"
-                  : pasoOnboarding === 2 && actividad !== "PYME"
-                  ? "Continuar"
-                  : "Ver mi aviso de clima"}
+                {pasoOnboarding === 1 || (pasoOnboarding === 2 && actividad !== "PYME")
+                  ? tx("Continuar", "Sarantaskakiña", "Ñawpaqman")
+                  : tx(
+                      "Ver mi aviso de clima",
+                      "Pacha yatiyäwij uñjaña",
+                      "Pacha willakuyniyta qhaway"
+                    )}
               </span>
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -982,25 +1361,29 @@ function PortalClientesPage() {
               <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
                 <div className="text-base">🌧️</div>
                 <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
-                  Lluvias 7 días
+                  {tx("Lluvias 7 días", "7 uru jallunaka", "7 p'unchay para")}
                 </div>
               </div>
               <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
                 <div className="text-base">❄️</div>
                 <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
-                  Aviso de heladas
+                  {tx("Aviso de heladas", "Juyphi yatiyäwi", "Qasa willakuy")}
                 </div>
               </div>
               <div className="rounded-xl bg-[#F2FBFF] px-1.5 py-2">
                 <div className="text-base">🐄</div>
                 <div className="mt-0.5 text-[10px] font-extrabold leading-tight text-[#003462]">
-                  Guía para tu zona
+                  {tx("Guía para tu zona", "Markamataki iwxt'a", "Llaqtaykipaq yuyaychay")}
                 </div>
               </div>
             </div>
 
             <p className="text-center text-[11px] text-slate-500">
-              Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.
+              {tx(
+                "Servicio informativo gratuito de Los Andes · No solicitamos DNI ni datos personales.",
+                "Los Andes yanapt'a jan qullqini · Janiw DNI nisa sutim mayipksmati.",
+                "Los Andes mana qullqillapaq willakuy · Manam DNI nitaq sutiykita mañaykuchu."
+              )}
             </p>
           </div>
         </main>
@@ -1012,11 +1395,16 @@ function PortalClientesPage() {
   // PANTALLA 2: CARGA POSITIVA CON FOTO ACORDE Y "¿SABÍAS QUE...?" LOCAL
   // =========================================================================
   if (paso === "cargando") {
-    const datoLocal = getDatoCuriosoLocalidad(
+    const datoLocalBase = getDatoCuriosoLocalidad(
       distritoActual.id,
       distritoActual.distrito,
       departamentoSel
     );
+    const datoLocal = esAimara
+      ? getDatoCuriosoAimara(distritoActual.id, datoLocalBase)
+      : esQuechua
+      ? getDatoCuriosoQuechua(distritoActual.id, datoLocalBase)
+      : datoLocalBase;
     const fotoCarga =
       actividad === "AGRICOLA"
         ? getProductoAgricolaById(productoId)?.imagen || "/images/clientes/chacra-cultivos.jpg"
@@ -1057,13 +1445,17 @@ function PortalClientesPage() {
                   />
                 </div>
                 <p className="mt-2 text-xs font-bold text-slate-500">
-                  Preparando tu aviso de clima para {caserioSel ? caserioSel.label : distritoActual.distrito.split(" (")[0]}...
+                  {tx(
+                    `Preparando tu aviso de clima para ${caserioSel ? caserioSel.label : distritoActual.distrito.split(" (")[0]}...`,
+                    `${caserioSel ? caserioSel.label : distritoActual.distrito.split(" (")[0]} markataki pacha yatiyäwim wakichasktanwa...`,
+                    `${caserioSel ? caserioSel.label : distritoActual.distrito.split(" (")[0]} llaqtapaq pacha willakuyniykita wakichichkayku...`
+                  )}
                 </p>
               </div>
 
               <div className="inline-flex items-center gap-1.5 rounded-full bg-sky-50 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-[#003462]">
                 <Sparkles className="h-3.5 w-3.5 text-[#FFD000]" />
-                <span>Dato de tu zona</span>
+                <span>{tx("Dato de tu zona", "Markaman yatiyäwipa", "Llaqtaykimanta willakuy")}</span>
               </div>
 
               <p className="text-base font-extrabold leading-snug text-[#003462]">
@@ -1084,9 +1476,35 @@ function PortalClientesPage() {
   // PANTALLA 3: RESULTADOS MACRO + BOTONES TÁCTILES DE DETALLE (MOBILE + WEB)
   // =========================================================================
   const rioNombre =
-    tc?.nombreRioConNombreMasCercano || tc?.nombreRioMasCercano || "Río o quebrada de la zona";
+    tc?.nombreRioConNombreMasCercano ||
+    tc?.nombreRioMasCercano ||
+    tx(
+      "Río o quebrada de la zona",
+      "Marka jak'ankir jawira jan ukax q'awa",
+      "Llaqta qaylla mayu utaq wayq'u"
+    );
   const viaNombre =
-    tc?.nombreViaConNombreMasCana || tc?.nombreViaMasCercana || "Carretera o vía cercana";
+    tc?.nombreViaConNombreMasCana ||
+    tc?.nombreViaMasCercana ||
+    tx(
+      "Carretera o vía cercana",
+      "Jak'ankir jach'a thakhi",
+      "Qaylla hatun ñan"
+    );
+  const nombreProdDisplay = productoSel
+    ? esAimara
+      ? getNombreCultivoAimara(productoSel.id, productoSel.nombre)
+      : esQuechua
+      ? getNombreCultivoQuechua(productoSel.id, productoSel.nombre)
+      : productoSel.nombre
+    : "";
+  const nombreCrianzaDisplay = crianzaSel
+    ? esAimara
+      ? getNombreCrianzaAimara(crianzaSel.id, crianzaSel.nombre)
+      : esQuechua
+      ? getNombreCrianzaQuechua(crianzaSel.id, crianzaSel.nombre)
+      : crianzaSel.nombre
+    : "";
 
   const fotoActividad =
     productoSel?.imagen ||
@@ -1116,27 +1534,81 @@ function PortalClientesPage() {
               <h1 className="text-lg font-black leading-tight sm:text-xl">{tituloZona}</h1>
               <p className="text-xs text-sky-100">
                 {actividad === "AGRICOLA" && productoSel
-                  ? `Tu cultivo: ${productoSel.nombre}`
+                  ? tx(
+                      `Tu cultivo: ${productoSel.nombre}`,
+                      `Yapuma: ${nombreProdDisplay}`,
+                      `Chakrayki: ${nombreProdDisplay}`
+                    )
                   : actividad === "PECUARIO" && crianzaSel
-                  ? `Tu crianza: ${crianzaSel.nombre}`
+                  ? tx(
+                      `Tu crianza: ${crianzaSel.nombre}`,
+                      `Uywama: ${nombreCrianzaDisplay}`,
+                      `Uywayki: ${nombreCrianzaDisplay}`
+                    )
                   : actividad === "PECUARIO"
-                  ? "Actividad: Ganado / Crianza"
-                  : "Actividad: Tienda / Negocio"}
+                  ? tx(
+                      "Actividad: Ganado / Crianza",
+                      "Irnaqäwima: Uywa / Uywachäwi",
+                      "Llamk'ayniyki: Uywa / Uyway"
+                    )
+                  : tx(
+                      "Actividad: Tienda / Negocio",
+                      "Irnaqäwima: Qhatu / Aljañ uta",
+                      "Llamk'ayniyki: Qhatu / Rantikuna"
+                    )}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setPasoOnboarding(1);
-              setPaso("onboarding");
-            }}
-            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#00C8FF]/50 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Cambiar</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {tieneIdiomaOriginario && (
+              <div className="inline-flex rounded-xl border border-[#FFD000]/70 bg-white/10 p-0.5 text-[11px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setIdioma("es")}
+                  className={`rounded-lg px-2 py-1 transition ${
+                    idioma === "es" ? "bg-[#FFD000] text-[#003462]" : "text-white hover:bg-white/10"
+                  }`}
+                >
+                  ES
+                </button>
+                {tieneQuechua && (
+                  <button
+                    type="button"
+                    onClick={() => setIdioma("qu")}
+                    className={`rounded-lg px-2 py-1 transition ${
+                      esQuechua ? "bg-[#FFD000] text-[#003462]" : "text-white hover:bg-white/10"
+                    }`}
+                  >
+                    Quechua
+                  </button>
+                )}
+                {tieneAimara && (
+                  <button
+                    type="button"
+                    onClick={() => setIdioma("ay")}
+                    className={`rounded-lg px-2 py-1 transition ${
+                      esAimara ? "bg-[#FFD000] text-[#003462]" : "text-white hover:bg-white/10"
+                    }`}
+                  >
+                    Aimara
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setPasoOnboarding(1);
+                setPaso("onboarding");
+              }}
+              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#00C8FF]/50 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>{tx("Cambiar", "Turkaña", "T'ikray")}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -1145,21 +1617,45 @@ function PortalClientesPage() {
         <section className="rounded-2xl border border-[#DBDCDF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
-              ¿Cómo viene el clima esta semana?
+              {tx(
+                "¿Cómo viene el clima esta semana?",
+                "¿Kunjamas aka simanax pacha jutaski?",
+                "¿Imaynataq kay simana pacha hamuchkan?"
+              )}
             </h2>
             <span className="text-[11px] font-semibold text-slate-500">
-              Toca una tarjeta para ver más detalle
+              {tx(
+                "Toca una tarjeta para ver más detalle",
+                "Juk'amp yatiñatakix mä tarjetaru limt'am",
+                "Aswan yachanapaq huk tarjetata ñit'iy"
+              )}
             </span>
           </div>
 
           <p className="mt-1.5 text-sm leading-snug text-slate-700">
             {lluviaFuerte
-              ? "Se esperan lluvias fuertes en los próximos días. Limpia tus zanjas y cuida tu salida al camino."
+              ? tx(
+                  "Se esperan lluvias fuertes en los próximos días. Limpia tus zanjas y cuida tu salida al camino.",
+                  "Jutir urunakanxa walja jalluw purini. Uma irpanaka (zanjas) q'umacham ukhamarak thakhim uñch'ukim.",
+                  "Hamuq p'unchaykunapiqa sinchi param chayamunqa. Yarqhaykikunata (zanjas) pichay, lluqsina ñanniykitataq qhawariy."
+                )
               : lluviaMod
-              ? "Habrá lluvias moderadas esta semana. Buena humedad, cuidando que no se empoce el agua."
+              ? tx(
+                  "Habrá lluvias moderadas esta semana. Buena humedad, cuidando que no se empoce el agua.",
+                  "Aka simanax tumpa jalluw utjani. Uraqitakix askiwa, ukampis janiw umax qutañapakiti.",
+                  "Kay simanaqa tumpa param kanqa. Hallp'apaq allinmi, ichaqa ama unuta quchachachiychu."
+                )
               : heladaFuerte
-              ? "Se esperan madrugadas muy frías con heladas. Abriga bien tus cultivos y animales."
-              : "Semana con pocas lluvias y clima tranquilo para avanzar en tu chacra o negocio."}
+              ? tx(
+                  "Se esperan madrugadas muy frías con heladas. Abriga bien tus cultivos y animales.",
+                  "Willjtanakax sinti juyphiw purini. Yapumsa uywanakamsa sum jark'aqam.",
+                  "Paqaristinqa sinchi qasam chayamunqa. Chakraykitapas uywaykikunatapas allinta amachay."
+                )
+              : tx(
+                  "Semana con pocas lluvias y clima tranquilo para avanzar en tu chacra o negocio.",
+                  "Aka simanax juk'a jallukiw utjani, lliju pachawa yapumansa qhatumansa irnaqañataki.",
+                  "Kay simanaqa pisi parallam kanqa, llamp'u pacham chakraykipipas qhatuykipipas llamk'anaykipaq."
+                )}
           </p>
 
           <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1184,12 +1680,18 @@ function PortalClientesPage() {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </div>
               <div className="mt-2">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Lluvias</div>
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {tx("Lluvias", "Jallunaka", "Parakuna")}
+                </div>
                 <div className="text-sm font-black text-[#131927]">
-                  {lluviaFuerte ? "Lluvias fuertes" : lluviaMod ? "Moderadas" : "Pocas lluvias"}
+                  {lluviaFuerte
+                    ? tx("Lluvias fuertes", "Walja jallu", "Sinchi para")
+                    : lluviaMod
+                    ? tx("Moderadas", "Tumpa jallu", "Tumpa para")
+                    : tx("Pocas lluvias", "Juk'a jallu", "Pisi para")}
                 </div>
                 <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">
-                  Ver los 7 días ›
+                  {tx("Ver los 7 días ›", "7 uru uñjaña ›", "7 p'unchay qhaway ›")}
                 </div>
               </div>
             </button>
@@ -1215,11 +1717,19 @@ function PortalClientesPage() {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </div>
               <div className="mt-2">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Noches</div>
-                <div className="text-sm font-black text-[#131927]">
-                  {heladaFuerte ? "Heladas fuertes" : nocheFria ? "Noches frías" : "Templadas"}
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {tx("Noches", "Arumanaka", "Tutakuna")}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver consejo ›</div>
+                <div className="text-sm font-black text-[#131927]">
+                  {heladaFuerte
+                    ? tx("Heladas fuertes", "Jach'a juyphi", "Sinchi qasa")
+                    : nocheFria
+                    ? tx("Noches frías", "Thaya aruma", "Chiri tuta")
+                    : tx("Templadas", "Lliju aruma", "Llamp'u tuta")}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">
+                  {tx("Ver consejo ›", "Iwxt'a uñjaña ›", "Yuyaychay qhaway ›")}
+                </div>
               </div>
             </button>
 
@@ -1244,11 +1754,19 @@ function PortalClientesPage() {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </div>
               <div className="mt-2">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Ríos / Quebrada</div>
-                <div className="text-sm font-black text-[#131927]">
-                  {rioCerca ? "Cauce cercano" : rioMedio ? "Vigilar lluvia" : "Zona segura"}
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {tx("Ríos / Quebrada", "Jawira · Q'awa", "Mayu · Wayq'u")}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver río cercano ›</div>
+                <div className="text-sm font-black text-[#131927]">
+                  {rioCerca
+                    ? tx("Cauce cercano", "Jawirax jak'awa", "Qaylla mayu")
+                    : rioMedio
+                    ? tx("Vigilar lluvia", "Jallun uñch'ukim", "Parapi qhawariy")
+                    : tx("Zona segura", "Suma chiqa", "Allin chiqa")}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">
+                  {tx("Ver río cercano ›", "Jawira uñjaña ›", "Mayuta qhaway ›")}
+                </div>
               </div>
             </button>
 
@@ -1273,11 +1791,19 @@ function PortalClientesPage() {
                 <ChevronRight className="h-4 w-4 text-slate-400" />
               </div>
               <div className="mt-2">
-                <div className="text-[10px] font-bold uppercase text-slate-500">Caminos</div>
-                <div className="text-sm font-black text-[#131927]">
-                  {caminoDificil ? "Trocha delicada" : caminoRural ? "Camino rural" : "Paso normal"}
+                <div className="text-[10px] font-bold uppercase text-slate-500">
+                  {tx("Caminos", "Thakhinaka", "Ñankuna")}
                 </div>
-                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">Ver vía cercana ›</div>
+                <div className="text-sm font-black text-[#131927]">
+                  {caminoDificil
+                    ? tx("Trocha delicada", "Ñiq'i thakhi", "T'uru ñan")
+                    : caminoRural
+                    ? tx("Camino rural", "Ayllu thakhi", "Ayllu ñan")
+                    : tx("Paso normal", "Suma thakhi", "Allin ñan")}
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-[#003462]">
+                  {tx("Ver vía cercana ›", "Thakhi uñjaña ›", "Ñanta qhaway ›")}
+                </div>
               </div>
             </button>
           </div>
@@ -1296,19 +1822,27 @@ function PortalClientesPage() {
               <div className="absolute bottom-3 left-3 right-3">
                 <span className="rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black text-slate-950">
                   {productoSel
-                    ? productoSel.nombre
+                    ? nombreProdDisplay
                     : crianzaSel
-                    ? crianzaSel.nombre
+                    ? nombreCrianzaDisplay
                     : actividad === "PECUARIO"
-                    ? "Ganadería"
-                    : "Comercio"}
+                    ? tx("Ganadería", "Uywachäwi", "Uywa uyway")
+                    : tx("Comercio", "Qhatu", "Qhatu")}
                 </span>
                 <p className="mt-1 text-sm font-extrabold text-white">
-                  {afectacionProd
+                  {afectacionProdTrad
+                    ? afectacionProdTrad.titulo
+                    : textosPecuarioTrad
+                    ? textosPecuarioTrad.resumenClima.titulo
+                    : afectacionProd
                     ? afectacionProd.titulo
                     : resumenPecuario
                     ? resumenPecuario.titulo
-                    : "Qué cuidar esta semana"}
+                    : tx(
+                        "Qué cuidar esta semana",
+                        "Aka simanan kunanakas uñjaña",
+                        "Kay simana imakunatam qhawarina"
+                      )}
                 </p>
               </div>
             </div>
@@ -1317,7 +1851,13 @@ function PortalClientesPage() {
               {actividad === "PECUARIO" && (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5 border-b border-slate-100 pb-2.5">
                   <span className="mr-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">
-                    {crianzasSeleccionadas.length > 1 ? "Tus elegidos y otros:" : "Ver otro:"}
+                    {crianzasSeleccionadas.length > 1
+                      ? tx(
+                          "Tus elegidos y otros:",
+                          "Ajllitanakamampi yaqhanakampi:",
+                          "Akllasqaykikuna wakinwan:"
+                        )
+                      : tx("Ver otro:", "Yaqha uñjaña:", "Hukta qhaway:")}
                   </span>
                   {[
                     ...crianzasZona.filter((c) => crianzasSeleccionadas.includes(c.id)),
@@ -1325,6 +1865,11 @@ function PortalClientesPage() {
                   ].map((c) => {
                     const active = crianzaId === c.id;
                     const elegido = crianzasSeleccionadas.includes(c.id);
+                    const cLabel = esAimara
+                      ? getNombreCrianzaAimara(c.id, c.nombre)
+                      : esQuechua
+                      ? getNombreCrianzaQuechua(c.id, c.nombre)
+                      : c.nombre;
                     return (
                       <button
                         key={c.id}
@@ -1338,7 +1883,7 @@ function PortalClientesPage() {
                             : "border-[#DBDCDF] bg-slate-50 text-slate-700 hover:bg-slate-100"
                         }`}
                       >
-                        {c.nombre}
+                        {cLabel}
                       </button>
                     );
                   })}
@@ -1347,35 +1892,57 @@ function PortalClientesPage() {
 
               <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
                 {productoSel
-                  ? `Cuidados para tu ${productoSel.nombre} esta semana`
+                  ? tx(
+                      `Cuidados para tu ${productoSel.nombre} esta semana`,
+                      `Aka simanan ${nombreProdDisplay} yapum sum uñjañataki`,
+                      `Kay simana ${nombreProdDisplay} chakraykita amachanapaq`
+                    )
                   : crianzaSel
-                  ? `Cuidados para ${crianzaSel.nombre} esta semana`
-                  : "Cuidados para tu trabajo esta semana"}
+                  ? tx(
+                      `Cuidados para ${crianzaSel.nombre} esta semana`,
+                      `Aka simanan ${nombreCrianzaDisplay} sum uñjañataki`,
+                      `Kay simana ${nombreCrianzaDisplay} uywaykita amachanapaq`
+                    )
+                  : tx(
+                      "Cuidados para tu trabajo esta semana",
+                      "Aka simanan irnaqäwim sum uñjañataki",
+                      "Kay simana llamk'ayniykita amachanapaq"
+                    )}
               </h2>
 
-              {productoSel && afectacionProd ? (
+              {productoSel && (afectacionProdTrad || afectacionProd) ? (
                 <>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                    {adaptarTextoParaCliente(afectacionProd.resumen)}
+                    {afectacionProdTrad
+                      ? afectacionProdTrad.resumen
+                      : adaptarTextoParaCliente(afectacionProd!.resumen)}
                   </p>
                   <ul className="mt-3 space-y-1.5">
-                    {afectacionProd.queMirar.map((item, i) => (
+                    {(afectacionProdTrad
+                      ? afectacionProdTrad.queMirar
+                      : afectacionProd!.queMirar.map(adaptarTextoParaCliente)
+                    ).map((item, i) => (
                       <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
                         <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
                           {i + 1}
                         </span>
-                        <span>{adaptarTextoParaCliente(item)}</span>
+                        <span>{item}</span>
                       </li>
                     ))}
                   </ul>
                 </>
-              ) : crianzaSel && resumenPecuario ? (
+              ) : crianzaSel && (textosPecuarioTrad || resumenPecuario) ? (
                 <>
                   <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                    {resumenPecuario.resumen}
+                    {textosPecuarioTrad
+                      ? textosPecuarioTrad.resumenClima.resumen
+                      : resumenPecuario!.resumen}
                   </p>
                   <ul className="mt-3 space-y-1.5">
-                    {resumenPecuario.queMirar.map((item, i) => (
+                    {(textosPecuarioTrad
+                      ? textosPecuarioTrad.resumenClima.queMirar
+                      : resumenPecuario!.queMirar
+                    ).map((item, i) => (
                       <li key={i} className="flex items-start gap-2 text-xs font-medium text-slate-800">
                         <span className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white">
                           {i + 1}
@@ -1391,13 +1958,27 @@ function PortalClientesPage() {
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                     <span>
                       {actividad === "PECUARIO"
-                        ? "Mantén corrales o cobertizos secos y guarda alimento seco bajo techo."
-                        : "Coloca tus sacos y mercadería sobre maderas o tarimas para evitar humedad."}
+                        ? tx(
+                            "Mantén corrales o cobertizos secos y guarda alimento seco bajo techo.",
+                            "Uywa uyunaka wajsa imam ukhamarak wajsa jach'u tichu manqhan imxatam.",
+                            "Uywa kanchakunata ch'akita hap'iy, ch'aki q'achutataq qatasqa wasipi waqaychay."
+                          )
+                        : tx(
+                            "Coloca tus sacos y mercadería sobre maderas o tarimas para evitar humedad.",
+                            "Kustalanakamsa aljañanakamsa lawa patxaru ucham uraqit ch'aran jan mantañapataki.",
+                            "Kustalniykikunatapas rantikunaykitapas k'ullu patapi churay pampa ch'aranmanta hark'anapaq."
+                          )}
                     </span>
                   </li>
                   <li className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                    <span>Revisa techos, canaletas y salidas de agua antes de lluvias fuertes.</span>
+                    <span>
+                      {tx(
+                        "Revisa techos, canaletas y salidas de agua antes de lluvias fuertes.",
+                        "Janïr walja jallu purinkipan tichunaka ukhamarak uma irpanaka askicham.",
+                        "Manaraq sinchi para chayamuchkaptin wasi qatakunatapas yarqhakunatapas allichay."
+                      )}
+                    </span>
                   </li>
                 </ul>
               )}
@@ -1409,10 +1990,18 @@ function PortalClientesPage() {
         <section className="rounded-2xl border border-[#DBDCDF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
-              Consejos clave para esta semana
+              {tx(
+                "Consejos clave para esta semana",
+                "Aka simanataki wakiskir iwxt'anaka",
+                "Kay simanapaq allin yuyaychaykuna"
+              )}
             </h2>
             <span className="text-[11px] font-semibold text-slate-500">
-              Toca una tarjeta para ver las recomendaciones
+              {tx(
+                "Toca una tarjeta para ver las recomendaciones",
+                "Iwxt'anak uñjañatakix mä tarjetaru limt'am",
+                "Yuyaychaykunata qhawanapaq tarjetata ñit'iy"
+              )}
             </span>
           </div>
 
@@ -1430,12 +2019,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#003462]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Pastos, Avena y Alfalfa</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Pastos, Avena y Alfalfa",
+                      "Pasto, Awina ukhamarak Alphalpha",
+                      "Pastu, Awina Alphalphawan"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    Cuándo orear la alfalfa húmeda, cuidar fardos y evitar la alicuya.
+                    {tx(
+                      "Cuándo orear la alfalfa húmeda, cuidar fardos y evitar la alicuya.",
+                      "Ch'aran alphalpha wañt'ayaña, wajsa awina imaña ukhamarak alikuyat jark'aqaña.",
+                      "Ch'aran alphalpha ch'akichiy, ch'aki awina waqaychay qallutakamanta (alikuya) hark'aywan."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1452,12 +2051,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#FF287A]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Salud de tu Ganado</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Salud de tu Ganado",
+                      "Uywaman k'umar jakäwipa",
+                      "Uywaykiq qhali kaynin"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    Abrigo para crías y terneros, vacunas SENASA y ganado recién comprado.
+                    {tx(
+                      "Abrigo para crías y terneros, vacunas SENASA y ganado recién comprado.",
+                      "Qallunakataki abrigo, SENASA qullanaka ukhamarak qhatut alata uywa uñjaña.",
+                      "Uñakunapaq qatasqa uyu, SENASA vacunakuna qhatumanta rantisqa uywa qhawaywan."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1474,12 +2083,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#009C00]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Tu Cobertizo y Terreno</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Tu Cobertizo y Terreno",
+                      "Utachata uyumpi uraqimampi",
+                      "Qatasqa kanchayki hallp'aykiwan"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    Techo contra viento frío, zanjas en el corral y cuidado de punto fijo.
+                    {tx(
+                      "Techo contra viento frío, zanjas en el corral y cuidado de punto fijo.",
+                      "Thaya wayrat jark'aqir tichu, uyun uma irpa ukhamarak chinuta uywa uñjaña.",
+                      "Chiri wayra hark'aq qata, kancha muyuriq yarqha watasqa uywa qhawaywan."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1498,12 +2117,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#003462]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Plagas y hojas</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Plagas y hojas",
+                      "Laq'unakampi laphinakampi",
+                      "Khurukuna raphikunawan"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    Revisa manchas en hojas, hongos o pudrición por exceso de humedad.
+                    {tx(
+                      "Revisa manchas en hojas, hongos o pudrición por exceso de humedad.",
+                      "Ch'aran pachan laphin ch'iyara ch'ixinaka ('rancha') jan ukax ñusata uñakipam.",
+                      "Ch'aran pachapi yana t'ikrayuq raphikunata ('rancha') utaq ismusqata qhawariy."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1520,12 +2149,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#FF287A]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Salud familiar</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Salud familiar",
+                      "Wila masin k'umar jakäwipa",
+                      "Aylluykiq qhali kaynin"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    Cuidados contra gripe, tos y agua estancada cerca de tu hogar.
+                    {tx(
+                      "Cuidados contra gripe, tos y agua estancada cerca de tu hogar.",
+                      "Uju, jurma usut jark'aqasiña ukhamarak uta jak'an qutata uma chhaqtayaña.",
+                      "Uhumanta qhuña unquymanta cuidakuy, wasi qayllapi quchachasqa unutataq chinkachiy."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1542,12 +2181,22 @@ function PortalClientesPage() {
                   <ChevronRight className="h-5 w-5 text-[#009C00]" />
                 </div>
                 <div className="mt-3">
-                  <div className="text-sm font-black text-[#003462]">Tu terreno y época</div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Tu terreno y época",
+                      "Yapuchañ uraqimpi pachampi",
+                      "Hallp'ayki tarpuy mit'awan"
+                    )}
+                  </div>
                   <p className="mt-1 text-xs leading-snug text-slate-700">
-                    En qué etapa está tu campaña y si el agua corre o se junta en tu zona.
+                    {tx(
+                      "En qué etapa está tu campaña y si el agua corre o se junta en tu zona.",
+                      "Kuna pachankis yapumax ukhamarak uraqiman umax saraskiti qutaskicha.",
+                      "Ima mit'apitaq chakrayki kachkan, hallp'aykipitaqchus unu purin icha quchachakunchu."
+                    )}
                   </p>
                   <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
-                    Ver consejos ›
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
                   </div>
                 </div>
               </button>
@@ -1562,88 +2211,215 @@ function PortalClientesPage() {
               <DestelloLosAndes color="#00C8FF" className="h-5 w-5 shrink-0" />
               <div>
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
-                  ¿Cómo te apoya Los Andes?
+                  {tx(
+                    "¿Cómo te apoya Los Andes?",
+                    "¿Kunjamsa Los Andes yanapt'iristam?",
+                    "¿Imaynatam Los Andes yanapasunkiman?"
+                  )}
                 </h2>
                 <p className="text-xs text-slate-600">
-                  Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo
+                  {tx(
+                    "Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo",
+                    "Munasax irnaqäwimsa wila masimsa jark'aqañataki yanapt'anaka",
+                    "Munaspaqa llamk'ayniykitapas aylluykitapas amachanapaq yanapaykuna"
+                  )}
                 </p>
               </div>
             </div>
             <span className="rounded-full bg-[#FFD000] px-3 py-1 text-[10px] font-black text-[#003462]">
-              Consulta en tu agencia más cercana
+              {tx(
+                "Consulta en tu agencia más cercana",
+                "Jak'ankir agencian jiskt'asim",
+                "Qaylla agenciapi tapukuy"
+              )}
             </span>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="overflow-hidden rounded-xl border border-[#DBDCDF] bg-slate-50">
-              <img
-                src="/images/clientes/asesor-rural.jpg"
-                alt="Crédito Awa y Agropecuario"
-                className="h-32 w-full object-cover"
-              />
-              <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
-                  <Sparkles className="h-3.5 w-3.5 text-[#FFD000]" />
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* TARJETA 1: CRÉDITO AWA / AGROPECUARIO */}
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DBDCDF] bg-slate-50 shadow-2xs">
+              <div className="h-52 w-full overflow-hidden bg-slate-200 sm:h-44">
+                <img
+                  src="/images/clientes/asesor-rural.jpg"
+                  alt="Crédito Awa y Agropecuario"
+                  className="h-full w-full object-cover object-top"
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-4">
+                <div className="flex items-center gap-2 text-base font-black leading-tight text-[#003462]">
+                  <Sparkles className="h-4 w-4 shrink-0 text-[#FFD000]" />
                   <span>
                     {actividad === "PECUARIO"
-                      ? "Cobertizo, Comederos y Forraje"
-                      : "Crédito Awa / Agropecuario"}
+                      ? tx(
+                          "Cobertizo, Comederos y Forraje",
+                          "Utachata uyu, umatanaka ukhamarak awina",
+                          "Qatasqa kancha, upyanakuna awinawan"
+                        )
+                      : tx(
+                          "Crédito Awa / Agropecuario",
+                          "Awa / Yapu yanapt'a qullqi",
+                          "Awa / Chakra yanapay qullqi"
+                        )}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                <p className="mt-2 flex-1 text-sm leading-snug text-slate-700">
                   {actividad === "PECUARIO"
-                    ? "¿Falta techar tu cobertizo, hacer bebederos o guardar avena? Consulta por financiamiento con cuotas adaptadas a tu leche o engorde."
-                    : "¿Necesitas mejorar zanjas, reservorio o capital para tu campaña con pagos según tu cosecha?"}
+                    ? tx(
+                        "¿Falta techar tu cobertizo, hacer bebederos o guardar avena? Pide tu crédito con cuotas adaptadas a tu leche o engorde.",
+                        "¿Uyu utachaña, umatanaka luraña jan ukax awina imaña muntati? Millk'i jan ukax uywa aljäwimarujam phuqhañataki jiskt'asim.",
+                        "¿Kanchaykita qatayta, upyanakunata rurayta utaq awina waqaychayta munankichu? Lichi utaq uywa rantikuykiman hina kutichinapaq tapukuy."
+                      )
+                    : tx(
+                        "¿Necesitas mejorar zanjas, reservorios, tanques elevados, cisternas o tuberías de riego con pagos según tu cosecha?",
+                        "¿Uma irpanaka, tanque / cisterna, tubería jan ukax yapuchañataki yanapt'a muntati, llamayuñ (cosecha) pacharu phuqhañataki?",
+                        "¿Yarqhakunata, tanquekunata, cisternata, tuberíakunata utaq tarpuyniykipaq yanapayta munankichu, cosecha killapi kutichinapaq?"
+                      )}
                 </p>
+                <a
+                  href="https://pidetucredito.losandes.pe/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => void trackEventoCliente("cta_credito")}
+                  className="mt-4 flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#FFD000] px-4 text-sm font-black text-[#003462] shadow-xs transition hover:bg-[#ffde4b] active:scale-[0.98]"
+                >
+                  <span>
+                    {tx(
+                      "Solicitar mi crédito ahora",
+                      "Yanapt'a qullqi jichha mayim",
+                      "Qullqi yanapayta kunan mañakuy"
+                    )}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" />
+                </a>
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-[#DBDCDF] bg-slate-50">
-              <img
-                src="/images/clientes/asesora-agricultor.jpg"
-                alt="Seguro Agrícola y Negocio Seguro"
-                className="h-32 w-full object-cover"
-              />
-              <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
-                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-700" />
+            {/* TARJETA 2: SEGURO AGRÍCOLA / PROTECCIÓN */}
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DBDCDF] bg-slate-50 shadow-2xs">
+              <div className="h-52 w-full overflow-hidden bg-slate-200 sm:h-44">
+                <img
+                  src="/images/clientes/asesora-agricultor.jpg"
+                  alt="Seguro Agrícola y Negocio Seguro"
+                  className="h-full w-full object-cover object-[center_12%]"
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-4">
+                <div className="flex items-center gap-2 text-base font-black leading-tight text-[#003462]">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
                   <span>
                     {actividad === "PECUARIO"
-                      ? "Compra en Feria y Protección"
-                      : "Seguro Agrícola / Negocio"}
+                      ? tx(
+                          "Compra en Feria y Protección",
+                          "Qhatun uywa alaña ukhamarak jark'aqäwi",
+                          "Qhatupi uywa rantiy amachaywan"
+                        )
+                      : tx(
+                          "Seguro Agrícola / Negocio",
+                          "Yapu / Qhatu jark'aqiri Seguro",
+                          "Chakra / Qhatu amachaq Seguro"
+                        )}
                   </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-700">
+                <p className="mt-2 flex-1 text-sm leading-snug text-slate-700">
                   {actividad === "PECUARIO"
-                    ? "Para que no tengas que malvender tus animales por el clima: consulta por desembolso rápido y seguro familiar."
-                    : "Protege tu cosecha, negocio o familia frente a lluvias fuertes, heladas o imprevistos."}
+                    ? tx(
+                        "Para que no tengas que malvender tus animales por el clima: protege tu inversión y tu familia con desembolso rápido.",
+                        "Pacha jan walipan uywam jan jisk'a chaniru aljañamataki: jank'ak yanapt'ampi wila masi segurompi jarkt'asim.",
+                        "Pacha mana allin kaptin uywaykita mana pisi chaninpi rantikunaykipaq: utqaylla yanapaywan ayllu segurowan amachay."
+                      )
+                    : tx(
+                        "Protege tu cosecha, negocio o familia frente a lluvias fuertes, heladas o imprevistos.",
+                        "Yapumsa, qhatumsa wila masimsa walja jallutsa juyphitsa seguro ukampi jark'aqam.",
+                        "Cosechaykita, qhatuykita aylluykitapas sinchi paramanta qasamantawan segurowan amachay."
+                      )}
                 </p>
+                <a
+                  href="https://pidetucredito.losandes.pe/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => void trackEventoCliente("cta_seguro")}
+                  className="mt-4 flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#003462] px-4 text-sm font-black text-white shadow-xs transition hover:bg-[#0A497F] active:scale-[0.98]"
+                >
+                  <span>
+                    {tx(
+                      "Dejar mis datos ahora",
+                      "Sutimampi telefonumampi jaytam",
+                      "Sutiykita telefonoykita saqiy"
+                    )}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" />
+                </a>
               </div>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-[#DBDCDF] bg-slate-50">
-              <img
-                src="/images/clientes/asesor-celular.jpg"
-                alt="Paga fácil por Yape o Agente"
-                className="h-32 w-full object-cover"
-              />
-              <div className="p-3">
-                <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#003462]">
-                  <Smartphone className="h-3.5 w-3.5 text-sky-700" />
-                  <span>Paga por Yape o Agente</span>
+            {/* TARJETA 3: APOYO PARA PAGOS O ASESORÍA DE COSECHA (FORMULARIO DIRECTO) */}
+            <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DBDCDF] bg-slate-50 shadow-2xs">
+              <div className="h-52 w-full overflow-hidden bg-slate-200 sm:h-44">
+                <img
+                  src="/images/clientes/asesor-celular.jpg"
+                  alt="Apoyo para pagos y asesoría de cosecha"
+                  className="h-full w-full object-cover object-[center_10%]"
+                />
+              </div>
+              <div className="flex flex-1 flex-col p-4">
+                <div className="flex items-center gap-2 text-base font-black leading-tight text-[#003462]">
+                  <Smartphone className="h-4 w-4 shrink-0 text-sky-700" />
+                  <span>
+                    {actividad === "AGRICOLA"
+                      ? tx(
+                          "Apoyo en pagos y tu cosecha",
+                          "Phuqhañataki ukhamarak yapumataki yanapt'a",
+                          "Pagaypaq cosechaykipaqwan yanapay"
+                        )
+                      : tx(
+                          "Apoyo en tus cuotas y negocio",
+                          "Phuqhañataki ukhamarak irnaqäwimataki yanapt'a",
+                          "Cuotaykipaq llamk'ayniykipaqwan yanapay"
+                        )}
+                  </span>
                 </div>
-                <p className="mt-1 text-[11px] leading-snug text-slate-700">
-                  {actividad === "PECUARIO"
-                    ? "En días de lluvia o feria, evita caminar con efectivo: paga tus letras desde tu celular sin viajar hasta la oficina."
-                    : "Si llueve fuerte y el camino se complica, paga desde tu celular sin viajar hasta la oficina."}
+                <p className="mt-2 flex-1 text-sm leading-snug text-slate-700">
+                  {actividad === "AGRICOLA"
+                    ? tx(
+                        "¿Tienes dudas sobre cómo pagar tu cuota, reprogramar si se atrasó la cosecha o recibir asesoría? Déjanos tus datos.",
+                        "¿Cuotam phuqhañataki, yapu qhiparipan yanapt'a jan ukax asesoría muntati? Datosanakam jaytam.",
+                        "¿Cuotaykita imayna pagayta, cosecha qhipariptin yanapayta utaq yuyaychayta munankichu? Datosniykita saqiy."
+                      )
+                    : tx(
+                        "Para cuotas mensuales puedes usar Yape o Agente. Si necesitas apoyo para pagar o asesoría en tu actividad, déjanos tus datos.",
+                        "Phaxsi phuqhañataki Yape / Agente walikiwa. Yanapt'a munastaxa datosanakam jaytam.",
+                        "Killa cuota paganapaq Yape / Agente allinmi. Yanapayta munaspaqa datosniykita saqiy."
+                      )}
                 </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeadEnviado(false);
+                    setLeadError(null);
+                    setModalAsesoria(true);
+                  }}
+                  className="mt-4 flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-[#003462] bg-white px-4 text-sm font-black text-[#003462] shadow-xs transition hover:bg-sky-50 active:scale-[0.98]"
+                >
+                  <span>
+                    {tx(
+                      "Quiero asesoría gratuita",
+                      "Jan qullqini yanapt'a munta",
+                      "Mana qullqillapaq yanapayta munani"
+                    )}
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0" />
+                </button>
               </div>
             </div>
           </div>
         </section>
 
         <footer className="pb-4 text-center text-[11px] text-slate-500">
-          Los Andes · Aviso informativo gratuito para nuestros clientes · Datos en vivo de clima y mapas públicos.
+          {tx(
+            "Los Andes · Aviso informativo gratuito para nuestros clientes · Datos en vivo de clima y mapas públicos.",
+            "Los Andes · Markachirinakasataki jan qullqini pacha yatiyäwi · Chiqap pacha yatiyäwinaka.",
+            "Los Andes · Llaqtamasinchikkunapaq mana qullqillapaq pacha willakuy · Chiqaq pacha willakuykuna."
+          )}
         </footer>
       </main>
 
@@ -1666,24 +2442,64 @@ function PortalClientesPage() {
 
         const modalTitulo =
           detalleModal === "lluvias"
-            ? "Lluvias de los próximos 7 días"
+            ? tx(
+                "Lluvias de los próximos 7 días",
+                "Jutir 7 urun jallunakapa",
+                "Hamuq 7 p'unchay parakuna"
+              )
             : detalleModal === "frio"
-            ? "Frío y heladas en la madrugada"
+            ? tx(
+                "Frío y heladas en la madrugada",
+                "Willjta thayampi juyphimpi",
+                "Paqariy chiripas qasapas"
+              )
             : detalleModal === "rio"
-            ? "Cuidado con ríos y quebradas"
+            ? tx(
+                "Cuidado con ríos y quebradas",
+                "Jawiranakatsa q'awanakatsa amuyaña",
+                "Mayukunamanta wayq'ukunamantawan cuidakuy"
+              )
             : detalleModal === "caminos"
-            ? "Caminos y salida a la feria"
+            ? tx(
+                "Caminos y salida a la feria",
+                "Thakhinakampi qhatu mistuñampi",
+                "Ñankuna qhatuman lluqsiywan"
+              )
             : detalleModal === "plagas"
-            ? "Cuida las hojas y evita plagas"
+            ? tx(
+                "Cuida las hojas y evita plagas",
+                "Laphinaka uñjam ukhamarak laq'unakat jark'aqam",
+                "Raphikunata qhawariy, khurukunamanta amachay"
+              )
             : detalleModal === "salud"
-            ? "Cuida la salud de tu familia"
+            ? tx(
+                "Cuida la salud de tu familia",
+                "Wila masiman k'umar jakäwip uñjam",
+                "Aylluykiq qhali kayninta waqaychay"
+              )
             : detalleModal === "zona"
-            ? "Tu terreno y época del cultivo"
+            ? tx(
+                "Tu terreno y época del cultivo",
+                "Yapuchañ uraqimpi yapu pachampi",
+                "Hallp'ayki tarpuy mit'awan"
+              )
             : detalleModal === "pastos_forraje"
-            ? "Pastos, avena y alfalfa"
+            ? tx(
+                "Pastos, avena y alfalfa",
+                "Pasto, awina ukhamarak alphalpha",
+                "Pastu, awina alphalphawan"
+              )
             : detalleModal === "salud_ganado"
-            ? "Salud de tu ganado y crías"
-            : "Tu cobertizo y terreno";
+            ? tx(
+                "Salud de tu ganado y crías",
+                "Uywaman ukhamarak qallunakan k'umar jakäwipa",
+                "Uywaykiq uñakunaqpas qhali kaynin"
+              )
+            : tx(
+                "Tu cobertizo y terreno",
+                "Utachata uyumpi uraqimampi",
+                "Qatasqa kanchayki hallp'aykiwan"
+              );
 
         return (
           <div
@@ -1718,7 +2534,7 @@ function PortalClientesPage() {
                   />
                   <div>
                     <span className="inline-block rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#003462]">
-                      Consejo de Ayni
+                      {tx("Consejo de Ayni", "Aynin iwxt'apa", "Ayniq yuyaychaynin")}
                     </span>
                     <h3 className="text-lg font-black leading-tight text-white sm:text-xl">
                       {modalTitulo}
@@ -1733,12 +2549,25 @@ function PortalClientesPage() {
                   {detalleModal === "lluvias" && (
                     <>
                       <p className="font-bold text-[#003462]">
-                        Así viene la lluvia esta semana en {distritoActual.distrito.split(" (")[0]}:
+                        {tx(
+                          `Así viene la lluvia esta semana en ${distritoActual.distrito.split(" (")[0]}:`,
+                          `${distritoActual.distrito.split(" (")[0]} markan aka simanax jallux akham jutani:`,
+                          `${distritoActual.distrito.split(" (")[0]} llaqtapi kay simana paraqa khaynam hamunqa:`
+                        )}
                       </p>
                       {pronostico7d.length > 0 ? (
                         <div className="space-y-2">
-                          {pronostico7d.map((d) => {
-                            const info = getLluviaDiaSimple(d.pptMm);
+                          {pronostico7d.map((d, idx) => {
+                            const info = esAimara
+                              ? getLluviaDiaAimara(d.pptMm)
+                              : esQuechua
+                              ? getLluviaDiaQuechua(d.pptMm)
+                              : getLluviaDiaSimple(d.pptMm);
+                            const diaLabel = esAimara
+                              ? formatDiaCortoAimara(d.fecha, idx)
+                              : esQuechua
+                              ? formatDiaCortoQuechua(d.fecha, idx)
+                              : d.etiquetaDia;
                             return (
                               <div
                                 key={d.fecha}
@@ -1752,7 +2581,7 @@ function PortalClientesPage() {
                                   ) : (
                                     <Sun className="h-5 w-5" />
                                   )}
-                                  <span className="font-extrabold capitalize">{d.etiquetaDia}</span>
+                                  <span className="font-extrabold capitalize">{diaLabel}</span>
                                 </div>
                                 <span className="font-bold">{info.label}</span>
                               </div>
@@ -1761,7 +2590,11 @@ function PortalClientesPage() {
                         </div>
                       ) : (
                         <div className="rounded-xl bg-[#F2FBFF] p-3.5">
-                          Se esperan lluvias de temporada; limpia tus zanjas para que no se junte el agua.
+                          {tx(
+                            "Se esperan lluvias de temporada; limpia tus zanjas para que no se junte el agua.",
+                            "Jallu pachawa; uma irpanaka q'umacham umax jan qutañapataki.",
+                            "Para mit'am; yarqhakunata pichay unu mana quchachakunanpaq."
+                          )}
                         </div>
                       )}
                     </>
@@ -1783,39 +2616,70 @@ function PortalClientesPage() {
                     const nombreAnimal = crianzaSel?.nombre?.toLowerCase() ?? "ganado";
                     const hayCalorDia = max7d !== null && max7d >= 26;
 
-                    const consejoPorTemp =
-                      actividad === "PECUARIO"
-                        ? heladaFuerte
-                          ? `Con helada fuerte para tu ${nombreAnimal}, resguarda crías bajo techo seco en la madrugada y evita sacarlos a pastar con escarcha.`
-                          : nocheFria
-                          ? `Noches frías para tu ${nombreAnimal}: asegura cama seca en el cobertizo y agua sin escarcha al amanecer.`
-                          : hayCalorDia
-                          ? `Días calurosos (${Math.round(max7d)} °C) para tu ${nombreAnimal}: mantén sombra y agua fresca disponible al mediodía.`
-                          : `Temperatura favorable para tu ${nombreAnimal}: noches frescas sin helada y días templados para pastoreo y manejo normal.`
-                        : actividad === "AGRICOLA"
-                        ? heladaFuerte
-                          ? `Con riesgo de helada en tu ${nombreProd}, protege brotes tiernos en la madrugada y revisa el aporque para cuidar la raíz.`
-                          : nocheFria
-                          ? `Noches frías para tu ${nombreProd}: revisa las hojas al amanecer y fortalece la planta con abono foliar o aporque.`
-                          : hayCalorDia
-                          ? `Días con calor (${Math.round(max7d)} °C) en tu ${nombreProd}: riega temprano o al atardecer para que la planta no pierda humedad.`
-                          : `Temperatura favorable para tu ${nombreProd}: sin heladas nocturnas y con calor moderado de día para que desarrolle bien.`
-                        : heladaFuerte
-                        ? "Abriga tuberías, protege mercadería sensible al frío y evita madrugar sin abrigo."
+                    const consejoPorTemp = esAimara
+                      ? getConsejoTemperaturaAimara({
+                          actividad,
+                          heladaFuerte,
+                          nocheFria,
+                          hayCalorDia,
+                          max7d,
+                          nombreProdAimara: nombreProdDisplay || "yapu",
+                          nombreAnimalAimara: nombreCrianzaDisplay || "uywa",
+                        })
+                      : esQuechua
+                      ? getConsejoTemperaturaQuechua({
+                          actividad,
+                          heladaFuerte,
+                          nocheFria,
+                          hayCalorDia,
+                          max7d,
+                          nombreProdQuechua: nombreProdDisplay || "chakra",
+                          nombreAnimalQuechua: nombreCrianzaDisplay || "uywa",
+                        })
+                      : actividad === "PECUARIO"
+                      ? heladaFuerte
+                        ? `Con helada fuerte para tu ${nombreAnimal}, resguarda crías bajo techo seco en la madrugada y evita sacarlos a pastar con escarcha.`
                         : nocheFria
-                        ? "Madrugadas frías: ten ropa de abrigo lista y cuida depósitos ventilados."
+                        ? `Noches frías para tu ${nombreAnimal}: asegura cama seca en el cobertizo y agua sin escarcha al amanecer.`
                         : hayCalorDia
-                        ? `Días calurosos (${Math.round(max7d)} °C): mantén mercadería fresca en sombra y buena ventilación en tu local.`
-                        : "Temperatura tranquila de día y noche para atender tu negocio con normalidad.";
+                        ? `Días calurosos (${Math.round(max7d)} °C) para tu ${nombreAnimal}: mantén sombra y agua fresca disponible al mediodía.`
+                        : `Temperatura favorable para tu ${nombreAnimal}: noches frescas sin helada y días templados para pastoreo y manejo normal.`
+                      : actividad === "AGRICOLA"
+                      ? heladaFuerte
+                        ? `Con riesgo de helada en tu ${nombreProd}, protege brotes tiernos en la madrugada y revisa el aporque para cuidar la raíz.`
+                        : nocheFria
+                        ? `Noches frías para tu ${nombreProd}: revisa las hojas al amanecer y fortalece la planta con abono foliar o aporque.`
+                        : hayCalorDia
+                        ? `Días con calor (${Math.round(max7d)} °C) en tu ${nombreProd}: riega temprano o al atardecer para que la planta no pierda humedad.`
+                        : `Temperatura favorable para tu ${nombreProd}: sin heladas nocturnas y con calor moderado de día para que desarrolle bien.`
+                      : heladaFuerte
+                      ? "Abriga tuberías, protege mercadería sensible al frío y evita madrugar sin abrigo."
+                      : nocheFria
+                      ? "Madrugadas frías: ten ropa de abrigo lista y cuida depósitos ventilados."
+                      : hayCalorDia
+                      ? `Días calurosos (${Math.round(max7d)} °C): mantén mercadería fresca en sombra y buena ventilación en tu local.`
+                      : "Temperatura tranquila de día y noche para atender tu negocio con normalidad.";
 
                     return (
                       <div className="space-y-3">
                         <p className="text-base font-extrabold text-[#003462]">
                           {heladaFuerte
-                            ? "¡Cuidado! Vienen heladas fuertes en la madrugada."
+                            ? tx(
+                                "¡Cuidado! Vienen heladas fuertes en la madrugada.",
+                                "¡Amuyasim! Willjtanakax jach'a juyphiw purini.",
+                                "¡Allinta qhawariy! Paqaristinqa sinchi qasam chayamunqa."
+                              )
                             : nocheFria
-                            ? "¡Abrígate! Habrá noches frías cercanas a helada."
-                            : "Noches frescas y tranquilas, sin heladas fuertes."}
+                            ? tx(
+                                "¡Abrígate! Habrá noches frías cercanas a helada.",
+                                "¡Junt'uchasim! Arumanakax juyphi jak'a thayäniwa.",
+                                "¡Allinta p'achakuy! Tutakunaqa qasa qaylla chirim kanqa."
+                              )
+                            : tx(
+                                "Noches frescas y tranquilas, sin heladas fuertes.",
+                                "Lliju arumanakawa, janiw jach'a juyphix utjkani.",
+                                "Llamp'u tutakunam kanqa, manam sinchi qasa kanqachu."
+                              )}
                         </p>
 
                         {(min7d !== null || max7d !== null) && (
@@ -1823,7 +2687,11 @@ function PortalClientesPage() {
                             {min7d !== null && (
                               <div className="rounded-xl border border-sky-200 bg-[#F2FBFF] p-3 text-center">
                                 <div className="text-[11px] font-bold uppercase text-slate-500">
-                                  Mínima (madrugada)
+                                  {tx(
+                                    "Mínima (madrugada)",
+                                    "Willjta thaya (Mínima)",
+                                    "Paqariy chiri (Mínima)"
+                                  )}
                                 </div>
                                 <div className="mt-0.5 text-2xl font-black text-[#003462]">
                                   {Math.round(min7d)} °C
@@ -1833,7 +2701,11 @@ function PortalClientesPage() {
                             {max7d !== null && (
                               <div className="rounded-xl border border-amber-200 bg-[#FFF9DE]/70 p-3 text-center">
                                 <div className="text-[11px] font-bold uppercase text-slate-500">
-                                  Máxima (de día)
+                                  {tx(
+                                    "Máxima (de día)",
+                                    "Uru lupi (Máxima)",
+                                    "P'unchay ruphay (Máxima)"
+                                  )}
                                 </div>
                                 <div className="mt-0.5 text-2xl font-black text-[#003462]">
                                   {Math.round(max7d)} °C
@@ -1846,7 +2718,13 @@ function PortalClientesPage() {
                         <div className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/80 p-3.5">
                           <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
                           <span>
-                            <strong className="text-[#003462]">Según esta temperatura:</strong>{" "}
+                            <strong className="text-[#003462]">
+                              {tx(
+                                "Según esta temperatura:",
+                                "Aka thayampi lupimpi:",
+                                "Kay chiriwan ruphaywan:"
+                              )}
+                            </strong>{" "}
                             {consejoPorTemp}
                           </span>
                         </div>
@@ -1857,12 +2735,24 @@ function PortalClientesPage() {
                   {detalleModal === "rio" && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        Cerca de ti pasa: {rioNombre}
+                        {tx(
+                          `Cerca de ti pasa: ${rioNombre}`,
+                          `Jak'aman jawira / q'awa: ${rioNombre}`,
+                          `Qayllaykipi mayu / wayq'u: ${rioNombre}`
+                        )}
                       </p>
                       <div className="rounded-xl bg-[#F2FBFF] p-3.5">
                         {rioCerca
-                          ? "Cuando llueve fuerte arriba, el agua puede subir de golpe. No dejes sacos ni animales amarrados en la orilla."
-                          : "No estás pegado a un río grande, pero antes de cruzar cualquier acequia o quebrada revisa que no venga cargada."}
+                          ? tx(
+                              "Cuando llueve fuerte arriba, el agua puede subir de golpe. No dejes sacos ni animales amarrados en la orilla.",
+                              "Qullu patan walja jallukipanxa jawira umax akatjamat jilxataspa. Janiw jawira lakaru kustalanaksa ni chinuta uywsa jaytätati.",
+                              "Urqu patapi sinchita paraptinqa mayu unu qunqayllam yapakunman. Ama mayu patapi kustalkunata nitaq watasqa uywata saqiychu."
+                            )
+                          : tx(
+                              "No estás pegado a un río grande, pero antes de cruzar cualquier acequia o quebrada revisa que no venga cargada.",
+                              "Janiw jach'a jawira lakankktati, ukampis jallu pachan q'awa jan ukax uma irpa khurkhusax nayraqat sum uñakipam.",
+                              "Manam hatun mayu patapichu kachkanki, ichaqa para pachapi yarqhata utaq wayq'uta chimpachkaspaqa allinta qhawariy."
+                            )}
                       </div>
                     </div>
                   )}
@@ -1870,12 +2760,24 @@ function PortalClientesPage() {
                   {detalleModal === "caminos" && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        Tu salida cercana: {viaNombre}
+                        {tx(
+                          `Tu salida cercana: ${viaNombre}`,
+                          `Jak'ankir mistuñ thakhima: ${viaNombre}`,
+                          `Qaylla lluqsina ñanniyki: ${viaNombre}`
+                        )}
                       </p>
                       <div className="rounded-xl bg-[#FFF9DE]/70 p-3.5">
                         {caminoDificil
-                          ? "Tu salida es por trocha rural; si llueve seguido puede ponerse barrosa. Coordina con tiempo cómo sacar tu producto o leche."
-                          : "Tienes buen acceso hacia la vía principal y feria. Si llueve fuerte, sal temprano y maneja con cuidado."}
+                          ? tx(
+                              "Tu salida es por trocha rural; si llueve seguido puede ponerse barrosa. Coordina con tiempo cómo sacar tu producto o leche.",
+                              "Mistuñamax ayllu thakhiwa; sapa uru jallukipanxa ñiq'iptaspawa. Achumsa millk'imsa apsuñatakix pachan wakichasim.",
+                              "Lluqsinaykiqa ayllu ñanmi; sapa p'unchay paraptinqa t'uruyapunmanmi. Ruruykita utaq lichiykita hurqunapaq ñawpaqmantapacha wakichikuy."
+                            )
+                          : tx(
+                              "Tienes buen acceso hacia la vía principal y feria. Si llueve fuerte, sal temprano y maneja con cuidado.",
+                              "Jach'a thakhiru qhaturu mistuñamax walikiwa. Walja jallu puripanxa alwatpach amuyumpi mistum.",
+                              "Hatun ñanmanpas qhatumanpas allin lluqsinayuqmi kanki. Sinchita paraptinqa tutamanta allin yuyaywan lluqsiy."
+                            )}
                       </div>
                     </div>
                   )}
@@ -1884,17 +2786,44 @@ function PortalClientesPage() {
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
                         {productoSel
-                          ? `Qué vigilar en tu ${productoSel.nombre} esta semana`
-                          : "Qué vigilar en tus plantas esta semana"}
+                          ? tx(
+                              `Qué vigilar en tu ${productoSel.nombre} esta semana`,
+                              `Aka simanan ${nombreProdDisplay} yapuman kunas uñakipaña`,
+                              `Kay simana ${nombreProdDisplay} chakraykipi imatam qhawarina`
+                            )
+                          : tx(
+                              "Qué vigilar en tus plantas esta semana",
+                              "Aka simanan aliman kunas uñakipaña",
+                              "Kay simana yuraykikunapi imatam qhawarina"
+                            )}
                       </p>
                       <div className="rounded-xl bg-[#FFF9DE]/70 p-3.5">
-                        {resultado?.impactoAmpliado?.tarjeta2?.detalle ||
-                          "Con la humedad y cambios de frío a sol salen manchas oscuras u hongos en las hojas."}
+                        {esAimara
+                          ? getPlagasAimara({
+                              lluviaFuerte,
+                              lluviaModerada: lluviaMod,
+                              heladaFuerte,
+                            })
+                          : esQuechua
+                          ? getPlagasQuechua({
+                              lluviaFuerte,
+                              lluviaModerada: lluviaMod,
+                              heladaFuerte,
+                            })
+                          : getPlagasPorCultivoCliente(productoSel?.id, {
+                              lluviaFuerte,
+                              lluviaModerada: lluviaMod,
+                              heladaFuerte,
+                            })}
                       </div>
                       <div className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/45 p-3.5">
                         <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
                         <span>
-                          Camina tu chacra en la mañana, revisa debajo de las hojas y limpia zanjas si se junta agua.
+                          {tx(
+                            "Camina tu chacra en la mañana, revisa debajo de las hojas y limpia zanjas si se junta agua.",
+                            "Alwax yapum muytam, laphi manqhax uñakipam ukhamarak umax qutaskipan uma irpanaka q'umacham.",
+                            "Tutamanta chakraykita muyuriy, raphi uraykunata qhawariy, unu quchachakuptintaq yarqhakunata pichay."
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1903,16 +2832,38 @@ function PortalClientesPage() {
                   {detalleModal === "salud" && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        Primero está la salud de tu familia
+                        {tx(
+                          "Primero está la salud de tu familia",
+                          "Wila masiman k'umar jakäwipaw nayranki",
+                          "Aylluykiq qhali kayninmi ñawpaqpi kachkan"
+                        )}
                       </p>
                       <div className="rounded-xl bg-[#FFC4E1]/30 p-3.5">
-                        {resultado?.impactoAmpliado?.tarjeta3?.detalle ||
-                          "Con lluvias y madrugadas frías aumentan la tos, gripe y molestias. Abríguense bien al salir temprano."}
+                        {esAimara
+                          ? getSaludFamiliarAimara({
+                              lluviaFuerte,
+                              lluviaModerada: lluviaMod,
+                              heladaFuerte,
+                              nocheFria,
+                            })
+                          : esQuechua
+                          ? getSaludFamiliarQuechua({
+                              lluviaFuerte,
+                              lluviaModerada: lluviaMod,
+                              heladaFuerte,
+                              nocheFria,
+                            })
+                          : resultado?.impactoAmpliado?.tarjeta3?.detalle ||
+                            "Con lluvias y madrugadas frías aumentan la tos, gripe y molestias. Abríguense bien al salir temprano."}
                       </div>
                       <div className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
                         <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
                         <span>
-                          Evita charcos cerca de casa y toma siempre agua hervida o limpia.
+                          {tx(
+                            "Evita charcos cerca de casa, tapa bien pozos o tanques de agua (para evitar zancudos y dengue) y toma siempre agua hervida.",
+                            "Uta jak'an janiw qutata uma jaytätati, tanquenaka / pozonaka tapam (chhichhillankha jan utjañapataki) ukhamarak wallaqt'ata q'uma umaki umt'apxam.",
+                            "Wasi qayllapi ama quchachasqa unuta saqiychu, pozokunata tanquekunatapas tapay (ch'uspi / dengue hark'anapaq) t'impusqa unullata upyaychik."
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1922,17 +2873,59 @@ function PortalClientesPage() {
                     <div className="space-y-3">
                       {productoSel && (
                         <div className="rounded-xl bg-[#D7E6C6]/55 p-3.5">
-                          <strong className="text-[#003462]">Época de tu cultivo:</strong>{" "}
-                          {productoSel.getEpocaSimple(mesActual, zonaSlug)}
+                          <strong className="text-[#003462]">
+                            {tx(
+                              "Época de tu cultivo:",
+                              "Yapuman pachapa:",
+                              "Chakraykiq mit'an:"
+                            )}
+                          </strong>{" "}
+                          {afectacionProdTrad
+                            ? afectacionProdTrad.epoca
+                            : adaptarTextoParaCliente(productoSel.getEpocaSimple(mesActual, zonaSlug))}
                         </div>
                       )}
                       <div className="rounded-xl bg-[#F2FBFF] p-3.5">
-                        <strong className="text-[#003462]">En tu terreno:</strong>{" "}
+                        <strong className="text-[#003462]">
+                          {tx("En tu terreno:", "Uraqimana:", "Hallp'aykipi:")}
+                        </strong>{" "}
                         {tc?.topografiaLocal?.posicionRelativa === "fondo_quebrada"
-                          ? "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias."
+                          ? tx(
+                              "Zona baja: con lluvias fuertes el agua se junta rápido. Mantén tus zanjas limpias y refuerza bordes.",
+                              "Aynacha pampa chiqa: walja jallumpix umax jank'akiw qutasi. Uma irpanakam q'uma imam.",
+                              "Uray pampa chiqa: sinchi parawanqa unu utqayllam quchachakun. Yarqhaykikunata pichasqata hap'iy."
+                            )
                           : tc?.topografiaLocal?.posicionRelativa === "zona_alta"
-                          ? "Parte alta: el agua corre hacia abajo y no se empoza."
-                          : "Terreno parejo: asegúrate de que el agua tenga salida fuera de tu parcela."}
+                          ? tx(
+                              "Parte alta o ladera: el agua corre hacia abajo, pero si llueve varios días vigila bordes, muros o posibles deslizamientos.",
+                              "Pata qullu irama: jallu umax aynacharuw jalanti, ukampis walja jallukipanxa laq'a jallthapiñat (deslizamiento) amuyasim.",
+                              "Pata qhata chiqa: para unuqa uraymanmi purin, ichaqa sapa p'unchay paraptinqa hallp'a tuñiymanta (deslizamiento) cuidakuy."
+                            )
+                          : tx(
+                              "Terreno parejo: asegúrate de que el agua tenga salida fuera de tu parcela.",
+                              "Pampa uraqi: jallu umax yapumat anqäxaru mistuñapataki uma irpa luram.",
+                              "Pampa hallp'a: para unu chakraykimanta hawaman lluqsinanpaq yarqhata kichay."
+                            )}
+                      </div>
+                      <div className="rounded-xl bg-[#FFF9DE]/70 p-3.5">
+                        <strong className="text-[#003462]">
+                          {tx(
+                            "Si usas riego (tubería o pozo):",
+                            "Tubería jan ukax pozo qarpampi:",
+                            "Tubería utaq pozo qarpayniyuq kaptiyki:"
+                          )}
+                        </strong>{" "}
+                        {lluviaFuerte || lluviaMod
+                          ? tx(
+                              "Como hay lluvias activas, reduce o cierra el riego para no ahogar ni pudrir las raíces.",
+                              "Jallu utjipanxa qarpam jist'antam saphix jan ñusañapataki.",
+                              "Para kachkaptinqa qarpayta pisiyachiy utaq wisq'ay saphi mana ismunanpaq."
+                            )
+                          : tx(
+                              "Sin lluvias esta semana, cuida tu riego interdiario temprano o al atardecer para que la planta no se seque.",
+                              "Jan jallu utjipanxa alwat jan ukax jayp'u qarpam alimax jan wañsuñapataki.",
+                              "Mana para kaptinqa tutamanta utaq ch'isiyaykuyta qarpay yurayki mana ch'akinanpaq."
+                            )}
                       </div>
                     </div>
                   )}
@@ -1940,10 +2933,15 @@ function PortalClientesPage() {
                   {detalleModal === "pastos_forraje" && crianzaSel && climaCtx && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        {crianzaSel.getDetallePastos(climaCtx).titulo}
+                        {textosPecuarioTrad
+                          ? textosPecuarioTrad.pastos.titulo
+                          : crianzaSel.getDetallePastos(climaCtx).titulo}
                       </p>
                       <ul className="space-y-2.5">
-                        {crianzaSel.getDetallePastos(climaCtx).puntos.map((p, idx) => (
+                        {(textosPecuarioTrad
+                          ? textosPecuarioTrad.pastos.puntos
+                          : crianzaSel.getDetallePastos(climaCtx).puntos
+                        ).map((p, idx) => (
                           <li
                             key={idx}
                             className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/60 p-3.5"
@@ -1959,10 +2957,15 @@ function PortalClientesPage() {
                   {detalleModal === "salud_ganado" && crianzaSel && climaCtx && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        {crianzaSel.getDetalleSalud(climaCtx).titulo}
+                        {textosPecuarioTrad
+                          ? textosPecuarioTrad.salud.titulo
+                          : crianzaSel.getDetalleSalud(climaCtx).titulo}
                       </p>
                       <ul className="space-y-2.5">
-                        {crianzaSel.getDetalleSalud(climaCtx).puntos.map((p, idx) => (
+                        {(textosPecuarioTrad
+                          ? textosPecuarioTrad.salud.puntos
+                          : crianzaSel.getDetalleSalud(climaCtx).puntos
+                        ).map((p, idx) => (
                           <li
                             key={idx}
                             className="flex items-start gap-2.5 rounded-xl bg-[#FFC4E1]/30 p-3.5"
@@ -1978,10 +2981,15 @@ function PortalClientesPage() {
                   {detalleModal === "cobertizo_terreno" && crianzaSel && climaCtx && (
                     <div className="space-y-3">
                       <p className="text-base font-extrabold text-[#003462]">
-                        {crianzaSel.getDetalleCobertizo(climaCtx).titulo}
+                        {textosPecuarioTrad
+                          ? textosPecuarioTrad.cobertizo.titulo
+                          : crianzaSel.getDetalleCobertizo(climaCtx).titulo}
                       </p>
                       <ul className="space-y-2.5">
-                        {crianzaSel.getDetalleCobertizo(climaCtx).puntos.map((p, idx) => (
+                        {(textosPecuarioTrad
+                          ? textosPecuarioTrad.cobertizo.puntos
+                          : crianzaSel.getDetalleCobertizo(climaCtx).puntos
+                        ).map((p, idx) => (
                           <li
                             key={idx}
                             className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/50 p-3.5"
@@ -2000,13 +3008,272 @@ function PortalClientesPage() {
                   onClick={() => setDetalleModal(null)}
                   className="mt-5 h-[50px] w-full rounded-[8px] bg-[#003462] text-base font-bold text-white hover:bg-[#0A497F]"
                 >
-                  Listo / Volver
+                  {tx("Listo / Volver", "Waliki · Kutt'aña", "Allinmi · Kutiy")}
                 </button>
               </div>
             </div>
           </div>
         );
       })()}
+      {/* MODAL FORMULARIO DE APOYO EN PAGOS O ASESORÍA DE COSECHA */}
+      {modalAsesoria && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/65 p-0 sm:items-center sm:p-4"
+          onClick={() => setModalAsesoria(false)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 shadow-2xl sm:rounded-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-block rounded-full bg-[#FFD000] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wide text-[#003462]">
+                  {tx("Atención personalizada", "Asesor yanapt'a", "Asesor yanapay")}
+                </span>
+                <h3 className="mt-1 text-lg font-black leading-tight text-[#003462]">
+                  {tx(
+                    "Déjanos tus datos y te ayudamos",
+                    "Datosanakam jaytam, yanapt'apxämäma",
+                    "Datosniykita saqiy, yanapasqaykiku"
+                  )}
+                </h3>
+                <p className="mt-1 text-xs text-slate-600">
+                  {tx(
+                    `Zona registrada: ${tituloZona}`,
+                    `Markama: ${tituloZona}`,
+                    `Llaqtayki: ${tituloZona}`
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalAsesoria(false)}
+                className="rounded-full bg-slate-100 p-2 text-slate-600 hover:bg-slate-200"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {leadEnviado ? (
+              <div className="mt-5 space-y-4 text-center">
+                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                  <Check className="h-8 w-8" />
+                </div>
+                <div>
+                  <h4 className="text-base font-black text-[#003462]">
+                    {tx(
+                      "¡Gracias! Recibimos tu solicitud",
+                      "¡Yuspagara! Mayiwim katuqtawa",
+                      "¡Añaychayki! Mañakuyniykita chaskirqayku"
+                    )}
+                  </h4>
+                  <p className="mt-1.5 text-sm leading-snug text-slate-600">
+                    {tx(
+                      `Un asesor de Los Andes de ${tituloZona} te contactará al ${leadTelefono} para apoyarte.`,
+                      `Los Andes asesorax ${leadTelefono} telefonur jawstäma yanapt'añataki.`,
+                      `Los Andes asesormi ${leadTelefono} telefonoykiman waqyasunki yanapanasuykipaq.`
+                    )}
+                  </p>
+                </div>
+                <a
+                  href="https://pidetucredito.losandes.pe/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[8px] bg-[#FFD000] px-4 text-sm font-black text-[#003462] hover:bg-[#ffde4b]"
+                >
+                  <span>
+                    {tx(
+                      "Ir también a Pide tu Crédito",
+                      "Pide tu Crédito ukar saram",
+                      "Pide tu Crédito nisqaman riy"
+                    )}
+                  </span>
+                  <ChevronRight className="h-4 w-4" />
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setModalAsesoria(false)}
+                  className="h-[46px] w-full rounded-[8px] bg-[#003462] text-sm font-bold text-white hover:bg-[#0A497F]"
+                >
+                  {tx("Listo / Volver", "Waliki · Kutt'aña", "Allinmi · Kutiy")}
+                </button>
+              </div>
+            ) : (
+              <form
+                className="mt-4 space-y-3.5"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const nom = leadNombre.trim();
+                  const telLimpio = leadTelefono.replace(/\D/g, "");
+                  if (nom.length < 3) {
+                    setLeadError("Por favor escribe tu nombre.");
+                    return;
+                  }
+                  if (telLimpio.length < 9) {
+                    setLeadError("Por favor ingresa un número de celular válido (9 dígitos).");
+                    return;
+                  }
+                  if (!leadConsentimiento) {
+                    setLeadError("Marca la casilla de autorización para que podamos contactarte.");
+                    return;
+                  }
+                  setLeadError(null);
+                  setLeadEnviando(true);
+                  try {
+                    await trackEventoCliente("solicitud_asesoria", {
+                      nombre: nom,
+                      telefono: telLimpio,
+                      motivo: leadMotivo,
+                      mensaje: leadMensaje.trim(),
+                      consentimientoDatos: true,
+                    });
+                    const key = "los_andes_solicitudes_ayni";
+                    const prev = JSON.parse(localStorage.getItem(key) || "[]");
+                    prev.push({
+                      fecha: new Date().toISOString(),
+                      zona: tituloZona,
+                      actividad,
+                      producto: productoSel?.nombre || crianzaSel?.nombre || null,
+                      nombre: nom,
+                      telefono: telLimpio,
+                      motivo: leadMotivo,
+                      mensaje: leadMensaje.trim(),
+                    });
+                    localStorage.setItem(key, JSON.stringify(prev));
+                  } catch {
+                    // Respaldo silencioso
+                  } finally {
+                    setLeadEnviando(false);
+                    setLeadEnviado(true);
+                  }
+                }}
+              >
+                <div>
+                  <label className="block text-xs font-extrabold text-[#003462]">
+                    {tx("Tu nombre completo *", "Sutim *", "Sutiyki *")}
+                  </label>
+                  <input
+                    type="text"
+                    value={leadNombre}
+                    onChange={(e) => setLeadNombre(e.target.value)}
+                    placeholder={tx("Ej. Juan Quispe", "Ej. Juan Quispe", "Ej. Juan Quispe")}
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#003462] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-[#003462]">
+                    {tx("Tu celular o WhatsApp *", "Celularama / WhatsApp *", "Celularniyki / WhatsApp *")}
+                  </label>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    value={leadTelefono}
+                    onChange={(e) => setLeadTelefono(e.target.value)}
+                    placeholder="9XXXXXXXX"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:border-[#003462] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-[#003462]">
+                    {tx("¿En qué te apoyamos?", "¿Kunan yanapt'irisma?", "¿Imapitaq yanapasqaykiku?")}
+                  </label>
+                  <div className="mt-1.5 grid grid-cols-1 gap-2">
+                    {(
+                      [
+                        {
+                          id: "pago",
+                          label: tx(
+                            "Cómo pagar o reprogramar mi cuota",
+                            "Cuotaj phuqhañataki yanapt'a",
+                            "Cuotayta imayna pagaypaq yanapay"
+                          ),
+                        },
+                        {
+                          id: "cosecha",
+                          label: tx(
+                            "Asesoría para cuidar mi cosecha o ganado",
+                            "Yapuj / uywaj uñjañataki asesoría",
+                            "Cosechayta / uywayta qhawanapaq yuyaychay"
+                          ),
+                        },
+                        {
+                          id: "ambos",
+                          label: tx("Ambos temas", "Panpacha", "Iskaynin"),
+                        },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setLeadMotivo(opt.id)}
+                        className={`rounded-xl border-2 px-3 py-2 text-left text-xs font-bold transition ${
+                          leadMotivo === opt.id
+                            ? "border-[#003462] bg-sky-50 text-[#003462]"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-[#003462]">
+                    {tx("Cuéntanos brevemente (opcional)", "Jisk'a arum qillqta (munasax)", "Pisillata willawayku (munaspaqa)")}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={leadMensaje}
+                    onChange={(e) => setLeadMensaje(e.target.value)}
+                    placeholder={tx(
+                      "Ej. Mi cosecha se retrasó por lluvia y quiero coordinar...",
+                      "Ej. Jallumpix yapuj qhipariwa...",
+                      "Ej. Parawan cosechay qhiparin..."
+                    )}
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-[#003462] focus:outline-none"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-2.5 text-[11px] leading-snug text-slate-600 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={leadConsentimiento}
+                    onChange={(e) => setLeadConsentimiento(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#003462] focus:ring-[#003462]"
+                  />
+                  <span>
+                    {tx(
+                      "Autorizo a Los Andes a usar mis datos solo para contactarme sobre esta consulta (Ley N.º 29733).",
+                      "Los Andes asesorax jawst'añapatakiki datosanakaj uñjañap munta (Ley N.º 29733).",
+                      "Los Andes asesor kay tapukuymanta waqyananpaqlla datosniyta churani (Ley N.º 29733)."
+                    )}
+                  </span>
+                </label>
+
+                {leadError && (
+                  <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                    {leadError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={leadEnviando}
+                  className="flex h-[50px] w-full items-center justify-center rounded-[8px] bg-[#FFD000] text-base font-black text-[#003462] shadow-sm transition hover:bg-[#ffde4b] active:scale-[0.98] disabled:opacity-60"
+                >
+                  {leadEnviando
+                    ? tx("Enviando...", "Apayaskiwa...", "Apachichkan...")
+                    : tx("Enviar y pedir llamada", "Apayaña · Jawst'aña mayiña", "Apachiy · Waqyanayta mañakuy")}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

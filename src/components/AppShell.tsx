@@ -45,8 +45,12 @@ const BOTTOM_NAV = [
   { to: "/boletines", label: "Boletín General", icon: Newspaper },
   { to: "/boletin-oficinas?app=1", label: "Boletín por Oficina", icon: Building2, badge: "PILOTO" },
   { to: "/saras?app=1", label: "Copiloto Climático", icon: ShieldCheck, badge: "PILOTO" },
-  { to: "/clientes?app=1", label: "Portal Clientes", icon: Smartphone, badge: "NUEVO" },
   { to: "/metricas-copiloto", label: "Métricas Copiloto", icon: BarChart3 },
+] as const;
+
+const CLIENTES_SUBNAV = [
+  { to: "/clientes?app=1", label: "App Ayni Climático", icon: Smartphone, badge: "NUEVO" },
+  { to: "/metricas-clientes", label: "Métricas y Registros", icon: BarChart3 },
 ] as const;
 
 const ADMIN_SUBNAV = [
@@ -80,6 +84,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const isFenomenosActive =
     currentPath === "/heladas" || currentPath === "/lluvias" || currentPath === "/sequias";
   const [fenomenosOpen, setFenomenosOpen] = useState(true);
+
+  const isClientesActive =
+    currentPath.startsWith("/clientes") || currentPath.startsWith("/metricas-clientes");
+  const [clientesOpen, setClientesOpen] = useState(true);
 
   const esAdmin = rolActual === "Administrador" || rolActual === "Productos y Riesgos";
   const isAdminActive = currentPath.startsWith("/administracion");
@@ -191,6 +199,57 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             </Link>
           ))}
+
+          {/* Sección Desplegable: Portal Clientes (Ayni Climático + Métricas y Registros) */}
+          <div className="mt-1">
+            <div
+              onClick={() => setClientesOpen(!clientesOpen)}
+              className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground transition-colors cursor-pointer select-none"
+            >
+              <div className="flex items-center gap-3 flex-1 font-medium">
+                <Smartphone className="size-4 shrink-0 text-sky-400" />
+                <span>Portal Clientes</span>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setClientesOpen(!clientesOpen);
+                }}
+                className="p-1 text-sidebar-foreground/60 hover:text-sidebar-accent-foreground"
+                title={clientesOpen ? "Contraer Portal Clientes" : "Expandir Portal Clientes"}
+              >
+                {clientesOpen || isClientesActive ? (
+                  <ChevronDown className="size-3.5" />
+                ) : (
+                  <ChevronRight className="size-3.5" />
+                )}
+              </button>
+            </div>
+
+            {(clientesOpen || isClientesActive) && (
+              <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-sidebar-border/60 pl-2">
+                {CLIENTES_SUBNAV.map(({ to, label, icon: SubIcon, badge }: any) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="flex items-center justify-between rounded-md px-2.5 py-1.5 text-xs text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                    activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-semibold" }}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <SubIcon className="size-3.5 shrink-0" />
+                      <span>{label}</span>
+                    </span>
+                    {badge && (
+                      <span className="rounded-full bg-brand-blue/20 px-1.5 py-0.2 text-[9px] font-bold uppercase tracking-wider text-sky-400">
+                        {badge}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
 
           {/* Módulo 8: Administración y Gobernanza (Visible para Administrador o Productos/Riesgos) */}
           {esAdmin && (
