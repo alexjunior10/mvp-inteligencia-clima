@@ -76,6 +76,9 @@ const MODAL_LABELS: Record<string, string> = {
   pastos_forraje: "Pastos, avena y alfalfa",
   salud_ganado: "Salud del ganado",
   cobertizo_terreno: "Cobertizo y terreno",
+  pyme_local: "Tu bodega y mercadería",
+  seguros_guia: "Guía de seguros",
+  finanzas_guia: "Presupuesto y finanzas",
 };
 
 const MOTIVO_LABELS: Record<string, string> = {

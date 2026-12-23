@@ -85,7 +85,10 @@ type DetalleModalTipo =
   | "zona"
   | "pastos_forraje"
   | "salud_ganado"
-  | "cobertizo_terreno";
+  | "cobertizo_terreno"
+  | "pyme_local"
+  | "seguros_guia"
+  | "finanzas_guia";
 
 interface DiaPronosticoCliente {
   fecha: string;
@@ -2103,6 +2106,104 @@ function PortalClientesPage() {
                 </div>
               </button>
             </div>
+          ) : actividad === "PYME" ? (
+            <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <button
+                type="button"
+                onClick={() => setDetalleModal("pyme_local")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FFD000] bg-[#FFF9DE]/70 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFF9DE]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFD000]/30 text-[#003462]">
+                    <Store className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#003462]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Tu bodega y mercadería",
+                      "Qhatu utamampi aljañanakamampi",
+                      "Qhatu wasiyki rantikunaykiwan"
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    {tx(
+                      "Protege tus productos de la humedad, revisa techos y asegura la entrada de clientes y proveedores.",
+                      "Aljañanakam ch'aranat jark'aqam, tichu askicham ukhamarak thakhi uñch'ukim.",
+                      "Rantikunaykikunata ch'aranmanta amachay, wasi qatata allichay rantiqkuna haykunanta qhawariy."
+                    )}
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDetalleModal("salud")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#FF287A]/40 bg-[#FFC4E1]/40 p-4 text-left transition active:scale-[0.99] hover:bg-[#FFC4E1]/70"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#FFC4E1] text-[#FF287A]">
+                    <HeartPulse className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#FF287A]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Salud familiar y local",
+                      "Wila masin k'umar jakäwipa",
+                      "Aylluykiq qhali kaynin"
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    {tx(
+                      "Cuidados contra gripe, tos, agua estancada y prevención de dengue cerca de tu local.",
+                      "Uju, jurma usut jark'aqasiña ukhamarak qhatu jak'an qutata uma chhaqtayaña.",
+                      "Uhumanta qhuña unquymanta cuidakuy, qhatu qayllapi quchachasqa unutataq chinkachiy."
+                    )}
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setDetalleModal("finanzas_guia")}
+                className="flex flex-col justify-between rounded-2xl border-2 border-[#009C00]/40 bg-[#D7E6C6]/60 p-4 text-left transition active:scale-[0.99] hover:bg-[#D7E6C6]"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#D7E6C6] text-[#009C00]">
+                    <HeartHandshake className="h-6 w-6" />
+                  </span>
+                  <ChevronRight className="h-5 w-5 text-[#009C00]" />
+                </div>
+                <div className="mt-3">
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "Tu presupuesto y caja",
+                      "Qullqimampi aljañamampi",
+                      "Qullqiyki qhatu presupuestoykiwan"
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs leading-snug text-slate-700">
+                    {tx(
+                      "Separa la plata de tu bodega de los gastos de casa y reserva para días bajos de lluvia.",
+                      "Qhatu qullqimpi uta qullqimpi jaljam, jallu urunakataki imxatam.",
+                      "Qhatu qullqita wasi qullqimanta t'aqay, para p'unchaykunapaq waqaychay."
+                    )}
+                  </p>
+                  <div className="mt-2.5 text-[11px] font-extrabold text-[#003462]">
+                    {tx("Ver consejos ›", "Iwxt'anak uñjaña ›", "Yuyaychayta qhaway ›")}
+                  </div>
+                </div>
+              </button>
+            </div>
           ) : (
             <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <button
@@ -2202,9 +2303,72 @@ function PortalClientesPage() {
               </button>
             </div>
           )}
+
+          {/* EDUCACIÓN FINANCIERA Y SEGUROS (PARA TODOS LOS PERFILES) */}
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setDetalleModal("seguros_guia")}
+              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#00C8FF]/70 bg-[#F2FBFF] p-4 text-left transition active:scale-[0.99] hover:bg-sky-50"
+            >
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#003462] text-[#FFD000]">
+                  <ShieldCheck className="h-6 w-6" />
+                </span>
+                <div>
+                  <div className="text-sm font-black text-[#003462]">
+                    {tx(
+                      "¿Qué cubren realmente los seguros?",
+                      "¿Kunsa seguronakax chiqap jark'aqi?",
+                      "¿Imatam chiqaqpi segurukuna amachan?"
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs leading-snug text-slate-700">
+                    {tx(
+                      "El desgravamen NO cubre tu cosecha ni tu bodega. Conoce el Seguro Agrícola y el Multiriesgo.",
+                      "Desgravamen ukaqa janiw yapumsa qhatumsa jark'aqkiti. Yapu ukhamarak Multiriesgo uñt'am.",
+                      "Desgravamen nisqaqa manam chakraykita nitaq qhatuykita amachanchu. Agrícola, Multiriesgo qhaway."
+                    )}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[#003462]" />
+            </button>
+
+            {actividad !== "PYME" && (
+              <button
+                type="button"
+                onClick={() => setDetalleModal("finanzas_guia")}
+                className="flex items-center justify-between gap-3 rounded-2xl border-2 border-[#009C00]/35 bg-[#D7E6C6]/40 p-4 text-left transition active:scale-[0.99] hover:bg-[#D7E6C6]/70"
+              >
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#009C00]/15 text-[#009C00]">
+                    <HeartHandshake className="h-6 w-6" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-black text-[#003462]">
+                      {tx(
+                        "Cuida tu plata y presupuesto",
+                        "Qullqimampi presupuesto uñjaña",
+                        "Qullqiykita presupuestoykita waqaychay"
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs leading-snug text-slate-700">
+                      {tx(
+                        "Consejos simples para separar gastos, ahorrar para imprevistos y llegar tranquilo a tu cuota.",
+                        "Qullqi jaljaña, imxataña ukhamarak cuotam pachan phuqhañataki iwxt'anaka.",
+                        "Qullqita t'aqay, waqaychay cuotaykitapas allinta pagaypaq yuyaychaykuna."
+                      )}
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-5 w-5 shrink-0 text-[#009C00]" />
+              </button>
+            )}
+          </div>
         </section>
 
-        {/* BLOQUE 4: CÓMO TE APOYA LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
+        {/* BLOQUE 4: CRÉDITOS Y SEGUROS EN LOS ANDES (PALETA OFICIAL + BANCO DE FOTOS) */}
         <section className="rounded-2xl border-2 border-[#00C8FF] bg-white p-4 shadow-xs sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -2212,25 +2376,25 @@ function PortalClientesPage() {
               <div>
                 <h2 className="text-sm font-extrabold uppercase tracking-wide text-[#003462]">
                   {tx(
-                    "¿Cómo te apoya Los Andes?",
-                    "¿Kunjamsa Los Andes yanapt'iristam?",
-                    "¿Imaynatam Los Andes yanapasunkiman?"
+                    "Créditos y seguros en Los Andes",
+                    "Los Andes crédito ukhamarak seguronaka",
+                    "Los Andes créditokuna segurukunawan"
                   )}
                 </h2>
                 <p className="text-xs text-slate-600">
                   {tx(
-                    "Opciones voluntarias para cuidar tu campaña, tu familia y tu tiempo",
-                    "Munasax irnaqäwimsa wila masimsa jark'aqañataki yanapt'anaka",
-                    "Munaspaqa llamk'ayniykitapas aylluykitapas amachanapaq yanapaykuna"
+                    "Opciones de financiamiento y protección voluntaria para hacer crecer y cuidar tu negocio, chacra o ganado.",
+                    "Irnaqäwim, yapum jan ukax uywam jilayañataki qullqi yanapt'a (crédito) ukhamarak seguronaka.",
+                    "Qhatuykita, chakraykita utaq uywaykita wiñachinapaq qullqi crédito yanapay segurukunawan."
                   )}
                 </p>
               </div>
             </div>
             <span className="rounded-full bg-[#FFD000] px-3 py-1 text-[10px] font-black text-[#003462]">
               {tx(
-                "Consulta en tu agencia más cercana",
-                "Jak'ankir agencian jiskt'asim",
-                "Qaylla agenciapi tapukuy"
+                "Solicítalo en línea o en agencia",
+                "Internetan jan ukax agencian mayim",
+                "Internetpi utaq agenciapi mañakuy"
               )}
             </span>
           </div>
@@ -2432,13 +2596,23 @@ function PortalClientesPage() {
           detalleModal === "salud_ganado" ||
           detalleModal === "cobertizo_terreno"
             ? fotoActividad
-            : detalleModal === "salud"
+            : detalleModal === "salud" ||
+              detalleModal === "pyme_local" ||
+              detalleModal === "finanzas_guia"
             ? "/images/clientes/asesor-pyme.jpg"
+            : detalleModal === "seguros_guia"
+            ? "/images/clientes/asesora-agricultor.jpg"
             : actividad === "PECUARIO"
             ? "/images/clientes/pecuario-vacas.jpg"
             : "/images/clientes/chacra-cultivos.jpg";
 
-        const modalFotoPos = detalleModal === "salud" ? "object-[center_15%]" : "object-center";
+        const modalFotoPos =
+          detalleModal === "salud" ||
+          detalleModal === "pyme_local" ||
+          detalleModal === "finanzas_guia" ||
+          detalleModal === "seguros_guia"
+            ? "object-[center_12%]"
+            : "object-center";
 
         const modalTitulo =
           detalleModal === "lluvias"
@@ -2494,6 +2668,24 @@ function PortalClientesPage() {
                 "Salud de tu ganado y crías",
                 "Uywaman ukhamarak qallunakan k'umar jakäwipa",
                 "Uywaykiq uñakunaqpas qhali kaynin"
+              )
+            : detalleModal === "pyme_local"
+            ? tx(
+                "Cuida tu bodega y mercadería",
+                "Qhatu utamampi aljañanakamampi uñjaña",
+                "Qhatu wasiykita rantikunaykitawan waqaychay"
+              )
+            : detalleModal === "seguros_guia"
+            ? tx(
+                "Guía simple de seguros Los Andes",
+                "Los Andes seguronakat qhana yatiyäwi",
+                "Los Andes segurukunamanta sut'i willakuy"
+              )
+            : detalleModal === "finanzas_guia"
+            ? tx(
+                "Presupuesto y finanzas claras",
+                "Qullqimampi presupuesto uñjaña",
+                "Qullqiykita presupuestoykita allinta kamachiy"
               )
             : tx(
                 "Tu cobertizo y terreno",
@@ -2998,6 +3190,198 @@ function PortalClientesPage() {
                             <span>{p}</span>
                           </li>
                         ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {detalleModal === "pyme_local" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {lluviaFuerte || lluviaMod
+                          ? tx(
+                              "Protege tu mercadería y tu local de las lluvias",
+                              "Jallut aljañanakamsa qhatu utamsa jark'aqam",
+                              "Paramanta rantikunaykitapas qhatu wasiykitapas amachay"
+                            )
+                          : tx(
+                              "Mantén tu bodega o tienda lista y segura",
+                              "Qhatu utam q'oma ukhamarak aski imam",
+                              "Qhatu wasiykita ch'uyata allinta hap'iy"
+                            )}
+                      </p>
+                      <ul className="space-y-2.5">
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/65 p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            {tx(
+                              "Sube sacos de azúcar, arroz, fideos y cajas sobre maderas o tarimas (nunca directo al suelo húmedo).",
+                              "Aljañ kustalanaksa cajanaksa lawa patxaru ucham, janiw ch'aran uraqiru.",
+                              "Rantikuna kustalkunata cajakunatapas k'ullu patapi churay, ama ch'aran pampapichu."
+                            )}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            {tx(
+                              "Revisa techos, calaminas y canaletas; una sola gotera puede malograr mercadería de varios días.",
+                              "Tichunaka, kalamina ch'aqirinaka askicham; mä ch'aqax walja aljaña q'añuchaspa.",
+                              "Wasi qatata kalamina sut'uqkunatapas allichay; huk sut'ulla achka rantikunata waqllichinman."
+                            )}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/50 p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
+                          <span>
+                            {tx(
+                              "Si llueve fuerte, adelanta tus pedidos a proveedores para no quedarte sin productos básicos.",
+                              "Walja jallu purinkipanxa nayraqat aljañanakam apayanisim jan pist'añataki.",
+                              "Sinchi para chayamuptinqa ñawpaqta rantikunaykikunata apachimuy ama pisichinaykipaq."
+                            )}
+                          </span>
+                        </li>
+                      </ul>
+                    </div>
+                  )}
+
+                  {detalleModal === "seguros_guia" && (
+                    <div className="space-y-3">
+                      <div className="rounded-xl border-2 border-amber-300 bg-[#FFF9DE] p-3.5">
+                        <div className="text-xs font-black uppercase tracking-wide text-[#003462]">
+                          {tx("Ojo: aclaración muy importante", "Wali wakiskir yatiyäwi", "Allin yuyaychay")}
+                        </div>
+                        <p className="mt-1 text-sm font-bold text-[#003462]">
+                          {tx(
+                            "El Seguro de Desgravamen NO cubre tu cosecha, ganado ni mercadería.",
+                            "Seguro de Desgravamen ukaqa JANIW yapumsa uywamsa qhatumsa jark'aqkiti.",
+                            "Desgravamen Seguroqa MANAM chakraykita, uywaykita nitaq qhatuykita amachanchu."
+                          )}
+                        </p>
+                        <p className="mt-1 text-xs leading-snug text-slate-700">
+                          {tx(
+                            "El desgravamen solo paga el saldo de tu deuda si el titular fallece o sufre invalidez total y permanente, protegiendo a tu familia.",
+                            "Desgravamen ukaqa deuda jilt'apakiw phuqhi titularax jiwxi jan ukax invalidez tuqin uñjasi ukhaxa.",
+                            "Desgravamenqa manuyki puchullantam pagan titular wañuptin utaq invalidez kaptin, aylluykita amachaspa."
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-emerald-200 bg-[#D7E6C6]/45 p-3.5">
+                        <div className="text-sm font-black text-[#003462]">
+                          {tx(
+                            "Seguro Agrícola (de Rendimiento)",
+                            "Yapu jark'aqiri Seguro Agrícola",
+                            "Chakra amachaq Seguro Agrícola"
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-snug text-slate-700">
+                          {tx(
+                            "Protege la inversión de tus cultivos frente a riesgos climáticos como heladas, sequías y lluvias excesivas (disponible al solicitar tu crédito agrícola, hasta 10 hectáreas).",
+                            "Yapuman qullqi uchatam jark'aqi juyphit, waña pachat ukhamarak walja jallut (crédito agrícola ukanxa 10 hectáreakama).",
+                            "Chakrayki qullqi churasqaykita amachan qasamanta, ch'aki pachamanta sinchi paramantawan (10 hectáreakama)."
+                          )}
+                        </p>
+                      </div>
+
+                      <div className="rounded-xl border border-sky-200 bg-[#F2FBFF] p-3.5">
+                        <div className="text-sm font-black text-[#003462]">
+                          {tx(
+                            "Seguro Multiriesgo (Negocio Seguro)",
+                            "Qhatu jark'aqiri Seguro Multiriesgo",
+                            "Qhatu amachaq Seguro Multiriesgo"
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs leading-snug text-slate-700">
+                          {tx(
+                            "Pensado para bodegas y negocios PYME: cubre los bienes adquiridos con crédito o declarados en tu local ante incendios, desastres naturales y otros riesgos imprevistos.",
+                            "Bodeganakataki ukhamarak qhatunakataki: ninat, jach'a pachamama jan walinakat qhatu utaman imatanaka jark'aqi.",
+                            "Bodegakunapaq qhatukunapaqwan: ninamanta, hatun desastre natural nisqamanta qhatu wasiykipi kaqkunata amachan."
+                          )}
+                        </p>
+                      </div>
+
+                      <a
+                        href="https://losandes.pe/seguros/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex h-[46px] w-full items-center justify-center gap-1.5 rounded-[8px] border-2 border-[#003462] bg-white px-4 text-sm font-black text-[#003462] hover:bg-sky-50"
+                      >
+                        <span>
+                          {tx(
+                            "Ver todos los seguros en losandes.pe",
+                            "losandes.pe/seguros ukan uñjaña",
+                            "losandes.pe/seguros nisqapi qhaway"
+                          )}
+                        </span>
+                        <ChevronRight className="h-4 w-4" />
+                      </a>
+                    </div>
+                  )}
+
+                  {detalleModal === "finanzas_guia" && (
+                    <div className="space-y-3">
+                      <p className="text-base font-extrabold text-[#003462]">
+                        {actividad === "PYME"
+                          ? tx(
+                              "Ordena la plata de tu bodega o tienda",
+                              "Qhatu qullqim sum apnaqam",
+                              "Qhatuyki qullqita allinta kamachiy"
+                            )
+                          : actividad === "PECUARIO"
+                          ? tx(
+                              "Ordena la plata de tu leche, queso o engorde",
+                              "Millk'i, kisu jan ukax uywa qullqim sum apnaqam",
+                              "Lichi, kisu utaq uywa qullqiykita allinta kamachiy"
+                            )
+                          : tx(
+                              "Ordena la plata de tu campaña agrícola",
+                              "Yapu qullqim sum apnaqam",
+                              "Chakra qullqiykita allinta kamachiy"
+                            )}
+                      </p>
+                      <ul className="space-y-2.5">
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#FFF9DE]/65 p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            {actividad === "PYME"
+                              ? tx(
+                                  "Separa la caja del negocio de los gastos de casa: así sabrás cuánto ganas realmente y podrás reponer mercadería sin quedarte sin capital.",
+                                  "Qhatu qullqimpi uta qullqimpi jaljam: ukhamat qawqhas gananciamax yatiñataki.",
+                                  "Qhatu qullqita wasi qullqimanta t'aqay: chaynapim yachanki hayk'atam gananki."
+                                )
+                              : tx(
+                                  "Anota lo que gastas en semillas, abono, forraje o remedios: te ayuda a saber tu costo real antes de vender.",
+                                  "Jatha, wanu, awina, qulla tukjatam qillqt'asim: janïr aljasina chanip yatiñataki.",
+                                  "Mujuta, wanuta, awinata, hampita gastasqaykita qillqay: manaraq rantikuchkaspa chaninta yachanapaq."
+                                )}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#F2FBFF] p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#003462]" />
+                          <span>
+                            {actividad === "PYME"
+                              ? tx(
+                                  "Guarda una parte pequeña cada semana (ej. S/ 20 a S/ 50) como reserva para días de lluvia fuerte o para tu cuota.",
+                                  "Sapa simana jisk'a qullqi imxatam (S/ 20 - S/ 50) jallu urunakataki jan ukax cuotamataki.",
+                                  "Sapa simana pisillata waqaychay (S/ 20 - S/ 50) para p'unchaykunapaq utaq cuotaykipaq."
+                                )
+                              : tx(
+                                  "Reserva una parte de tus ingresos buenos para imprevistos del clima (remedios, forraje seco o flete).",
+                                  "Suma aljäwit mä jisk'a qullqi imxatam juyphi jan ukax jallu urunakataki.",
+                                  "Allin rantikuykimanta huk parteta waqaychay qasapaq utaq parapaq (hampi, awina, flete)."
+                                )}
+                          </span>
+                        </li>
+                        <li className="flex items-start gap-2.5 rounded-xl bg-[#D7E6C6]/50 p-3.5">
+                          <Check className="mt-0.5 h-5 w-5 shrink-0 text-[#009C00]" />
+                          <span>
+                            {tx(
+                              "Si ves que el clima atrasa tus ventas o cosecha, avisa a tu asesor 20–30 días antes del vencimiento para buscar una solución a tiempo.",
+                              "Pacha jan walipan aljäwim qhiparipanxa, 20–30 uru nayraqat asesoramamp aruskipam.",
+                              "Parawan qasawan rantikuyki qhipariptinqa, 20–30 p'unchay ñawpaqta asesorniykiwan rimay."
+                            )}
+                          </span>
+                        </li>
                       </ul>
                     </div>
                   )}
